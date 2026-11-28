@@ -366,19 +366,18 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 ```markdown
 ## Visual PR and review output
 - Format: html (the .md is always kept)
-- Location: tmp/reviews/pr-<n>/
+- Location: docs/reviews/pr-<n>/
 ```
 
 - **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md`.
-- **Location** — the review output `kit:working-files` resolves — the declared one, else its default, already kept out of git — with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
+- **Location** — the review output `kit:working-files` resolves, with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
 
-With the section missing, use both defaults. Ask nothing, and offer to record nothing — no
-question was put, so there is no answer to keep.
+A missing section is not a question, attended or not: ask nothing.
 
-Unattended, ask nothing either. With the section missing, write `markdown` to a
-fresh temporary directory outside the worktree: the PR is the copy anyone will read, and an
-untracked file left in the worktree reads as uncommitted work that holds it from every
-reclaim. With the section present and `html`, render with `--no-open` — there is nobody to
+Unattended with the section missing, skip that resolution and write `markdown` to a fresh
+temporary directory outside the worktree: the PR is the copy anyone will read, and an
+unattended pass is isolated in its worktree, where a write into the main checkout is refused
+or held at a prompt nobody answers. With the section present and `html`, render with `--no-open` — there is nobody to
 look at the preview.
 
 ## Writing to an existing PR
