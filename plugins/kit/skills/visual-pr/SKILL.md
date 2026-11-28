@@ -366,22 +366,19 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 ```markdown
 ## Visual PR and review output
 - Format: html (the .md is always kept)
-- Location: tmp/reviews/pr-<n>/
+- Location: docs/reviews/pr-<n>/
 ```
 
-- **Format** — `markdown` or `html`. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md`.
-- **Location** — the directory, relative to the repository root, with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
+- **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md`.
+- **Location** — the review output `kit:working-files` resolves, with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
 
-If the section is missing, ask once for both values, offering `markdown` and
-`tmp/reviews/pr-<n>/` as defaults. Then offer to record it
-(`kit:project-rules`, *Recording a setting*); declined, use the answers for this
-run only.
+A missing section is not a question, attended or not: ask nothing.
 
-Unattended, ask nothing and offer nothing. With the section missing, write `markdown` to a
-fresh temporary directory outside the worktree: the PR is the copy anyone will read, and an
-untracked file left in the worktree reads as uncommitted work that holds it from every
-reclaim. With the section present and `html`, render with `--no-open` — there is nobody to
-look at the preview.
+Unattended, declared or not, skip that resolution and write to a fresh temporary directory
+outside the worktree, in the format the section names: the PR is the copy anyone will read,
+and an unattended pass is isolated in its worktree, where a write into the main checkout is
+refused or held at a prompt nobody answers. With `html`, render with `--no-open` — there is
+nobody to look at the preview.
 
 ## Writing to an existing PR
 

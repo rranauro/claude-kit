@@ -211,18 +211,15 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 ```markdown
 ## Visual PR and review output
 - Format: html (the .md is always kept)
-- Location: tmp/reviews/pr-<n>/
+- Location: docs/reviews/pr-<n>/
 ```
 
-- **Format** — `markdown` or `html`. Always write `visual-review.md`. With `html`, also
-  render a preview beside it and open it:
+- **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write
+  `visual-review.md`. With `html`, also render a preview beside it and open it:
   `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-review.md`.
-- **Location** — the directory, with `<n>` the PR number. It must resolve inside a project
-  directory, never the monorepo root.
+- **Location** — the review output `kit:working-files` resolves, with `<n>` the PR number.
+  It must resolve inside a project directory, never the monorepo root.
 
-If the section is missing, ask once for both values, offering `markdown` and
-`tmp/reviews/pr-<n>/` as defaults. Then offer to record it
-(`kit:project-rules`, *Recording a setting*); declined, use the answers for this
-run only.
+A missing section is not a question, attended or not: ask nothing.
 
 Then relay the verdict line and the top finding in chat, with the file path. Don't repeat the page.

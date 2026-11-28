@@ -1,12 +1,12 @@
 ---
 name: working-files
-description: Resolve where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary and the ADR directory — from the project's `## Working files` section, and keep a local one out of git without touching a tracked `.gitignore`. Use whenever a command or skill builds one of those paths, before it reads, writes or excludes it.
+description: Resolve where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary, the ADR directory and the visual PR and review output — from the project's `## Working files` and `## Visual PR and review output` sections, and keep a local one out of git without touching a tracked `.gitignore`. Use whenever a command or skill builds one of those paths, before it reads, writes or excludes it.
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
 # Working Files
 
-Four places the kit reads and writes sit at the repository root by default. A
+The places the kit reads and writes sit at the repository root by default. A
 monorepo that forbids new root entries has to be able to move them, and every
 reader has to agree on where they went — a plan cached in one directory and
 looked for in another is a plan nobody finds offline. So no command or skill
@@ -34,6 +34,13 @@ Look for a `## Working files` section in the project's rules, found as
 | `tickets` | The PR scratch notes `/kit:new-pull-request` writes | `tickets/` | Local |
 | `glossary` | The single-context glossary `kit:domain-modeling` keeps | `CONTEXT.md` | Tracked |
 | `adr` | The ADR directory `kit:domain-modeling` keeps | `docs/adr/` | Tracked |
+| review output | The pages `kit:visual-pr` and `kit:visual-review` write, per PR | `tmp/reviews/pr-<n>/` | Local |
+
+**The review output is declared elsewhere** — as the `Location:` line of the
+project's `## Visual PR and review output` section — and resolved here like any
+other key, so a project that never declared it gets a location and no question.
+`<n>` is the caller's to fill. `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` resolves the same line by
+its own rule, which `docs/pr-review.md` states.
 
 **Every key is optional.** An absent key is its default, and so is every key when
 the section is absent — a project that names nothing sees the toplevel layout it
@@ -42,7 +49,7 @@ always had.
 **A path is relative to the repository root, whichever file declared it.** A
 sub-project's `CLAUDE.md` writing `plans: rx/tmp/plans` means the same directory
 the toplevel one would, so a line copied between files cannot silently move.
-**`plans` and `tickets` may also be absolute**, meaning outside the repository —
+**`plans`, `tickets` and the review output may also be absolute**, meaning outside the repository —
 that belongs in `CLAUDE.local.md`, since no other developer has that directory.
 `glossary` and `adr` may not: they are tracked content whose edits ship in the
 caller's PR, and a file outside the checkout ships in none. Treat an absolute
@@ -51,13 +58,13 @@ one as absent and say so.
 ## What a caller gets back
 
 **One absolute path per key**, so no caller picks its own base directory. A local
-key (`plans`, `tickets`) is joined to the main checkout `kit:project-rules`
+key (`plans`, `tickets`, the review output) is joined to the main checkout `kit:project-rules`
 already resolved — never a worktree, where a cache dies with the ticket. A
 tracked key (`glossary`, `adr`) is joined to the checkout the caller is writing
 in, because its edits ship in that checkout's PR. An absolute local path is
 returned as written. Say with each local one whether it is inside the repository.
 
-**Resolve all four once per pass, from the single rules read, and reuse them.**
+**Resolve every key once per pass, from the single rules read, and reuse them.**
 A caller that already holds `<plans>` from earlier in the pass uses it rather
 than asking again.
 
@@ -73,7 +80,12 @@ git -C <main checkout> check-ignore -q <path relative to the root> \
 `--absolute-git-dir`, because `--git-common-dir` answers relative to the
 directory git was asked about, and appending from anywhere else misses the file.
 Asked of the main checkout, its git directory is the common one every worktree
-reads. `mkdir -p` the `info/` directory first if it is missing. So no writer creates,
+reads. `mkdir -p` the `info/` directory first if it is missing. The review output is
+the exception on both counts: it is made ready only when one of its writers asks
+for it, so a pass that writes no page leaves no directory, and what is excluded
+is the directory above the `<n>` component — one exclude for every PR — leaving
+the per-PR directory to the writer. A declared location with no `<n>` is excluded
+whole. So no writer creates,
 excludes or defaults a location itself, and whichever writer touches it first, it
 is handled the same way.
 
