@@ -374,11 +374,11 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 
 A missing section is not a question, attended or not: ask nothing.
 
-Unattended with the section missing, skip that resolution and write `markdown` to a fresh
-temporary directory outside the worktree: the PR is the copy anyone will read, and an
-unattended pass is isolated in its worktree, where a write into the main checkout is refused
-or held at a prompt nobody answers. With the section present and `html`, render with `--no-open` — there is nobody to
-look at the preview.
+Unattended, declared or not, skip that resolution and write to a fresh temporary directory
+outside the worktree, in the format the section names: the PR is the copy anyone will read,
+and an unattended pass is isolated in its worktree, where a write into the main checkout is
+refused or held at a prompt nobody answers. With `html`, render with `--no-open` — there is
+nobody to look at the preview.
 
 ## Writing to an existing PR
 

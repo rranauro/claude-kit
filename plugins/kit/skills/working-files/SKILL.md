@@ -84,7 +84,8 @@ reads. `mkdir -p` the `info/` directory first if it is missing. The review outpu
 the exception on both counts: it is made ready only when one of its writers asks
 for it, so a pass that writes no page leaves no directory, and what is excluded
 is the directory above the `<n>` component — one exclude for every PR — leaving
-the per-PR directory to the writer. So no writer creates,
+the per-PR directory to the writer. A declared location with no `<n>` is excluded
+whole. So no writer creates,
 excludes or defaults a location itself, and whichever writer touches it first, it
 is handled the same way.
 
