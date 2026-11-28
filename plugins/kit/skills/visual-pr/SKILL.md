@@ -369,15 +369,13 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 - Location: tmp/reviews/pr-<n>/
 ```
 
-- **Format** — `markdown` or `html`. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md`.
-- **Location** — the directory, relative to the repository root, with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
+- **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md`.
+- **Location** — the review output `kit:working-files` resolves — the declared one, else its default, already kept out of git — with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
 
-If the section is missing, ask once for both values, offering `markdown` and
-`tmp/reviews/pr-<n>/` as defaults. Then offer to record it
-(`kit:project-rules`, *Recording a setting*); declined, use the answers for this
-run only.
+With the section missing, use both defaults. Ask nothing, and offer to record nothing — no
+question was put, so there is no answer to keep.
 
-Unattended, ask nothing and offer nothing. With the section missing, write `markdown` to a
+Unattended, ask nothing either. With the section missing, write `markdown` to a
 fresh temporary directory outside the worktree: the PR is the copy anyone will read, and an
 untracked file left in the worktree reads as uncommitted work that holds it from every
 reclaim. With the section present and `html`, render with `--no-open` — there is nobody to

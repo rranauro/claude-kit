@@ -1,6 +1,6 @@
 ---
 name: working-files
-description: Resolve where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary and the ADR directory — from the project's `## Working files` section, and keep a local one out of git without touching a tracked `.gitignore`. Use whenever a command or skill builds one of those paths, before it reads, writes or excludes it.
+description: Resolve where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary, the ADR directory and the visual PR and review output — from the project's `## Working files` and `## Visual PR and review output` sections, and keep a local one out of git without touching a tracked `.gitignore`. Use whenever a command or skill builds one of those paths, before it reads, writes or excludes it.
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
@@ -48,16 +48,33 @@ that belongs in `CLAUDE.local.md`, since no other developer has that directory.
 caller's PR, and a file outside the checkout ships in none. Treat an absolute
 one as absent and say so.
 
+## The review output
+
+A fifth local location is the directory `kit:visual-pr` and `kit:visual-review`
+write their pages to. It is declared elsewhere — the `Location:` line of the
+project's `## Visual PR and review output` section, which also carries the
+format those skills read — and resolved here, so the default and the exclude are
+one rule rather than one per writer.
+
+**Absent, it is `tmp/reviews/pr-<n>/`**, with `<n>` the caller's to fill. A
+project that never declared the section gets a working location and no question:
+a question nobody is there to answer is a hang.
+
+It is local, so it follows the rules below exactly as `plans` and `tickets` do,
+declared or defaulted. What it keeps out of git is the directory above the `<n>`
+component — `tmp/reviews/` by default — so one exclude covers every PR, and the
+one `mkdir -p` below creates; the per-PR directory is the writer's.
+
 ## What a caller gets back
 
 **One absolute path per key**, so no caller picks its own base directory. A local
-key (`plans`, `tickets`) is joined to the main checkout `kit:project-rules`
+key (`plans`, `tickets`, the review output) is joined to the main checkout `kit:project-rules`
 already resolved — never a worktree, where a cache dies with the ticket. A
 tracked key (`glossary`, `adr`) is joined to the checkout the caller is writing
 in, because its edits ship in that checkout's PR. An absolute local path is
 returned as written. Say with each local one whether it is inside the repository.
 
-**Resolve all four once per pass, from the single rules read, and reuse them.**
+**Resolve all five once per pass, from the single rules read, and reuse them.**
 A caller that already holds `<plans>` from earlier in the pass uses it rather
 than asking again.
 
