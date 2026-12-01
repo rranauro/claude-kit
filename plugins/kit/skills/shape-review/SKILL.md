@@ -131,9 +131,22 @@ and only the author knows whether something will. So what comes out is a
 **question** for the author, never a finding.
 
 1. From the migrations in the diff, list every column added to an existing
-   table. Answer which tables the base already has in one grep —
-   `git grep -n -E 'create_table[ (]+"?:?(t1|t2|…)\b' <base> -- db/` — and
-   skip a table the diff creates, column and all. Skip a column a finding above
+   table. Existing means at the point the head leaves the project's base
+   branch (`kit:project-rules` *The base branch*) — `git merge-base
+   origin/<base branch> <head>`, a PR's base — never at `<base>` itself, which
+   in a re-judge is a commit on this same branch, after the PR may already have
+   created the table. Answer every table in one grep at that commit, any quoting
+   and either schema format:
+
+   ```bash
+   git grep -n -E -e "create_table[ (]+:?[\"']?(t1|t2|…)([^a-z0-9_]|\$)" \
+     -e "CREATE TABLE ([a-z_]+\.)?\"?(t1|t2|…)([^a-z0-9_]|\$)" <merge base> -- db/
+   ```
+
+   The terminator is spelled out because Apple's `git grep -E` does not know
+   `\b`, and returns nothing rather than an error.
+
+   Skip a table the PR creates, column and all. Skip a column a finding above
    already covers: the finding said it first, and louder.
 2. Group what is left by model. Read each model at `<head>` once — §2 may
    already have — and run the half of `kit:behavior-placement` Check 2 that asks
