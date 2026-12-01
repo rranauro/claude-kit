@@ -19,7 +19,7 @@ The reviewer's side of `visual-pr`. Builds the same read from the diff and the l
 
 Read everything before writing anything:
 
-- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
+- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,comments,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
 - **The linked issue's body**, not just its number. Its acceptance criteria are the lens. If
   it has no AC section, use its stated requirements and say the criteria are implicit.
@@ -36,8 +36,8 @@ Read everything before writing anything:
 
   A Claude review is the PR comment carrying `<!-- claude-pr-review -->`. Compare each
   review's commit with HEAD: a review of an earlier commit did not see the fixes after it.
-- **The author's closed review round** — the latest PR comment opening on
-  `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
+- **The author's closed review round** — from the comments the PR call already returned,
+  the latest opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
   body if there is one. Its per-item lines are the author's decision on every automated
   finding, each tagged with its source and outcome. Read them as the record; do not
   re-triage the findings yourself.
@@ -59,7 +59,7 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 # Visual Review — #<pr> <title>
 
 **Advice:** HITL required to approve: <No | Yes> · Author's evidence supports the review: <Yes | No>
-<no triggers: "No further look needed —" and the one line saying why | <n> triggers, listed under Triggers>
+<one line: why no further look is needed | <n> triggers, listed under Triggers>
 <author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
 
 ## Triggers
@@ -142,8 +142,8 @@ Two questions, each with a fixed starting answer:
 - **Is HITL required to approve?** Starts at **No**.
 - **Does the author's evidence support the review?** Starts at **Yes**.
 
-Each trigger found flips one of them, or both, and the advice lists every one found — not the
-worst, every one. A question is flipped by any uncleared trigger on it, so one is enough.
+Any uncleared trigger flips the question its family names, and the advice lists every
+trigger found — not the worst, every one.
 
 With no uncleared triggers, say no further look is needed, and why in one line: the inputs
 that were present at HEAD and what each showed. "Looks fine" is not a why. A reviewer who
@@ -151,54 +151,52 @@ reads only this line should know what the automation was trusted on.
 
 ### Triggers
 
-Each trigger names what it is, where it was found, and which question it flips. They come
-from the sections below — the advice is what those sections found, given a direction.
+Each trigger names what it is and where it was found. Its family decides what it flips:
+evidence gaps flip evidence, every other family flips HITL.
 
-**Missing inputs** — each flips HITL. **A missing input is never a silent pass**: the
-absence of the thing that would have raised a trigger is a trigger.
+**Missing inputs.** A missing input is never a silent pass — the absence of the thing that
+would have raised a trigger is a trigger, and no spec clears it.
 
 - No linked issue, or one with no acceptance criteria — criteria read as implicit still
   trip it.
 - The author's review agents have not posted at HEAD, or one errored — a review of an
   earlier commit counts as not posted. No `<!-- kit-review-closed -->` round at all is one.
 - CI red or pending at HEAD.
-- HEAD moved since the last review or the closed round.
+- HEAD moved since the last review or the closed round — a commit on the PR newer than the
+  round comment, or a review `commit.oid` that is not `headRefOid`. Both are already
+  gathered.
 
-**Evidence gaps** — each flips evidence.
+**Evidence gaps.**
 
 - A criterion with no load-bearing spec and no screenshot.
-- A criterion rated **partial** or **missed** — this one flips both.
+- A criterion rated **partial** or **missed** — this one flips HITL as well.
 - A visible change without screenshots that match it.
 - A spec deleted or skipped by the diff.
 - A description claim nothing backs — Description Check's **Unsupported**.
 
-**Shape questions** — each flips HITL.
+**Shape questions.**
 
 - A new member with a single caller.
 - A new object where an existing analogue exists — Code Shape's **Consistent? no**.
 
-**Risk surfaces** — each flips HITL.
+**Risk surfaces.**
 
 - An irreversible change — Reversibility's **costly** or **one-way**.
 - Security-shaped code: authorization, authentication, input reaching a query, a shell,
   or a template, secrets, or a widened exposure.
 
-**Disagreement** — each flips HITL.
+**Disagreement.**
 
-- An automated finding the author's closed round left unaddressed: a `left for the
-  person` line, written to the body or not. Mark one whose source tag names two reviewers
-  (`copilot+claude`) as the **stronger signal** — two reviewers on the same line is what
-  the round itself weighs most.
-- `false positive` and `dropped — affects nobody` are decisions the round recorded, and
-  trip nothing. `dropped — outside the diff, a design signal` is listed under Automated
-  Reviews as information and flips neither question: the round already ruled it not this
-  PR's.
+- A `left for the person` line in the author's closed round, written to the body or not.
+  One tagged with two sources is the **stronger signal**. The round's other outcomes,
+  as `/kit:review-copilot` Step 3 names them, trip nothing — they are decisions the round
+  already recorded.
 
-**A trigger is cleared only by a spec load-bearing for the case the happy path doesn't
-need** — the forbidden actor, the hostile input, the second run of a backfill. A spec that
-passes on the happy path clears nothing. Judge it by reading; proving it by running is not
-this skill's. Keep a cleared trigger in the table, naming the spec in **Cleared by**, so the
-reviewer sees what was trusted. Missing inputs are never cleared by a spec.
+**A trigger is cleared only by an example `kit:rails-load-bearing-specs` calls load-bearing
+for the case the happy path doesn't need** — the forbidden actor, the hostile input, the
+second run of a backfill. Judge it by reading; proving it by running is not this skill's.
+Keep a cleared trigger in the table, naming the spec in **Cleared by**, so the reviewer sees
+what was trusted.
 
 ### Gist
 
