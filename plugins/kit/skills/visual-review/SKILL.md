@@ -19,7 +19,7 @@ The reviewer's side of `visual-pr`. Builds the same read from the diff and the l
 
 Read everything before writing anything:
 
-- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
+- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,baseRefName,additions,deletions,body,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
 - **The linked issue's body**, not just its number. Its acceptance criteria are the lens. If
   it has no AC section, use its stated requirements and say the criteria are implicit.
@@ -45,9 +45,14 @@ Read everything before writing anything:
   declare is **not run**, and its absence is no trigger. A declared source with no review
   is **missing**.
 - **The project's own triggers**: its `## Review triggers` section, found as
-  `kit:project-rules` says. Read it **from the PR's base branch**, never the PR's head, so
-  a PR cannot change the triggers it is judged against. Each bullet is one trigger in the
-  project's words, and may end `— cleared by: <spec>`. Absent, there are none.
+  `kit:project-rules` says. Read it **from the branch the PR targets**, never the PR's head,
+  so a PR cannot change the triggers it is judged against. That branch is the PR's
+  `baseRefName`, not the project's default: `git fetch origin <baseRefName>`, then read
+  each tracked rules file through
+  `${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<baseRefName> <path>`. Each bullet is
+  one trigger in the project's words, and may end `— cleared by: <spec>`. A base that was
+  read and has no such section means there are no project triggers. A base that could not
+  be fetched or read is a different case, and it is not the same as an absent section.
 - **The author's closed review round** — from the comments that call returned, the latest
   opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
   body if there is one. Its per-item lines are the author's decision on every automated
@@ -174,6 +179,8 @@ would have raised a trigger is a trigger, and no spec clears it.
 - A declared review source is missing, its latest review is not at HEAD, or it errored. No
   `<!-- kit-review-closed -->` round at all is one.
 - CI red or pending at HEAD.
+- The PR's base branch could not be fetched or read, so the project's own triggers are
+  unknown.
 - HEAD moved since the closed round — the head commit's `committedDate` later than the
   round comment's `updatedAt`, not its creation, since an attended re-run edits it in
   place.
