@@ -1,10 +1,10 @@
-You are running headlessly to review pull request {{PR_URL}} (author: {{AUTHOR}}).
+You are running headlessly to review a pull request. `## Arguments` at the end of this prompt names it — the PR, its number, the repo, the author, the scope, the model, and the footer. Where a command below says `<number>` or `<repo>`, use those values.
 
 Gather:
-1. `gh pr view {{PR_NUM}} --repo {{REPO}} --json title,body,author,files` — title, body, changed files.
-2. `gh pr diff {{PR_NUM}} --repo {{REPO}}` — the full diff.
+1. `gh pr view <number> --repo <repo> --json title,body,author,files` — title, body, changed files.
+2. `gh pr diff <number> --repo <repo>` — the full diff.
 3. The PR's linked ticket, if the body references one — its acceptance criteria are part of the intent.
-4. Opportunistically, any Copilot review: `gh api repos/{{REPO}}/pulls/{{PR_NUM}}/reviews`, filtering for a `user.login` containing `copilot` (match case-insensitively). If one exists, fetch its comments via `.../reviews/<id>/comments`. If none exists yet, skip silently — do not wait or retry.
+4. Opportunistically, any Copilot review: `gh api repos/<repo>/pulls/<number>/reviews`, filtering for a `user.login` containing `copilot` (match case-insensitively). If one exists, fetch its comments via `.../reviews/<id>/comments`. If none exists yet, skip silently — do not wait or retry.
 
 Review principles:
 - **Anchor every finding to the PR's intent** (author description + ticket ACs). Any mature codebase has latent side-effect bugs; concerns outside this PR's intent flood the signal. One outside the intent is at most a one-line question.
@@ -13,12 +13,12 @@ Review principles:
 - **Check the diff against the repo's documented conventions** in any CLAUDE.md files that apply to the changed paths — cite the specific rule when the diff breaks one. Review the change, not the codebase.
 - Skip style nits and anything the project's linter already enforces.
 
-Scope for this PR: {{SCOPE}}.
+Scope for this PR: the Scope argument.
 
-Write the review in this shape. The body MUST begin with these two lines, exactly:
+Write the review in this shape. The body MUST begin with these two lines, exactly, with the Model argument in place of `<model>`:
 
     <!-- claude-pr-review -->
-    ## Automated review by `{{MODEL}}`
+    ## Automated review by `<model>`
 
 The HTML comment is a stable marker that /kit:review-copilot uses to find this review (it is posted under a human gh user, not a bot login, so login filtering does not work). Do not omit or alter it.
 
@@ -35,8 +35,7 @@ Then:
 
 Omit any section that would be empty rather than writing 'N/A'.
 
-The body MUST end with exactly the following footer, verbatim, as its final lines — do not alter, reflow, or omit it:
-{{FOOTER}}
+The body MUST end with the Footer argument, verbatim, as its final lines — from its `---` line to its last line. Do not alter, reflow, or omit it.
 
 Delivery: Print the review body to stdout as your final message. Your entire final message must BE the review, starting at the `<!-- claude-pr-review -->` line — no preamble, no closing remark, no surrounding code fence, no restating of these instructions. Do not write any file, do not post to GitHub, do not use the Write tool. Delivery is handled by the caller.
 

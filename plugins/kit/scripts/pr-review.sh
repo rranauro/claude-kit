@@ -217,18 +217,27 @@ OUT_FILE="${OUT_DIR}/claude-review.md"
 # posts or saves it.
 
 # --- Prompt -------------------------------------------------------------------
-# The prose lives in pr-review-prompt.md, so it can be read and diffed without
-# the shell's quoting. Its {{NAME}} placeholders are the facts only this shell
-# knows, filled literally by declared-call.sh's substitute.
-. "$(dirname "${BASH_SOURCE[0]}")/declared-call.sh"
+# The prose lives in pr-review-prompt.md and is passed as written. The facts only
+# this shell knows follow it as an arguments block, which the prose names — so the
+# file reads as a prompt, with no template to fill. The footer comes last because
+# the session copies it verbatim, to the end.
 PROMPT_FILE="$(dirname "${BASH_SOURCE[0]}")/pr-review-prompt.md"
 # A review run on an empty prompt still posts something; failing here is the
 # only point at which a missing file is still visible.
 [ -r "$PROMPT_FILE" ] && PROMPT="$(< "$PROMPT_FILE")"
 [ -n "${PROMPT:-}" ] || { echo "error: no review prompt at ${PROMPT_FILE}" >&2; exit 1; }
-for var in PR_URL AUTHOR PR_NUM REPO SCOPE MODEL FOOTER; do
-  PROMPT="$(substitute "$PROMPT" "{{$var}}" "${!var}")"
-done
+PROMPT="${PROMPT}
+
+## Arguments
+
+- PR: ${PR_URL}
+- PR number: ${PR_NUM}
+- Repo: ${REPO}
+- Author: ${AUTHOR}
+- Scope: ${SCOPE}
+- Model: ${MODEL}
+- Footer:
+${FOOTER}"
 
 # --- Run ----------------------------------------------------------------------
 LOGDIR="$HOME/.claude/logs/pr-review"

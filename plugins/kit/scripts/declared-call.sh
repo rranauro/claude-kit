@@ -1,7 +1,6 @@
 # How a command a project declares in `## Worktrees` is called. Sourced, never
 # run: worktree-reclaim.sh calls `remove` and worktree-server.sh calls `server`,
 # and a tokeniser spelled twice lets one line mean two different calls.
-# pr-review.sh sources it for substitute alone, to fill its prompt's placeholders.
 #
 # The declared line is the call, so the documented example and what runs are the
 # same text. Tokenised with shell quoting but never evaluated, so `--reason

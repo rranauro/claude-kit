@@ -6,11 +6,12 @@
 after you push fixes. Keeping one copy is what makes a second pass comparable to
 the first.
 
-The prompt file is prose with `{{NAME}}` placeholders for the facts only the
-script knows at run time — the PR, its author, the scope, the model, the footer.
-The script fills each one literally and names every placeholder it fills, so a
-placeholder added to the file without a line in the script reaches the session
-unfilled. A missing prompt file stops the script before any session starts.
+The prompt file is static prose, passed as written. The facts only the script
+knows at run time — the PR, its number, the repo, the author, the scope, the
+model, the footer — follow it as a `## Arguments` block, which the prose refers
+to by name. A fact the prose starts naming has to be added to that block in the
+script, or the session is told to use a value nobody gave it. A missing prompt
+file stops the script before any session starts.
 
 A PR gets Copilot's review always, and a second, independent Claude review
 wherever a project has registered the hook — see
