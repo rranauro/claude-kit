@@ -19,7 +19,7 @@ The reviewer's side of `visual-pr`. Builds the same read from the diff and the l
 
 Read everything before writing anything:
 
-- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
+- **The PR** — `gh pr view <n> --json number,title,author,baseRefName,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
 - **The linked issue's body**, not just its number. Its acceptance criteria are the lens. If
   it has no AC section, use its stated requirements and say the criteria are implicit.
@@ -71,12 +71,16 @@ keeps its Walkthrough step.
 screenshots don't already settle. If none are left, skip this section.
 
 **Boot the PR's head once**, for every suspicion. Make its worktree as `/kit:start-review`
-`create-worktree` does, reusing one already on disk, and make its server answer as *The
-worktree's server* says.
+`create-worktree` does, and make its server answer as *The worktree's server* says. Reuse a
+worktree already on disk only when its HEAD is the PR's `headRefOid` and `git status` is
+clean; otherwise the probe is unavailable, naming which, because screenshots of an older
+revision are evidence about a PR that no longer exists.
 
-**If it answers**, exercise each suspicion against it and capture what the page shows, in
-the order `kit:visual-pr` *Screenshots* reads the project's answer, reading each image as it
-says. Each suspicion is then:
+**If it answers**, exercise each suspicion against it and capture what the page shows,
+**locally only** — nothing reaches GitHub before *Post the probe*'s yes. Capture with the
+project's `## Screenshot capture` `capture` line, else `capture-page.sh`, each as
+`kit:visual-pr` *Screenshots* says, and read each image as it says. A `pr-screenshots` skill
+uploads as it captures, so the probe does not use one. Each suspicion is then:
 
 - **Reproduced** — a Probe findings trigger, its screenshot named in **Found at**, with a
   drafted author comment.
@@ -86,15 +90,17 @@ says. Each suspicion is then:
 **If it does not answer**, decide once whose failure it is, because only one the PR causes
 is the author's:
 
-- **The PR's** — a failing migration, build or seed step in a file the diff changes; or,
-  for `not-answering` or a failing step outside the diff, the base boots where the PR did
-  not. To try the base, make a `pr-<n>-base` worktree from `origin/<base>` as `kit:start-ticket`
-  `create-worktree` and `wire-worktree` do, and make its server answer the same way — never
-  in the main checkout, which is the reviewer's own work. One Probe findings trigger,
-  quoting the failing step, with a drafted author comment.
-- **Probe unavailable** — the base fails too, or the record is `not-started` or `no-remove`,
-  or there is no server or capture path. A line for the reviewer only: no trigger, no author
-  comment, and every suspicion keeps its Walkthrough step.
+- **Try the base** for any boot failure — `not-answering`, `not-started`, a migration, build
+  or seed error — even in a file the diff changes, since an existing step can fail for want
+  of the reviewer's credentials. Make a `pr-<n>-base` worktree from `origin/<baseRefName>`,
+  the PR's own target, as `kit:start-ticket` `create-worktree` and `wire-worktree` do, and
+  make its server answer the same way — never in the main checkout, which is the reviewer's
+  own work.
+- **The PR's** — the base boots where the PR did not. One Probe findings trigger, quoting
+  the failing step, with a drafted author comment.
+- **Probe unavailable** — the base fails too, or the record is `no-remove`, or there is no
+  server or capture path. A line for the reviewer only: no trigger, no author comment, and
+  every suspicion keeps its Walkthrough step.
 
 **Author comments are drafts**, each framed as `/kit:start-review` `assess-only` frames a
 question, under **Author comments** on the page. The reviewer pastes them if they choose.
