@@ -124,27 +124,30 @@ is nothing to rank.
 
 A migration adding a column to a table that already existed is the one schema
 change whose need turns on what the rows already answer, and an unattended
-author is weakest exactly there. What comes out is a **question** for the
-author, never a finding: storing a derivable value is legitimate when something
-queries on it, and only the author knows whether something will.
+author is weakest exactly there. `kit:rails-codebase-design` §2's duplicated
+answer already names a column caching a fact the rows answer; what this pass
+adds is the exception — storing it is legitimate when something queries on it,
+and only the author knows whether something will. So what comes out is a
+**question** for the author, never a finding.
 
-1. From the diff's migrations, list every column added to a table the base
-   already has — `create_table` in its schema file or in a migration at
-   `<base>`. A table the diff creates is skipped, column and all.
-2. For each, run `kit:behavior-placement` Check 2's search against the table's
-   model, at `<head>`, with the column as the answer: a method, a type, an
-   association or an enum that already yields the same value.
-3. Nothing derives it → say nothing. Something does → read the added lines for
-   the column in a query condition, a sort, a join or an index — `where`,
-   `find_by`, `order`, `joins`, `add_index`, `index: true`, a scope. Used so,
-   it is **not questioned**, and the comment says which use. Otherwise it is a
+1. From the migrations in the diff, list every column added to an existing
+   table. Answer which tables the base already has in one grep —
+   `git grep -n -E 'create_table[ (]+"?:?(t1|t2|…)\b' <base> -- db/` — and
+   skip a table the diff creates, column and all. Skip a column a finding above
+   already covers: the finding said it first, and louder.
+2. Group what is left by model. Read each model at `<head>` once — §2 may
+   already have — and run the half of `kit:behavior-placement` Check 2 that asks
+   whether something already yields this value: a method, a type, an
+   association or an enum.
+3. Nothing derives it → say nothing. Something does → scan the §1 diff once, for
+   every such column together, for a query condition, a sort, a join or an
+   index on it — `where`, `find_by`, `order`, `joins`, `add_index`,
+   `index: true`, a scope. Used in any of those ways, it is **not
+   questioned**, and the comment says which use. Otherwise it is a
    **question**, naming the column and the derivation it duplicates.
 
-Done when every column the diff adds to an existing table is a question, not
-questioned with its use named, or silent because nothing derives it.
-
-A column a finding above already covers — the duplicated answer, read at its
-writers — gets no question: the finding said it first, and louder.
+Done when every column the diff adds to an existing table has reached one of
+step 3's outcomes.
 
 ## 4 — Write each finding from the call site
 
@@ -267,12 +270,12 @@ table.
 otherwise**, so a Ruby-only PR gets the comment it always did. With no findings
 it sits under `**No shape findings.**`.
 
-**Questions are not findings.** They are bold-labelled lines rather than
-headings, outside the count line, with no After, so nothing that reads findings
-— a caller applying Afters, a hold decided on them, a lead taken from a heading
-— ever acts on one. Each block is present only when §3's column pass put
-something in it, and with no findings both sit under `**No shape findings.**`,
-after any `**Not judged:**` line.
+**Nothing outside a `### <n>.` heading is a finding** — the inventory, the
+`**Not judged:**` line, and the column pass's `**Questions for the author:**`
+and `**Not questioned:**` lines alike. None is counted, none carries an After,
+and nothing that reads findings acts on one. Each column block is present only
+when §3's column pass put something in it, and with no findings both sit under
+`**No shape findings.**`, after any `**Not judged:**` line.
 
 ## 6 — Deliver
 
