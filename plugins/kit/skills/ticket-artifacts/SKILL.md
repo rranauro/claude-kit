@@ -92,3 +92,6 @@ how it is found. One thing does cross: a stored artifact is read by an agent tha
 has none of the session it came from, so it must name interfaces and behavior
 rather than file paths and line numbers. Concrete anchors rot, and the reader
 pays for every one of them in verification.
+
+On an issue in a repo other than the session's, the body also follows
+`kit:writing-tickets` *Writing into another repo*.

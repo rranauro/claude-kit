@@ -10,6 +10,8 @@ Review and address automated PR review feedback one finding at a time — **GitH
 
 > Despite the file name, this skill is the single addresser for *all* PR review comments it collates. Kept the name for backward compatibility with existing references.
 
+> On a PR in a repo other than the session's, every reply, comment and commit message this writes follows `kit:writing-tickets` *Writing into another repo*.
+
 **Step 1 — Find the PR:**
 - Run `gh pr view --json number,url,title,labels,baseRefName` to get the current branch's PR. The labels are read again at Step 8 to decide the merge, and the base is what Step 3 asks *Belongs* against — both fetched once here rather than paid for again.
 - If no PR exists, tell the user and stop.
