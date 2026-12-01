@@ -213,31 +213,21 @@ OUT_FILE="${OUT_DIR}/claude-review.md"
 # The agent delivers nothing. It runs inside the sandbox of whatever launched it,
 # where a Write or an mkdir outside the working directory is refused — and a refusal
 # arriving after the review is written costs the entire run. Emitting to stdout
-# always works; the shell below is what posts or saves it.
-DELIVERY="Print the review body to stdout as your final message. Your entire final message must BE the review, starting at the \`<!-- claude-pr-review -->\` line — no preamble, no closing remark, no surrounding code fence, no restating of these instructions. Do not write any file, do not post to GitHub, do not use the Write tool. Delivery is handled by the caller."
+# always works, so the prompt's Delivery line says so; the shell below is what
+# posts or saves it.
 
 # --- Prompt -------------------------------------------------------------------
 # The prose lives in pr-review-prompt.md, so it can be read and diffed without
 # the shell's quoting. Its {{NAME}} placeholders are the facts only this shell
-# knows. Filled by splitting on the placeholder rather than ${s//pat/rep} or
-# sed: the footer carries backticks and newlines, and bash 5.2 reads `&` in a
-# replacement as the match — no value may be interpreted.
-fill() { # text name value
-  local rest="$1" placeholder="{{$2}}" done=""
-  while case "$rest" in *"$placeholder"*) true ;; *) false ;; esac; do
-    done="${done}${rest%%"$placeholder"*}$3"
-    rest="${rest#*"$placeholder"}"
-  done
-  printf '%s' "${done}${rest}"
-}
-
+# knows, filled literally by declared-call.sh's substitute.
+. "$(dirname "${BASH_SOURCE[0]}")/declared-call.sh"
 PROMPT_FILE="$(dirname "${BASH_SOURCE[0]}")/pr-review-prompt.md"
 # A review run on an empty prompt still posts something; failing here is the
 # only point at which a missing file is still visible.
-PROMPT="$(cat "$PROMPT_FILE" 2>/dev/null)"
-[ -n "$PROMPT" ] || { echo "error: no review prompt at ${PROMPT_FILE}" >&2; exit 1; }
-for var in PR_URL AUTHOR PR_NUM REPO SCOPE MODEL FOOTER DELIVERY; do
-  PROMPT="$(fill "$PROMPT" "$var" "${!var}")"
+[ -r "$PROMPT_FILE" ] && PROMPT="$(< "$PROMPT_FILE")"
+[ -n "${PROMPT:-}" ] || { echo "error: no review prompt at ${PROMPT_FILE}" >&2; exit 1; }
+for var in PR_URL AUTHOR PR_NUM REPO SCOPE MODEL FOOTER; do
+  PROMPT="$(substitute "$PROMPT" "{{$var}}" "${!var}")"
 done
 
 # --- Run ----------------------------------------------------------------------

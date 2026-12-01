@@ -30,6 +30,14 @@ assert_has() { # haystack needle label
   esac
 }
 
+assert_lacks() { # haystack needle label
+  case "$1" in
+    *"$2"*) bad "$3"; printf '       expected NOT to find: %s\n' "$2" >&2
+            printf '       in:\n%s\n' "$1" | sed 's/^/         /' >&2 ;;
+    *)      ok "$3" ;;
+  esac
+}
+
 assert_file() { # path label
   if [ -f "$1" ]; then ok "$2"
   else bad "$2"; printf '       no file at %s\n' "$1" >&2; fi
@@ -181,10 +189,12 @@ end_sandbox
 # A copy of the kit's scripts, so a case can change the prompt file the script
 # reads without touching the checkout.
 copy_kit() {
+  local from
+  from="$(dirname "$SCRIPT")"
   KIT="$SANDBOX/kit"
   mkdir -p "$KIT"
-  cp "$(dirname "$SCRIPT")"/pr-review.sh "$(dirname "$SCRIPT")"/default-model.sh \
-    "$(dirname "$SCRIPT")"/pr-review-prompt.md "$KIT"/ 2>/dev/null
+  cp "$from"/pr-review.sh "$from"/default-model.sh "$from"/declared-call.sh \
+    "$from"/pr-review-prompt.md "$KIT"/
 }
 
 new_sandbox "the prompt is the markdown file beside the script, filled in"
@@ -192,7 +202,7 @@ touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
 copy_kit
 printf 'probe {{PR_URL}} by {{AUTHOR}} on {{MODEL}}: {{SCOPE}} & `kept`\n' > "$KIT/pr-review-prompt.md"
-OUT="$(cd "$MAIN" && "$KIT/pr-review.sh" --model m 7 2>&1)"
+SCRIPT="$KIT/pr-review.sh" review --model m
 assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" \
   'probe https://github.com/owner/repo/pull/7 by colleague on m: bugs and security only — omit perf/standards/nit sections entirely & `kept`' \
   "every placeholder filled, and nothing else in the file interpreted"
@@ -204,10 +214,7 @@ pr_files app/models/user.rb
 review
 seen="$(cat "$PROMPT_SEEN" 2>/dev/null)"
 assert_has "$seen" '<!-- claude-pr-review -->' "the marker line reaches the session"
-case "$seen" in
-  *'{{'*) bad "an unfilled placeholder reached the session"; printf '%s\n' "$seen" | grep -n '{{' >&2 ;;
-  *)      ok "no unfilled placeholder" ;;
-esac
+assert_lacks "$seen" '{{' "no unfilled placeholder"
 end_sandbox
 
 new_sandbox "a missing prompt file fails rather than reviewing nothing"
@@ -215,7 +222,7 @@ touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
 copy_kit
 rm -f "$KIT/pr-review-prompt.md"
-if OUT="$(cd "$MAIN" && "$KIT/pr-review.sh" 7 2>&1)"; then
+if SCRIPT="$KIT/pr-review.sh" review; then
   bad "exited zero with no prompt file"
 else
   ok "exits non-zero"

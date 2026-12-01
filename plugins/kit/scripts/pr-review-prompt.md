@@ -38,6 +38,6 @@ Omit any section that would be empty rather than writing 'N/A'.
 The body MUST end with exactly the following footer, verbatim, as its final lines — do not alter, reflow, or omit it:
 {{FOOTER}}
 
-Delivery: {{DELIVERY}}
+Delivery: Print the review body to stdout as your final message. Your entire final message must BE the review, starting at the `<!-- claude-pr-review -->` line — no preamble, no closing remark, no surrounding code fence, no restating of these instructions. Do not write any file, do not post to GitHub, do not use the Write tool. Delivery is handled by the caller.
 
 Do not modify any files in the working tree.
