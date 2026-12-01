@@ -120,6 +120,48 @@ finding contested to be thorough.
 An accreted interface finding is never contested: it writes no After, so there
 is nothing to rank.
 
+### Then ask about the columns the diff adds
+
+A migration adding a column to a table that already existed is the one schema
+change whose need turns on what the rows already answer, and an unattended
+author is weakest exactly there. `kit:rails-codebase-design` §2's duplicated
+answer already names a column caching a fact the rows answer; what this pass
+adds is the exception — storing it is legitimate when something queries on it,
+and only the author knows whether something will. So what comes out is a
+**question** for the author, never a finding.
+
+1. From the migrations in the diff, list every column added to an existing
+   table. Existing means at the point the head leaves the project's base
+   branch (`kit:project-rules` *The base branch*) — `git merge-base
+   origin/<base branch> <head>`, a PR's base — never at `<base>` itself, which
+   in a re-judge is a commit on this same branch, after the PR may already have
+   created the table. Answer every table in one grep at that commit, any quoting
+   and either schema format:
+
+   ```bash
+   git grep -n -E -e "create_table[ (]+:?[\"']?(t1|t2|…)([^a-z0-9_]|\$)" \
+     -e "CREATE TABLE ([a-z_]+\.)?\"?(t1|t2|…)([^a-z0-9_]|\$)" <merge base> -- db/
+   ```
+
+   The terminator is spelled out because Apple's `git grep -E` does not know
+   `\b`, and returns nothing rather than an error.
+
+   Skip a table the PR creates, column and all. Skip a column a finding above
+   already covers: the finding said it first, and louder.
+2. Group what is left by model. Read each model at `<head>` once — §2 may
+   already have — and run the half of `kit:behavior-placement` Check 2 that asks
+   whether something already yields this value: a method, a type, an
+   association or an enum.
+3. Nothing derives it → say nothing. Something does → scan the §1 diff once, for
+   every such column together, for a query condition, a sort, a join or an
+   index on it — `where`, `find_by`, `order`, `joins`, `add_index`,
+   `index: true`, a scope. Used in any of those ways, it is **not
+   questioned**, and the comment says which use. Otherwise it is a
+   **question**, naming the column and the derivation it duplicates.
+
+Done when every column the diff adds to an existing table has reached one of
+step 3's outcomes.
+
 ## 4 — Write each finding from the call site
 
 A reader judges a finding from the call site without opening the class, so every
@@ -211,6 +253,11 @@ count with several callers above one with one.
 **Costs:** <the caller it costs, or the change it makes harder>
 **Placement:** <the Check that decided it: where it lives, where it belongs> — only when placement is in question
 
+**Questions for the author:**
+- `<table>.<column>` — `<Model#method>` (`<file:line>`) already answers this. Does anything need it stored?
+
+**Not questioned:** `<table>.<column>` — `<Model#method>` derives it, but the diff <queries | sorts | joins | indexes> on it (`<file:line>`).
+
 <details><summary>Inventory</summary>
 
 | Kind | Introduced | Signature |
@@ -235,6 +282,13 @@ table.
 **The `**Not judged:**` line is present when Gather picked a file and absent
 otherwise**, so a Ruby-only PR gets the comment it always did. With no findings
 it sits under `**No shape findings.**`.
+
+**Nothing outside a `### <n>.` heading is a finding** — the inventory, the
+`**Not judged:**` line, and the column pass's `**Questions for the author:**`
+and `**Not questioned:**` lines alike. None is counted, none carries an After,
+and nothing that reads findings acts on one. Each column block is present only
+when §3's column pass put something in it, and with no findings both sit under
+`**No shape findings.**`, after any `**Not judged:**` line.
 
 ## 6 — Deliver
 
