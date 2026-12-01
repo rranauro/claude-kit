@@ -19,6 +19,9 @@ A caller that knows nobody is watching passes `unattended`; never infer it. Each
 below that would ask a person says what stands in for them, so the body is written without
 stopping.
 
+In a repo other than the session's, the PR body follows `kit:writing-tickets`
+*Writing into another repo*.
+
 Use this template for the PR body:
 
 ```markdown

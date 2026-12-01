@@ -25,7 +25,9 @@ whole scheme exists to make rare and to make legible when it happens.
    `<!-- kit-park -->` on its own first line. Run
    `kit:asking-a-human` over the question first and write what it passes. That
    skill is the whole test for whether a question is fit to ask; a park's
-   comment is held to it, and this step adds nothing to it. What one looks like:
+   comment is held to it. In a repo other than the session's, the comment
+   follows `kit:writing-tickets` *Writing into another repo*. What one looks
+   like:
 
    > The plan put the design-token table on the asset record; it has since moved
    > to a model of its own. Does the approach still hold there, or does the
