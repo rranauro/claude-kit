@@ -28,6 +28,36 @@ Two flows run off the same steps, forked on authorship:
 
 ---
 
+## Never
+
+Each step below says how it works. What it must not do is here, once, so no step
+can be read as permission another one withholds.
+
+- **Never post to a colleague's PR without the user's explicit word.** That
+  covers comments, inline comments and a review. Inline comments stay in a
+  pending review until the user says submit. Writing on someone else's work is
+  the user's call, not the tool's.
+- **Never change a colleague's PR.** Do not hand its Copilot comments to
+  `kit:review-copilot`. That command has no non-mutating mode: it applies the
+  findings it verifies, commits them and pushes the branch.
+- **Never hardcode a login.** Authorship decides posting, so a wrong login
+  publishes uninvited. A comparison that cannot be resolved counts as a
+  colleague's PR.
+- **Never run a second review while one is in flight.** It duplicates the work
+  and the token spend. Wait for the first, and read its log if it dies.
+- **Never read a silent detached run as a success.** A detached run that dies
+  writes nothing, so the log is the only place its failure shows.
+- **Never re-expand the review into the conversation.** Relay the TL;DR, then
+  pull only the section the user asks for.
+- **Never fact-check the author's setup, or invent a click path beside theirs.**
+  An error in their setup is yours to work around quietly, not to pin on them.
+- **Never treat a `suspected-from-code` finding as a verdict until the running
+  app confirms it.**
+- **Never tear the review worktree down unasked.** The user may want it as a
+  sandbox across sessions.
+
+---
+
 ## Step 1 · `read-pr` — Read the PR and establish the lens
 
 Fetch with `gh pr view <n> --json number,title,author,baseRefName,headRefName,body,files`.
@@ -39,9 +69,8 @@ has latent problems and surfacing them here drowns the ones that matter.
 
 Present a short summary including the intent.
 
-**Whose PR is this?** Compare the author to `gh api user -q .login`. Never
-hardcode a login. If the comparison can't be resolved, treat it as a colleague's
-PR — that branch withholds posting rather than publishing uninvited.
+**Whose PR is this?** Compare the author to `gh api user -q .login`. If the
+comparison can't be resolved, treat it as a colleague's PR.
 
 **Has Copilot already reviewed it?** Check
 `gh api repos/{owner}/{repo}/pulls/<n>/reviews` and `.../pulls/<n>/comments`,
@@ -126,17 +155,14 @@ above once it is `posting as a PR comment`. A comment check that ran before the
 detached review finished says nothing, so poll the same query rather than read
 an empty result as no review.
 
-Wait for the file or the comment rather than re-running — a second invocation duplicates the
-work and the token spend. If it never arrives, read the tail of the log for the
-failure and report it. **A detached run that dies is silent by construction**;
-the log is the only place it surfaces, so never read the absence of an error as
-success.
+Wait for the file or the comment. If it never arrives, read the tail of the log
+for the failure and report it.
 
 If `fire-review` was skipped (resuming an old session, worktree already there),
 run it in the foreground instead — same command without `--detach`. It prints the
 path it wrote on completion.
 
-**Relay a ≤120-word TL;DR. Do not re-expand the review.** A verdict line, AC
+**Relay a ≤120-word TL;DR.** A verdict line, AC
 alignment, finding counts, the top concern (say so if it's tagged
 `suspected-from-code`), whether Copilot has weighed in, and the comment URL or
 file path. Then stop. The user reads the summary and asks for whatever detail
@@ -157,9 +183,7 @@ time so a bug found mid-walk doesn't lose your place. Don't re-derive that here.
 Two things this command adds on top:
 
 - **Seed the walk with the author's own instructions.** If the PR body carries
-  test steps, those are the list. Don't invent a click path alongside them, and
-  don't fact-check their setup — if something in it errors locally, work around
-  it quietly. It isn't yours to pin. A `<!-- kit-review-left -->` block at the
+  test steps, those are the list. A `<!-- kit-review-left -->` block at the
   top of the body is not the author's: it is what the review round left to
   settle, so each item is a step whose outcome you record.
 - **Add a step for every `suspected-from-code` finding**, so exercising the
@@ -176,15 +200,10 @@ from — say so and walk the author's instructions directly.
 **Assess Copilot; don't act on it.** If the author received a Copilot review,
 form your own read on each comment and note whether the author addressed it.
 
-**Do that here, and do not hand it to `kit:review-copilot`.** That command has no
-non-mutating mode — its Steps 3, 6 and 7 apply the findings they verify, commit
-them, and push the branch — so delegating from this section would fix another
-person's PR, which is the one thing `assess-only` exists to prevent. Triaging
-the comments yourself is the whole of what is wanted here.
+Do that here, yourself. Triaging the comments is the whole of what is wanted.
 
-**Drafting comments.** Never post anything without the user's explicit
-permission. Inline comments stay in a pending review; never submit it unless
-they say submit. Frame findings as questions that leave the author latitude to
+**Drafting comments.** Inline comments go into a pending review, for the user to
+submit. Frame findings as questions that leave the author latitude to
 acknowledge, defer as out of scope, or ignore — unless it's a degenerate case
 they genuinely should fix. One or two sentences each, no tables or heavy markup,
 so the user can paste straight into the review box.
@@ -221,8 +240,7 @@ the feature in the running app. If the fix set was non-trivial, re-run
 
 ## Step 6 · `teardown` — Ask, don't assume
 
-**Do not tear the worktree down on your own.** The user may want it as a
-sandbox across sessions. Ask:
+Ask:
 
 > "Review worktree `pr-<n>-review` is still on disk. Remove it, or keep it?"
 
