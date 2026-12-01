@@ -19,7 +19,7 @@ The reviewer's side of `visual-pr`. Builds the same read from the diff and the l
 
 Read everything before writing anything:
 
-- **The PR** — `gh pr view <n> --json number,title,author,baseRefName,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
+- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,baseRefName,additions,deletions,body,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
 - **The linked issue's body**, not just its number. Its acceptance criteria are the lens. If
   it has no AC section, use its stated requirements and say the criteria are implicit.
@@ -44,6 +44,15 @@ Read everything before writing anything:
   `kit:project-rules` says: `copilot`, `claude-review`; absent, both. A source it does not
   declare is **not run**, and its absence is no trigger. A declared source with no review
   is **missing**.
+- **The project's own triggers**: its `## Review triggers` section, found as
+  `kit:project-rules` says. Read it **from the branch the PR targets**, never the PR's head,
+  so a PR cannot change the triggers it is judged against. That branch is the PR's
+  `baseRefName`, not the project's default: `git fetch origin <baseRefName>`, then read
+  each tracked rules file through
+  `${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<baseRefName> <path>`. Each bullet is
+  one trigger in the project's words, and may end `— cleared by: <spec>`. A base that was
+  read and has no such section means there are no project triggers. A base that could not
+  be fetched or read is a different case, and it is not the same as an absent section.
 - **The author's closed review round** — from the comments that call returned, the latest
   opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
   body if there is one. Its per-item lines are the author's decision on every automated
@@ -170,6 +179,8 @@ would have raised a trigger is a trigger, and no spec clears it.
 - A declared review source is missing, its latest review is not at HEAD, or it errored. No
   `<!-- kit-review-closed -->` round at all is one.
 - CI red or pending at HEAD.
+- The PR's base branch could not be fetched or read, so the project's own triggers are
+  unknown.
 - HEAD moved since the closed round — the head commit's `committedDate` later than the
   round comment's `updatedAt`, not its creation, since an attended re-run edits it in
   place.
@@ -199,6 +210,17 @@ would have raised a trigger is a trigger, and no spec clears it.
   One tagged with two sources is the **stronger signal**. The round's other outcomes,
   as `/kit:review-copilot` Step 3 names them, trip nothing — they are decisions the round
   already recorded.
+
+**Project rules.** Each `## Review triggers` bullet the diff meets, judged by reading the
+diff as the kit's triggers are. In **Trigger**, quote the rule and name the file it came
+from. Each one flips HITL.
+
+- **A bullet that names a spec is cleared only by that spec**, and only when the spec is
+  present at HEAD and load-bearing for the case the rule describes. Another spec does
+  not clear it, however load-bearing. A bullet that names no spec is cleared as the
+  kit's triggers are.
+- **A project trigger only adds.** A bullet that would remove, soften or override one of
+  the kit's triggers is not applied. Name it under the table as skipped, and say why.
 
 **A trigger is cleared only by an example `kit:rails-load-bearing-specs` calls load-bearing
 for the case the happy path doesn't need** — the forbidden actor, the hostile input, the
