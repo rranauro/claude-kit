@@ -21,6 +21,8 @@
 #                         review Location, else <project>/tmp/reviews/pr-<n>
 #   --source <label>      provenance label for the footer (default: manual)
 #   --model <id>          model to run the review on
+#   --if-opted-in         review only where the project names claude-review
+#                         under ## Review sources; the on-create hook passes it
 #
 # Posting default: post when the PR author is you (self-review), write to a
 # file otherwise. Your login is detected via `gh api user`. A colleague's PR is
@@ -38,6 +40,7 @@ REPO=""
 OUT_DIR=""
 DETACH=0
 POST="auto"
+IF_OPTED_IN=0
 PR_ARG=""
 
 while [ $# -gt 0 ]; do
@@ -49,6 +52,7 @@ while [ $# -gt 0 ]; do
     --no-post) POST="no"; shift ;;
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
+    --if-opted-in) IF_OPTED_IN=1; shift ;;
     -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
@@ -149,31 +153,30 @@ nearest_with() {
   done
 }
 
-# The `Location:` a project declares under `## Visual PR and review output`, the
-# setting kit:visual-pr and kit:visual-review also read. A relative one resolves inside
-# the project the review is filed under. Files are passed nearest first, in kit:project-rules
-# order, and the first one carrying the section is the rule whole — a section with no
-# Location line falls to the default rather than to a farther file's Location.
-declared_location() {
-  local file
-  for file in "$@"; do
+# The lines of a `## <heading>` section in the project's rules. Files are taken
+# nearest first, in kit:project-rules order, and the first one carrying the section
+# is the rule whole — a line it lacks falls to the default rather than to a farther
+# file's line.
+rules_section() {
+  local heading="$1" file
+  for file in "${RULES_FILES[@]}"; do
     [ -f "$file" ] || continue
-    awk '
-      /^## / { in_section = ($0 ~ /^## Visual PR and review output[[:space:]]*$/); found = found || in_section; next }
-      in_section && /^- Location:/ { sub(/^- Location:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print; exit }
+    awk -v h="## ${heading}" '
+      /^## / { sub(/[[:space:]]*$/, ""); in_section = ($0 == h); found = found || in_section; next }
+      in_section { print }
       END { exit !found }
     ' "$file" && return 0
   done
   return 0
 }
 
-# --- Delivery -----------------------------------------------------------------
-# Artifacts land in the main checkout, never the current worktree — a worktree's
-# working files die with it, and a review outlives the branch it was written
-# against. `--git-common-dir` resolves to the main checkout's .git from inside
-# any linked worktree, which is the whole reason it's used here instead of
-# `--show-toplevel`.
-if [ "$POST" = "no" ] && [ -z "$OUT_DIR" ]; then
+# The main checkout, the PR's files, and the rules files that govern them. Read
+# from the main checkout, never the current worktree — CLAUDE.local.md is
+# gitignored, so a worktree lacks it, and a review outlives the branch it was
+# written against. `--git-common-dir` resolves to the main checkout's .git from
+# inside any linked worktree, which is why it is used instead of `--show-toplevel`.
+resolve_project() {
+  [ -n "${MAIN_CHECKOUT:-}" ] && return 0
   # --path-format=absolute needs git >=2.31; older git echoes it back as a
   # literal unrecognized flag, so resolve to absolute via cd/pwd instead.
   COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null)"
@@ -189,8 +192,33 @@ if [ "$POST" = "no" ] && [ -z "$OUT_DIR" ]; then
   PROJECT_DIR="$(nearest_with "$MAIN_CHECKOUT" Gemfile package.json pyproject.toml go.mod Cargo.toml pom.xml mix.exs composer.json)"
   PROJECT_ROOT="${MAIN_CHECKOUT}${PROJECT_DIR:+/${PROJECT_DIR}}"
   RULES_DIR="$(nearest_with "$MAIN_CHECKOUT" CLAUDE.md)"
-  LOCATION="$(declared_location ${RULES_DIR:+"${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.local.md" "${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.md"} \
-    "${MAIN_CHECKOUT}/CLAUDE.local.md" "${MAIN_CHECKOUT}/CLAUDE.md")"
+  RULES_FILES=(${RULES_DIR:+"${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.local.md" "${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.md"}
+    "${MAIN_CHECKOUT}/CLAUDE.local.md" "${MAIN_CHECKOUT}/CLAUDE.md")
+}
+
+# --- Opt-in -------------------------------------------------------------------
+# The on-create review spends a headless session on every PR the hook sees, so it
+# runs only where the project names it. `## Review sources` is the declaration
+# /kit:ship-ticket waits on, and reading the same one keeps "named" and "posted"
+# from disagreeing. An absent section is not an opt-in here, though the waiters
+# read it as both.
+if [ "$IF_OPTED_IN" = "1" ]; then
+  resolve_project
+  if ! rules_section "Review sources" | grep -Eq '^-[[:space:]]*claude-review[[:space:]]*$'; then
+    echo "not opted in: ## Review sources does not name claude-review; no review of PR #${PR_NUM}"
+    exit 0
+  fi
+fi
+
+# --- Delivery -----------------------------------------------------------------
+# Artifacts land in the main checkout, never the current worktree — a worktree's
+# working files die with it. A `Location:` under `## Visual PR and review output`
+# is the setting kit:visual-pr and kit:visual-review also read; a relative one
+# resolves inside the project the review is filed under.
+if [ "$POST" = "no" ] && [ -z "$OUT_DIR" ]; then
+  resolve_project
+  LOCATION="$(rules_section "Visual PR and review output" |
+    sed -n 's/^- Location:[[:space:]]*//p' | sed 's/[[:space:]]*$//' | head -1)"
   LOCATION="${LOCATION//<n>/${PR_NUM}}"
   LOCATION="${LOCATION%/}"
   CANDIDATE="${PROJECT_DIR:+${PROJECT_DIR}/}tmp/reviews/pr-${PR_NUM}"
@@ -247,12 +275,18 @@ LOG="$LOGDIR/$(date +%Y%m%d-%H%M%S)-pr${PR_NUM}.log"
 CLAUDE_BIN="$(command -v claude || true)"
 [ -n "$CLAUDE_BIN" ] || CLAUDE_BIN="$HOME/.local/bin/claude"
 
-# The PR's size is logged so an unexpectedly expensive run is visible after the fact.
-# Advisory only — no auto-downgrade.
-echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${MODEL} auth=${AUTH}${AUTH_NOTE} post=${POST} changed=[${CHANGED}]" >>"$LOG"
+# A run out of turns dies mid-read and writes no artifact, and reading each changed
+# file is what spends them — the diff arrives in one call however long it is. So the
+# budget grows with the file count from a floor no PR gets less than, to a cap that
+# bounds what one review can cost. An explicit PR_REVIEW_MAX_TURNS wins.
+FILES_CHANGED="${CHANGED%% *}"
+case "$FILES_CHANGED" in ''|*[!0-9]*) FILES_CHANGED=0 ;; esac
+MAX_TURNS=$((60 + 2 * FILES_CHANGED))
+[ "$MAX_TURNS" -gt 150 ] && MAX_TURNS=150
+MAX_TURNS="${PR_REVIEW_MAX_TURNS:-$MAX_TURNS}"
 
-# 15 silently truncated reviews of large diffs — the run dies mid-read and writes no artifact.
-MAX_TURNS="${PR_REVIEW_MAX_TURNS:-60}"
+# The PR's size is logged so an unexpectedly expensive run is visible after the fact.
+echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${MODEL} auth=${AUTH}${AUTH_NOTE} post=${POST} changed=[${CHANGED}] turns=${MAX_TURNS}" >>"$LOG"
 
 # Capture, then deliver. A review that reaches stdout and fails to land is still
 # in the log; one the agent failed to write is not — the agent's own report of the

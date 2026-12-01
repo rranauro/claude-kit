@@ -181,7 +181,11 @@ something can be pushed, but it can't merge.
 **Review sources are declared too.** `## Review sources` in `CLAUDE.md` lists the
 automated reviews a project runs (`- copilot`, `- claude-review`); absent, both
 are expected. `hand-off` waits only on what it lists, and the round reports an
-unlisted source as not run rather than missing.
+unlisted source as not run rather than missing. Naming `claude-review` is also
+what opts a project into the on-create review. An absent section is not an
+opt-in, so a project that registers the hook and declares nothing gets no
+review, while `hand-off` still waits for one. The section has to name the
+source for the two to agree.
 
 **So are a project's own review triggers.** `## Review triggers` holds one bullet
 per case where the project wants a person to look, in its own words. A bullet may

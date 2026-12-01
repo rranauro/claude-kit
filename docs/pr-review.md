@@ -14,8 +14,21 @@ script, or the session is told to use a value nobody gave it. A missing prompt
 file stops the script before any session starts.
 
 A PR gets Copilot's review always, and a second, independent Claude review
-wherever a project has registered the hook — see
+wherever a project has registered the hook and named `claude-review` among its
+review sources — see
 [ADR 0004](adr/0004-restore-the-pr-review-hook.md).
+
+The on-create hook passes `--if-opted-in`, and with it the script starts no
+session unless `## Review sources` names `claude-review`. It reads that section
+from the same files, in the same order, that it reads `Location:` from below.
+`/kit:start-review` and a manual run pass no such flag. A person asked for those
+reviews, so nothing gates them.
+
+The turn budget grows with the PR's changed-file count, from a floor of 60 to a
+cap of 150. A run that runs out of turns dies mid-read and writes nothing.
+Reading each changed file is what spends turns; the diff costs one call however
+long it is. `PR_REVIEW_MAX_TURNS` overrides the budget, and the log line records
+the one used.
 
 It decides delivery by authorship. Your own PR gets the review posted as a
 comment; a colleague's gets a file, and posting to it requires an explicit
