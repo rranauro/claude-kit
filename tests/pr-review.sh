@@ -57,12 +57,16 @@ case "$*" in
 esac
 exit 0
 GH
+  # The prompt is the last argument; kept so a case can read what the session was told.
   cat > "$SANDBOX/bin/claude" <<'CLAUDE'
 #!/usr/bin/env bash
+for arg; do prompt="$arg"; done
+printf '%s' "$prompt" > "$PROMPT_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
   chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude"
   export PR_FILES="$SANDBOX/pr-files"
+  export PROMPT_SEEN="$SANDBOX/prompt-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
 
@@ -170,6 +174,53 @@ touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
 review --detach
 assert_has "$OUT" "writing to: $MAIN/tmp/reviews/pr-7/claude-review.md" "the launch line carries the path"
+end_sandbox
+
+# --- the prompt ---------------------------------------------------------
+
+# A copy of the kit's scripts, so a case can change the prompt file the script
+# reads without touching the checkout.
+copy_kit() {
+  KIT="$SANDBOX/kit"
+  mkdir -p "$KIT"
+  cp "$(dirname "$SCRIPT")"/pr-review.sh "$(dirname "$SCRIPT")"/default-model.sh \
+    "$(dirname "$SCRIPT")"/pr-review-prompt.md "$KIT"/ 2>/dev/null
+}
+
+new_sandbox "the prompt is the markdown file beside the script, filled in"
+touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
+pr_files app/models/user.rb
+copy_kit
+printf 'probe {{PR_URL}} by {{AUTHOR}} on {{MODEL}}: {{SCOPE}} & `kept`\n' > "$KIT/pr-review-prompt.md"
+OUT="$(cd "$MAIN" && "$KIT/pr-review.sh" --model m 7 2>&1)"
+assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" \
+  'probe https://github.com/owner/repo/pull/7 by colleague on m: bugs and security only — omit perf/standards/nit sections entirely & `kept`' \
+  "every placeholder filled, and nothing else in the file interpreted"
+end_sandbox
+
+new_sandbox "the shipped prompt leaves no placeholder unfilled"
+touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
+pr_files app/models/user.rb
+review
+seen="$(cat "$PROMPT_SEEN" 2>/dev/null)"
+assert_has "$seen" '<!-- claude-pr-review -->' "the marker line reaches the session"
+case "$seen" in
+  *'{{'*) bad "an unfilled placeholder reached the session"; printf '%s\n' "$seen" | grep -n '{{' >&2 ;;
+  *)      ok "no unfilled placeholder" ;;
+esac
+end_sandbox
+
+new_sandbox "a missing prompt file fails rather than reviewing nothing"
+touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
+pr_files app/models/user.rb
+copy_kit
+rm -f "$KIT/pr-review-prompt.md"
+if OUT="$(cd "$MAIN" && "$KIT/pr-review.sh" 7 2>&1)"; then
+  bad "exited zero with no prompt file"
+else
+  ok "exits non-zero"
+fi
+[ -e "$PROMPT_SEEN" ] && bad "the session ran anyway" || ok "the session never ran"
 end_sandbox
 
 # --- summary ------------------------------------------------------------
