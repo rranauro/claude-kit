@@ -138,7 +138,8 @@ resolve_project() {
   else
     MAIN_CHECKOUT="$REPO_ROOT"
   fi
-  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)"
+  PR_FILES_READ=1
+  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)" || PR_FILES_READ=0
   PROJECT_DIR="$(nearest_with "$MAIN_CHECKOUT" Gemfile package.json pyproject.toml go.mod Cargo.toml pom.xml mix.exs composer.json)"
   PROJECT_ROOT="${MAIN_CHECKOUT}${PROJECT_DIR:+/${PROJECT_DIR}}"
   RULES_DIR="$(nearest_with "$MAIN_CHECKOUT" CLAUDE.md)"
@@ -154,6 +155,12 @@ resolve_project() {
 # read it as both.
 if [ "$IF_OPTED_IN" = "1" ]; then
   resolve_project
+  # Without the file list the rules fall back to the root's, and a root that opts in
+  # would override a sub-project that did not. Consent is not decided from that.
+  if [ "$PR_FILES_READ" = "0" ]; then
+    echo "not reviewed: the PR's file list could not be read, so which project's rules apply is unknown; no review of PR #${PR_NUM}"
+    exit 0
+  fi
   if ! rules_section "Review sources" | grep -Eq '^-[[:space:]]*claude-review[[:space:]]*$'; then
     echo "not opted in: ## Review sources does not name claude-review; no review of PR #${PR_NUM}"
     exit 0

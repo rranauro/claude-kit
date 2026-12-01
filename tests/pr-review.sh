@@ -61,7 +61,7 @@ case "$*" in
   "api user"*)          echo "me" ;;
   *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
-  *"/pulls/7/files"*)   cat "$PR_FILES" ;;
+  *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
 esac
 exit 0
 GH
@@ -92,7 +92,7 @@ review() { OUT="$(cd "${RUN_FROM:-$MAIN}" && "$SCRIPT" "$@" 7 2>&1)"; }
 end_sandbox() {
   PATH="$ORIG_PATH"
   HOME="$ORIG_HOME"
-  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS
+  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL
   rm -rf "$SANDBOX"
 }
 
@@ -279,6 +279,17 @@ commit
 pr_files rx/app/models/user.rb
 review --if-opted-in
 [ -e "$PROMPT_SEEN" ] && bad "the root's opt-in leaked past rx's section" || ok "rx's section kept it off"
+end_sandbox
+
+new_sandbox "an unreadable file list decides nothing, even where the root opts in"
+mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
+sources copilot claude-review > "$MAIN/CLAUDE.md"
+sources copilot > "$MAIN/rx/CLAUDE.md"
+commit
+pr_files rx/app/models/user.rb
+PR_FILES_FAIL=1 review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran on the root's opt-in" || ok "no session ran"
+assert_has "$OUT" "file list" "says the file list could not be read"
 end_sandbox
 
 new_sandbox "CLAUDE.local.md in the main checkout opts a developer in"
