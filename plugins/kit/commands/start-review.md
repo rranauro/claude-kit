@@ -169,7 +169,7 @@ failure and report it. **A detached run that dies is silent by construction**;
 the log is the only place it surfaces, so never read the absence of an error as
 success.
 
-If `fire-review` was skipped (resuming an old session, worktree already there),
+If `fire-review` was skipped for any reason but a current round (resuming an old session, worktree already there),
 run it in the foreground instead — same command without `--detach`. It prints the
 path it wrote on completion.
 
