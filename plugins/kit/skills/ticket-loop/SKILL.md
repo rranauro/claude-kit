@@ -366,8 +366,8 @@ SHA:
 
 **Post them as one comment**: the `<!-- kit-shape-review -->` marker line, then
 each section kept without its own marker — the carried comment's, then this
-pass's — each keeping its heading and count line. A section with no findings and
-no `**Not judged:**` line is dropped; the marker stays whichever section is
+pass's — each keeping its heading and count line. A section with no findings, no
+`**Not judged:**` line and no column lines (`kit:shape-review` §5) is dropped; the marker stays whichever section is
 left. One comment, because `/kit:review-copilot` Step 2,
 `kit:reshape` and `kit:improve-codebase-architecture` each read only the latest
 marked comment as the review, and a second post would hide the first one's
@@ -380,7 +380,9 @@ cannot lose a race with a green CI.
 
 - **`**No shape findings.**`** — post nothing and carry on to the derived-plan hold below. Where it
   carries a `**Not judged:**` line, post it with `gh pr comment`, no label — it
-  is the only record that changed code went unreviewed.
+  is the only record that changed code went unreviewed. Post it the same way
+  where it carries `**Questions for the author:**` or `**Not questioned:**`:
+  a question is the author's to answer, and holds nothing.
 - **A pass returned no marked comment** — it failed. Say so wherever this phase
   reports, and read the other pass's comment alone, or carry on as if clean
   where there is none: a hold with no review to give its reason is worse than

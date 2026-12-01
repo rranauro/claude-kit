@@ -120,6 +120,32 @@ finding contested to be thorough.
 An accreted interface finding is never contested: it writes no After, so there
 is nothing to rank.
 
+### Then ask about the columns the diff adds
+
+A migration adding a column to a table that already existed is the one schema
+change whose need turns on what the rows already answer, and an unattended
+author is weakest exactly there. What comes out is a **question** for the
+author, never a finding: storing a derivable value is legitimate when something
+queries on it, and only the author knows whether something will.
+
+1. From the diff's migrations, list every column added to a table the base
+   already has — `create_table` in its schema file or in a migration at
+   `<base>`. A table the diff creates is skipped, column and all.
+2. For each, run `kit:behavior-placement` Check 2's search against the table's
+   model, at `<head>`, with the column as the answer: a method, a type, an
+   association or an enum that already yields the same value.
+3. Nothing derives it → say nothing. Something does → read the added lines for
+   the column in a query condition, a sort, a join or an index — `where`,
+   `find_by`, `order`, `joins`, `add_index`, `index: true`, a scope. Used so,
+   it is **not questioned**, and the comment says which use. Otherwise it is a
+   **question**, naming the column and the derivation it duplicates.
+
+Done when every column the diff adds to an existing table is a question, not
+questioned with its use named, or silent because nothing derives it.
+
+A column a finding above already covers — the duplicated answer, read at its
+writers — gets no question: the finding said it first, and louder.
+
 ## 4 — Write each finding from the call site
 
 A reader judges a finding from the call site without opening the class, so every
@@ -211,6 +237,11 @@ count with several callers above one with one.
 **Costs:** <the caller it costs, or the change it makes harder>
 **Placement:** <the Check that decided it: where it lives, where it belongs> — only when placement is in question
 
+**Questions for the author:**
+- `<table>.<column>` — `<Model#method>` (`<file:line>`) already answers this. Does anything need it stored?
+
+**Not questioned:** `<table>.<column>` — `<Model#method>` derives it, but the diff <queries | sorts | joins | indexes> on it (`<file:line>`).
+
 <details><summary>Inventory</summary>
 
 | Kind | Introduced | Signature |
@@ -235,6 +266,13 @@ table.
 **The `**Not judged:**` line is present when Gather picked a file and absent
 otherwise**, so a Ruby-only PR gets the comment it always did. With no findings
 it sits under `**No shape findings.**`.
+
+**Questions are not findings.** They are bold-labelled lines rather than
+headings, outside the count line, with no After, so nothing that reads findings
+— a caller applying Afters, a hold decided on them, a lead taken from a heading
+— ever acts on one. Each block is present only when §3's column pass put
+something in it, and with no findings both sit under `**No shape findings.**`,
+after any `**Not judged:**` line.
 
 ## 6 — Deliver
 
