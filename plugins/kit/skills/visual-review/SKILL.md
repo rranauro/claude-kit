@@ -223,29 +223,37 @@ a throwaway checkout of its own. `<base>` is the PR's `baseRefName` and `<head>`
    fork's head too. Then `git merge-base origin/<base> <head>`: the base the PR's diff is
    taken against. Not the base's tip — a change landed there since could fail the example
    and pass for proof.
-2. `git worktree add --detach .claude/worktrees/pr-<n>-base-proof <merge-base>`. Detached,
-   so no branch is created. Wire it as `kit:start-ticket` `wire-worktree` says, or the
-   runner cannot start.
-3. Check the PR's test tree out over it in one call: the paths in Gather's `files` under the
-   project's test directories, `git -C <proof> checkout <head> -- <paths>`. The example and
-   its support files are the PR's; everything else is the base's.
+2. `git worktree add --detach <proof> <merge-base>`, where `<proof>` is
+   `.claude/worktrees/pr-<n>-base-proof-<random suffix>` — a path no other review of the
+   same PR holds. Detached, so no branch is created. Lease it at once,
+   `git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --lease <n>)" <proof>`:
+   a clean checkout being wired looks free to a concurrent reclaim sweep, and the stamp is
+   what lets a lease left by a dead run expire. Then wire it as `kit:start-ticket`
+   `wire-worktree` says, or the runner cannot start.
+3. Lay the PR's test changes over it, deletions and renames included:
+   `git -C <proof> diff --binary <merge-base> <head> -- <test dirs> | git -C <proof> apply`,
+   with `<test dirs>` the project's test directories. The example and its support files are
+   the PR's; everything else is the base's.
 4. Run the offered examples by name, with the test command `/kit:commit` Step 3 resolves.
    Never a directory, never the suite.
-5. Always, and before diagnosing any error: `git worktree remove --force <proof>`, then
-   clear anything still at the path as `kit:worktree-conventions` *The sweep rule* says.
+5. Always, and before diagnosing any error — but only for a `<proof>` step 2 created, never
+   a path it failed to add: `git worktree unlock <proof>`,
+   `git worktree remove --force <proof>`, then clear anything still at the path as
+   `kit:worktree-conventions` *The sweep rule* says.
 
 Read each example's result:
 
 | At the base | **Cleared by** | The trigger |
 |---|---|---|
-| Fails on an expectation | **proven** — `<spec>` | cleared |
+| Fails on an expectation, over the base's behaviour | **proven** — `<spec>` | cleared |
 | Passes | **not load-bearing** — `<spec>` passes against the base | stands |
-| Errors outside an expectation — a constant, file, factory or migration only the PR adds | **cannot run against the base** — `<spec>`: `<the error>` | stands |
+| Errors on a constant, file, factory or migration only the PR adds — outside an expectation, or wrapped by a matcher such as `not_to raise_error` | **cannot run against the base** — `<spec>`: `<the error>` | stands |
 | The runner never started — wiring, database, a missing tool | **not proven, runner unavailable** — `<spec>`: `<why>` | stands |
 | Not run — CI not green at HEAD | **not proven, CI not green at HEAD** — `<spec>` | stands |
 
-An example that cannot load against the base never exercised the base's behaviour; its error
-is not a failure.
+Read the failure's cause, not only its kind: an expectation that failed because PR-only code
+is missing never exercised the base's behaviour — it cannot run against the base, and is
+never proven.
 
 ### Gist
 
