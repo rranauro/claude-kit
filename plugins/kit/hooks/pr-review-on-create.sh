@@ -3,9 +3,10 @@
 # fire a headless review of the new PR and post it as a GitHub PR comment.
 # Non-blocking; exits 0 immediately.
 #
-# Detects and delegates only — the prompt, auth handling, delivery rules, and
-# provenance footer live in scripts/pr-review.sh, so this hook, /kit:start-review,
-# and manual re-runs all produce the same review.
+# Detects and delegates only — auth handling, delivery rules, and the
+# provenance footer live in scripts/pr-review.sh, and the prompt in
+# scripts/pr-review-prompt.md beside it, so this hook, /kit:start-review, and
+# manual re-runs all produce the same review.
 #
 # Not auto-registered: register it in a project's .claude/settings.json, per
 # docs/hooks.md. A project that ships its own PR-review hook keeps it — this one

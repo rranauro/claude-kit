@@ -1,9 +1,17 @@
 # The reviewer script
 
-`plugins/kit/scripts/pr-review.sh` holds the review prompt, and three entry
-points share it: the [`pr-review-on-create` hook](hooks.md), `/kit:start-review`,
-and a manual re-run after you push fixes. Keeping one copy is what makes a second
-pass comparable to the first.
+`plugins/kit/scripts/pr-review.sh` runs the review prompt kept beside it in
+`pr-review-prompt.md`, and three entry points share it: the
+[`pr-review-on-create` hook](hooks.md), `/kit:start-review`, and a manual re-run
+after you push fixes. Keeping one copy is what makes a second pass comparable to
+the first.
+
+The prompt file is static prose, passed as written. The facts only the script
+knows at run time — the PR, its number, the repo, the author, the scope, the
+model, the footer — follow it as a `## Arguments` block, which the prose refers
+to by name. A fact the prose starts naming has to be added to that block in the
+script, or the session is told to use a value nobody gave it. A missing prompt
+file stops the script before any session starts.
 
 A PR gets Copilot's review always, and a second, independent Claude review
 wherever a project has registered the hook — see
