@@ -21,6 +21,8 @@
 #                         review Location, else <project>/tmp/reviews/pr-<n>
 #   --source <label>      provenance label for the footer (default: manual)
 #   --model <id>          model to run the review on
+#   --if-opted-in         review only where the project names claude-review
+#                         under ## Review sources; the on-create hook passes it
 #
 # Posting default: post when the PR author is you (self-review), write to a
 # file otherwise. Your login is detected via `gh api user`. A colleague's PR is
@@ -38,6 +40,7 @@ REPO=""
 OUT_DIR=""
 DETACH=0
 POST="auto"
+IF_OPTED_IN=0
 PR_ARG=""
 
 while [ $# -gt 0 ]; do
@@ -49,6 +52,7 @@ while [ $# -gt 0 ]; do
     --no-post) POST="no"; shift ;;
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
+    --if-opted-in) IF_OPTED_IN=1; shift ;;
     -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
@@ -71,12 +75,106 @@ PR_NUM="$(printf '%s' "$PR_ARG" | grep -Eo '[0-9]+$')"
 [ -n "$PR_NUM" ] || { echo "error: could not parse PR number from '$PR_ARG'" >&2; exit 1; }
 PR_URL="https://github.com/${REPO}/pull/${PR_NUM}"
 
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+
+# The deepest directory holding every file the PR changes. Paginated through the REST
+# endpoint because `gh pr view --json files` stops at 100, and a large PR whose first
+# hundred files share a project would be filed under it.
+common_dir() {
+  printf '%s\n' "$PR_FILES" | awk -F/ '
+    NR==1 { n = NF - 1; for (i = 1; i <= n; i++) p[i] = $i; next }
+    { for (i = 1; i <= n; i++) if ($i != p[i]) { n = i - 1; break } }
+    END { for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? "/" : ""), p[i] }'
+}
+
+# The nearest directory at or above that one, short of the root, holding any of the
+# given files. Build markers find the project a review is filed under — detected from
+# an artifact rather than a directory name, so a single-project repo and a PR spanning
+# two projects both resolve to the root. CLAUDE.md finds the sub-project whose rules
+# apply, as kit:project-rules defines it; the two can sit at different depths.
+nearest_with() {
+  local root="$1" dir name; shift
+  dir="$(common_dir)"
+  while [ -n "$dir" ]; do
+    for name in "$@"; do
+      [ -e "${root}/${dir}/${name}" ] && { printf '%s' "$dir"; return 0; }
+    done
+    case "$dir" in */*) dir="${dir%/*}" ;; *) dir="" ;; esac
+  done
+}
+
+# The lines of a `## <heading>` section in the project's rules. Files are taken
+# nearest first, in kit:project-rules order, and the first one carrying the section
+# is the rule whole — a line it lacks falls to the default rather than to a farther
+# file's line.
+rules_section() {
+  local heading="$1" file
+  for file in "${RULES_FILES[@]}"; do
+    [ -f "$file" ] || continue
+    awk -v h="## ${heading}" '
+      /^## / { sub(/[[:space:]]*$/, ""); in_section = ($0 == h); found = found || in_section; next }
+      in_section { print }
+      END { exit !found }
+    ' "$file" && return 0
+  done
+  return 0
+}
+
+# The main checkout, the PR's files, and the rules files that govern them. Read
+# from the main checkout, never the current worktree — CLAUDE.local.md is
+# gitignored, so a worktree lacks it, and a review outlives the branch it was
+# written against. `--git-common-dir` resolves to the main checkout's .git from
+# inside any linked worktree, which is why it is used instead of `--show-toplevel`.
+resolve_project() {
+  [ -n "${MAIN_CHECKOUT:-}" ] && return 0
+  # --path-format=absolute needs git >=2.31; older git echoes it back as a
+  # literal unrecognized flag, so resolve to absolute via cd/pwd instead.
+  COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null)"
+  if [ -n "$COMMON_DIR" ]; then
+    COMMON_DIR="$(cd "$COMMON_DIR" 2>/dev/null && pwd)"
+  fi
+  if [ -n "$COMMON_DIR" ]; then
+    MAIN_CHECKOUT="$(dirname "$COMMON_DIR")"
+  else
+    MAIN_CHECKOUT="$REPO_ROOT"
+  fi
+  PR_FILES_READ=1
+  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)" || PR_FILES_READ=0
+  PROJECT_DIR="$(nearest_with "$MAIN_CHECKOUT" Gemfile package.json pyproject.toml go.mod Cargo.toml pom.xml mix.exs composer.json)"
+  PROJECT_ROOT="${MAIN_CHECKOUT}${PROJECT_DIR:+/${PROJECT_DIR}}"
+  RULES_DIR="$(nearest_with "$MAIN_CHECKOUT" CLAUDE.md)"
+  RULES_FILES=(${RULES_DIR:+"${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.local.md" "${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.md"}
+    "${MAIN_CHECKOUT}/CLAUDE.local.md" "${MAIN_CHECKOUT}/CLAUDE.md")
+}
+
+# --- Opt-in -------------------------------------------------------------------
+# The on-create review spends a headless session on every PR the hook sees, so it
+# runs only where the project names it. `## Review sources` is the declaration
+# /kit:ship-ticket waits on, and reading the same one keeps "named" and "posted"
+# from disagreeing. An absent section is not an opt-in here, though the waiters
+# read it as both.
+if [ "$IF_OPTED_IN" = "1" ]; then
+  resolve_project
+  # Without the file list the rules fall back to the root's, and a root that opts in
+  # would override a sub-project that did not. Consent is not decided from that.
+  if [ "$PR_FILES_READ" = "0" ]; then
+    echo "not reviewed: the PR's file list could not be read, so which project's rules apply is unknown; no review of PR #${PR_NUM}"
+    exit 0
+  fi
+  if ! rules_section "Review sources" | grep -Eq '^-[[:space:]]*claude-review[[:space:]]*$'; then
+    echo "not opted in: ## Review sources does not name claude-review; no review of PR #${PR_NUM}"
+    exit 0
+  fi
+fi
+
+
 # Facts about the PR come from GitHub, never the checkout this runs in —
 # /kit:start-review runs it from the main checkout, whose local diff is empty.
 PR_INFO="$(gh pr view "$PR_NUM" --repo "$REPO" --json author,additions,deletions,changedFiles \
-  -q '.author.login, "\(.changedFiles) files changed, +\(.additions) -\(.deletions)"' 2>/dev/null)"
+  -q '.author.login, .changedFiles, "\(.changedFiles) files changed, +\(.additions) -\(.deletions)"' 2>/dev/null)"
 AUTHOR="$(printf '%s\n' "$PR_INFO" | sed -n 1p)"
-CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 2p)"
+FILES_CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 2p)"
+CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 3p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
 
 ME="$(gh api user -q .login 2>/dev/null)"
@@ -115,7 +213,6 @@ unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
 # Computed here because the shell knows the invocation context and the headless
 # session does not. Appended verbatim so every review self-reports where it came
 # from, on what, and — critically — which billing rail it used.
-REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 
 FOOTER="
@@ -123,74 +220,16 @@ FOOTER="
 ---
 <sub>Generated by \`pr-review.sh\` via \`${SOURCE}\` on host \`$(hostname -s)\` · worktree \`${REPO_ROOT}\` · branch \`${BRANCH}\` · model \`${MODEL}\` · auth **${AUTH}** · $(date -u +%FT%TZ)</sub>"
 
-# The deepest directory holding every file the PR changes. Paginated through the REST
-# endpoint because `gh pr view --json files` stops at 100, and a large PR whose first
-# hundred files share a project would be filed under it.
-common_dir() {
-  printf '%s\n' "$PR_FILES" | awk -F/ '
-    NR==1 { n = NF - 1; for (i = 1; i <= n; i++) p[i] = $i; next }
-    { for (i = 1; i <= n; i++) if ($i != p[i]) { n = i - 1; break } }
-    END { for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? "/" : ""), p[i] }'
-}
-
-# The nearest directory at or above that one, short of the root, holding any of the
-# given files. Build markers find the project a review is filed under — detected from
-# an artifact rather than a directory name, so a single-project repo and a PR spanning
-# two projects both resolve to the root. CLAUDE.md finds the sub-project whose rules
-# apply, as kit:project-rules defines it; the two can sit at different depths.
-nearest_with() {
-  local root="$1" dir name; shift
-  dir="$(common_dir)"
-  while [ -n "$dir" ]; do
-    for name in "$@"; do
-      [ -e "${root}/${dir}/${name}" ] && { printf '%s' "$dir"; return 0; }
-    done
-    case "$dir" in */*) dir="${dir%/*}" ;; *) dir="" ;; esac
-  done
-}
-
-# The `Location:` a project declares under `## Visual PR and review output`, the
-# setting kit:visual-pr and kit:visual-review also read. A relative one resolves inside
-# the project the review is filed under. Files are passed nearest first, in kit:project-rules
-# order, and the first one carrying the section is the rule whole — a section with no
-# Location line falls to the default rather than to a farther file's Location.
-declared_location() {
-  local file
-  for file in "$@"; do
-    [ -f "$file" ] || continue
-    awk '
-      /^## / { in_section = ($0 ~ /^## Visual PR and review output[[:space:]]*$/); found = found || in_section; next }
-      in_section && /^- Location:/ { sub(/^- Location:[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); print; exit }
-      END { exit !found }
-    ' "$file" && return 0
-  done
-  return 0
-}
 
 # --- Delivery -----------------------------------------------------------------
 # Artifacts land in the main checkout, never the current worktree — a worktree's
-# working files die with it, and a review outlives the branch it was written
-# against. `--git-common-dir` resolves to the main checkout's .git from inside
-# any linked worktree, which is the whole reason it's used here instead of
-# `--show-toplevel`.
+# working files die with it. A `Location:` under `## Visual PR and review output`
+# is the setting kit:visual-pr and kit:visual-review also read; a relative one
+# resolves inside the project the review is filed under.
 if [ "$POST" = "no" ] && [ -z "$OUT_DIR" ]; then
-  # --path-format=absolute needs git >=2.31; older git echoes it back as a
-  # literal unrecognized flag, so resolve to absolute via cd/pwd instead.
-  COMMON_DIR="$(git rev-parse --git-common-dir 2>/dev/null)"
-  if [ -n "$COMMON_DIR" ]; then
-    COMMON_DIR="$(cd "$COMMON_DIR" 2>/dev/null && pwd)"
-  fi
-  if [ -n "$COMMON_DIR" ]; then
-    MAIN_CHECKOUT="$(dirname "$COMMON_DIR")"
-  else
-    MAIN_CHECKOUT="$REPO_ROOT"
-  fi
-  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)"
-  PROJECT_DIR="$(nearest_with "$MAIN_CHECKOUT" Gemfile package.json pyproject.toml go.mod Cargo.toml pom.xml mix.exs composer.json)"
-  PROJECT_ROOT="${MAIN_CHECKOUT}${PROJECT_DIR:+/${PROJECT_DIR}}"
-  RULES_DIR="$(nearest_with "$MAIN_CHECKOUT" CLAUDE.md)"
-  LOCATION="$(declared_location ${RULES_DIR:+"${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.local.md" "${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.md"} \
-    "${MAIN_CHECKOUT}/CLAUDE.local.md" "${MAIN_CHECKOUT}/CLAUDE.md")"
+  resolve_project
+  LOCATION="$(rules_section "Visual PR and review output" |
+    sed -n 's/^- Location:[[:space:]]*//p' | sed 's/[[:space:]]*$//' | head -1)"
   LOCATION="${LOCATION//<n>/${PR_NUM}}"
   LOCATION="${LOCATION%/}"
   CANDIDATE="${PROJECT_DIR:+${PROJECT_DIR}/}tmp/reviews/pr-${PR_NUM}"
@@ -247,12 +286,17 @@ LOG="$LOGDIR/$(date +%Y%m%d-%H%M%S)-pr${PR_NUM}.log"
 CLAUDE_BIN="$(command -v claude || true)"
 [ -n "$CLAUDE_BIN" ] || CLAUDE_BIN="$HOME/.local/bin/claude"
 
-# The PR's size is logged so an unexpectedly expensive run is visible after the fact.
-# Advisory only — no auto-downgrade.
-echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${MODEL} auth=${AUTH}${AUTH_NOTE} post=${POST} changed=[${CHANGED}]" >>"$LOG"
+# A run out of turns dies mid-read and writes no artifact, and reading each changed
+# file is what spends them — the diff arrives in one call however long it is. So the
+# budget grows with the file count from a floor no PR gets less than, to a cap that
+# bounds what one review can cost. An explicit PR_REVIEW_MAX_TURNS wins.
+case "$FILES_CHANGED" in ''|*[!0-9]*) FILES_CHANGED=0 ;; esac
+MAX_TURNS=$((60 + 2 * FILES_CHANGED))
+[ "$MAX_TURNS" -gt 150 ] && MAX_TURNS=150
+MAX_TURNS="${PR_REVIEW_MAX_TURNS:-$MAX_TURNS}"
 
-# 15 silently truncated reviews of large diffs — the run dies mid-read and writes no artifact.
-MAX_TURNS="${PR_REVIEW_MAX_TURNS:-60}"
+# The PR's size is logged so an unexpectedly expensive run is visible after the fact.
+echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${MODEL} auth=${AUTH}${AUTH_NOTE} post=${POST} changed=[${CHANGED}] turns=${MAX_TURNS}" >>"$LOG"
 
 # Capture, then deliver. A review that reaches stdout and fails to land is still
 # in the log; one the agent failed to write is not — the agent's own report of the

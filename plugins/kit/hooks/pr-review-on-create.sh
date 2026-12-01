@@ -9,7 +9,8 @@
 # manual re-runs all produce the same review.
 #
 # Not auto-registered: register it in a project's .claude/settings.json, per
-# docs/hooks.md. A project that ships its own PR-review hook keeps it — this one
+# docs/hooks.md. Registered, it still reviews only where the project names
+# claude-review under ## Review sources — pr-review.sh checks, on --if-opted-in. A project that ships its own PR-review hook keeps it — this one
 # never competes with it. The posting rule in pr-review.sh is what keeps a review
 # off other people's work: it posts only when the PR author is you.
 # Kill switch: export SKIP_PR_REVIEW=1.
@@ -58,7 +59,7 @@ CWD=$(printf '%s\n' "$RESULT" | sed -n '2p')
 
 (
   cd "$CWD" 2>/dev/null || true
-  "$REVIEWER" --detach --source "pr-review-on-create hook" "$PR_URL" >/dev/null 2>&1
+  "$REVIEWER" --detach --if-opted-in --source "pr-review-on-create hook" "$PR_URL" >/dev/null 2>&1
 ) &
 
 exit 0

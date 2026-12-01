@@ -59,9 +59,9 @@ new_sandbox() {
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "2 files changed, +5 -1" ;;
+  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
-  *"/pulls/7/files"*)   cat "$PR_FILES" ;;
+  *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
 esac
 exit 0
 GH
@@ -70,11 +70,13 @@ GH
 #!/usr/bin/env bash
 for arg; do prompt="$arg"; done
 printf '%s' "$prompt" > "$PROMPT_SEEN"
+while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shift; done
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
   chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude"
   export PR_FILES="$SANDBOX/pr-files"
   export PROMPT_SEEN="$SANDBOX/prompt-seen"
+  export TURNS_SEEN="$SANDBOX/turns-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
 
@@ -90,7 +92,7 @@ review() { OUT="$(cd "${RUN_FROM:-$MAIN}" && "$SCRIPT" "$@" 7 2>&1)"; }
 end_sandbox() {
   PATH="$ORIG_PATH"
   HOME="$ORIG_HOME"
-  unset RUN_FROM
+  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL
   rm -rf "$SANDBOX"
 }
 
@@ -236,6 +238,106 @@ else
   ok "exits non-zero"
 fi
 [ -e "$PROMPT_SEEN" ] && bad "the session ran anyway" || ok "the session never ran"
+end_sandbox
+
+# --- opting in ---------------------------------------------------------
+
+# The on-create hook passes --if-opted-in. A project opts in by naming
+# claude-review under ## Review sources; nothing else starts a session there.
+sources() { printf '## Review sources\n'; printf -- '- %s\n' "$@"; }
+# A single app at the root, with its review sources declared when any are given.
+rails_project() {
+  touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"
+  [ $# -gt 0 ] && sources "$@" > "$MAIN/CLAUDE.md"
+  commit; pr_files app/models/user.rb
+}
+
+new_sandbox "a project that declares no review sources is not reviewed on create"
+rails_project
+review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
+assert_has "$OUT" "not opted in" "says why it did nothing"
+end_sandbox
+
+new_sandbox "a project naming only copilot is not reviewed on create"
+rails_project copilot
+review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
+end_sandbox
+
+new_sandbox "a project naming claude-review is reviewed on create"
+rails_project copilot claude-review
+review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "the sub-project's section decides the opt-in, whole"
+mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
+sources copilot claude-review > "$MAIN/CLAUDE.md"
+sources copilot > "$MAIN/rx/CLAUDE.md"
+commit
+pr_files rx/app/models/user.rb
+review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "the root's opt-in leaked past rx's section" || ok "rx's section kept it off"
+end_sandbox
+
+new_sandbox "an unreadable file list decides nothing, even where the root opts in"
+mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
+sources copilot claude-review > "$MAIN/CLAUDE.md"
+sources copilot > "$MAIN/rx/CLAUDE.md"
+commit
+pr_files rx/app/models/user.rb
+PR_FILES_FAIL=1 review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran on the root's opt-in" || ok "no session ran"
+assert_has "$OUT" "file list" "says the file list could not be read"
+end_sandbox
+
+new_sandbox "CLAUDE.local.md in the main checkout opts a developer in"
+touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; sources copilot > "$MAIN/CLAUDE.md"; commit
+sources claude-review > "$MAIN/CLAUDE.local.md"
+git -C "$MAIN" worktree add -q "$SANDBOX/wt" -b review-7
+pr_files app/models/user.rb
+RUN_FROM="$SANDBOX/wt" review --if-opted-in
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "a review asked for by hand is never gated on the opt-in"
+rails_project
+review
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "the on-create hook asks for the opt-in check"
+HOOKKIT="$SANDBOX/hookkit"
+mkdir -p "$HOOKKIT/hooks" "$HOOKKIT/scripts"
+cp "$ROOT/plugins/kit/hooks/pr-review-on-create.sh" "$HOOKKIT/hooks/"
+printf '#!/usr/bin/env bash\necho "$*" > "%s"\n' "$SANDBOX/reviewer-args" > "$HOOKKIT/scripts/pr-review.sh"
+chmod +x "$HOOKKIT/scripts/pr-review.sh"
+printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create --draft"},"tool_response":{"stdout":"https://github.com/owner/repo/pull/7\\n"},"cwd":"%s"}' "$MAIN" |
+  (unset SKIP_PR_REVIEW; bash "$HOOKKIT/hooks/pr-review-on-create.sh")
+for _ in $(seq 1 50); do [ -s "$SANDBOX/reviewer-args" ] && break; sleep 0.1; done
+assert_has "$(cat "$SANDBOX/reviewer-args" 2>/dev/null)" "--if-opted-in" "the hook passes --if-opted-in"
+end_sandbox
+
+# --- turn budget --------------------------------------------------------
+
+new_sandbox "a larger PR gets a larger turn budget, up to a cap"
+rails_project
+PR_CHANGED=2 review; small="$(cat "$TURNS_SEEN")"
+[ "$small" -ge 60 ] && ok "a small PR keeps today's 60 ($small)" || bad "a small PR fell below 60 ($small)"
+PR_CHANGED=30 review; mid="$(cat "$TURNS_SEEN")"
+PR_CHANGED=500 review; huge="$(cat "$TURNS_SEEN")"
+PR_CHANGED=5000 review; huger="$(cat "$TURNS_SEEN")"
+[ "$mid" -gt "$small" ] && ok "30 files ($mid) beat 2 ($small)" || bad "30 files ($mid) did not beat 2 ($small)"
+[ "$huge" -gt "$mid" ] && ok "500 files ($huge) beat 30 ($mid)" || bad "500 files ($huge) did not beat 30 ($mid)"
+[ "$huge" = "$huger" ] && ok "capped at $huge" || bad "no cap: $huge then $huger"
+assert_has "$(cat "$HOME"/.claude/logs/pr-review/*.log)" "turns=$huge" "the log records the budget"
+end_sandbox
+
+new_sandbox "an explicit turn budget wins"
+rails_project
+PR_CHANGED=500 PR_REVIEW_MAX_TURNS=17 review
+assert_has "$(cat "$TURNS_SEEN" 2>/dev/null)" "17" "PR_REVIEW_MAX_TURNS is used as given"
 end_sandbox
 
 # --- summary ------------------------------------------------------------

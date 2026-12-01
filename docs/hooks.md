@@ -6,7 +6,8 @@ repos you want it in.
 
 `pr-review-on-create.sh` — a `PostToolUse` hook that fires when `gh pr create`
 succeeds and delegates to `scripts/pr-review.sh`, which runs the review headless
-and posts it as a comment. Kill switch: `export SKIP_PR_REVIEW=1`.
+and posts it as a comment. Registered, it still reviews only a project that opts
+in — [pr-review.md](pr-review.md) says how. Kill switch: `export SKIP_PR_REVIEW=1`.
 
 `rails-quality-gates.sh` — a `PreToolUse` hook that holds `git commit` to RuboCop
 and Brakeman on the staged Ruby files, blocking the commit with the tool output
