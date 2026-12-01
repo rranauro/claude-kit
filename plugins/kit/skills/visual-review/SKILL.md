@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one Gist-first page: the gist, the issue's acceptance criteria rated met/partial/missed, graded evidence, code-shape flags, whether automated reviews were addressed, whether the description matches the code, reversibility, and advice that starts at no human needed and names each trigger that says one must look — a suspicion only the running app can settle probed in the PR's worktree, attended. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved."
+description: "Assess someone's pull request for a reviewer in one Gist-first page: the gist, the issue's acceptance criteria rated met/partial/missed, graded evidence, code-shape flags, whether automated reviews were addressed, whether the description matches the code, reversibility, and advice that starts at no human needed and names each trigger that says one must look — and, attended, probes a code-only suspicion in the PR's worktree. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved."
 metadata:
   credits:
     - skill: pr
@@ -63,45 +63,44 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 
 ## Probe
 
-Settle a suspicion by running the app. Do it **attended only**. Unattended, boot nothing,
-since `kit:worktree-conventions` *The worktree's server* boots only for a person who is
-there. The suspicion then keeps its Walkthrough step.
+Settle a suspicion by running the app — attended only, since `kit:worktree-conventions`
+*The worktree's server* boots only for a person who is there. Unattended, every suspicion
+keeps its Walkthrough step.
 
-**Probe only what is still suspected.** That means each `[suspected-from-code]` finding that
-the author's screenshots don't already settle. If none are left, skip this section and start
-no server.
+**Probe only what is still suspected:** each `[suspected-from-code]` finding the author's
+screenshots don't already settle. If none are left, skip this section.
 
-**Boot the PR's head.** Make its worktree as `/kit:start-review` `create-worktree` does,
-reusing one that is already on disk. Then make its server answer as *The worktree's server*
-says. Exercise the suspicion and capture what the page shows, in the order `kit:visual-pr`
-*Screenshots* reads the project's answer: its `pr-screenshots` skill, its `## Screenshot
-capture`, then `capture-page.sh`. Do not upload yet. Read each image as that section says.
-Each suspicion ends in one of these outcomes:
+**Boot the PR's head once**, for every suspicion. Make its worktree as `/kit:start-review`
+`create-worktree` does, reusing one already on disk, and make its server answer as *The
+worktree's server* says.
 
-- **Reproduced.** It becomes a trigger that flips HITL, with its screenshots in the row and
-  a drafted author comment.
-- **Cleared.** It goes in the Triggers table as cleared, and **Cleared by** names the
-  screenshot.
-- **Inconclusive.** The capture ran but cannot show it. It stays `[suspected-from-code]`
-  and keeps its Walkthrough step.
-- **Couldn't run.** Split it by cause, because only a failure the PR causes is the author's:
-  - **The boot failed.** The server record is `not-answering` or `not-started`, or a
-    migration, the build or a seed errored. Break the tie on the base branch: make a second
-    worktree, `pr-<n>-base`, on a branch of that name cut from `origin/<base>`. Wire it and
-    make its server answer in exactly the same way. Never boot the main checkout, because
-    that is the reviewer's own work.
-    - **The base boots and the PR does not:** the PR caused it. Record a trigger that flips
-      HITL, quote the failing step, and draft an author comment.
-  - **The base fails too, or nothing could boot** (`no-remove`, no server or capture path):
-    write **probe unavailable** with the reason. That is a line for the reviewer only. It is
-    not a trigger, it gets no author comment, and the suspicion keeps its Walkthrough step.
+**If it answers**, exercise each suspicion against it and capture what the page shows, in
+the order `kit:visual-pr` *Screenshots* reads the project's answer, reading each image as it
+says. Each suspicion is then:
 
-**Author comments are drafts.** Write each one as `/kit:start-review` `assess-only`
-frames a question for the author, under **Author comments** on the page. This skill never
-posts them; the reviewer pastes them if they choose to.
+- **Reproduced** — a Probe findings trigger, its screenshot named in **Found at**, with a
+  drafted author comment.
+- **Cleared** — kept in the Triggers table as cleared, the screenshot named in **Cleared by**.
+- **Inconclusive** — the capture cannot show it. It keeps its Walkthrough step.
 
-**Leave both worktrees standing.** Removing them is the reviewer's call, asked as
-`/kit:start-review` `teardown` asks.
+**If it does not answer**, decide once whose failure it is, because only one the PR causes
+is the author's:
+
+- **The PR's** — a failing migration, build or seed step in a file the diff changes; or,
+  for `not-answering` or a failing step outside the diff, the base boots where the PR did
+  not. To try the base, make a `pr-<n>-base` worktree from `origin/<base>` as `kit:start-ticket`
+  `create-worktree` and `wire-worktree` do, and make its server answer the same way — never
+  in the main checkout, which is the reviewer's own work. One Probe findings trigger,
+  quoting the failing step, with a drafted author comment.
+- **Probe unavailable** — the base fails too, or the record is `not-started` or `no-remove`,
+  or there is no server or capture path. A line for the reviewer only: no trigger, no author
+  comment, and every suspicion keeps its Walkthrough step.
+
+**Author comments are drafts**, each framed as `/kit:start-review` `assess-only` frames a
+question, under **Author comments** on the page. The reviewer pastes them if they choose.
+
+**Leave the worktrees standing.** Removing them is the reviewer's call: ask about
+`pr-<n>-review`, and `pr-<n>-base` if one was made, as `/kit:start-review` `teardown` asks.
 
 ## Template
 
@@ -110,7 +109,7 @@ posts them; the reviewer pastes them if they choose to.
 
 **Advice:** HITL required to approve: <No | Yes> · Author's evidence supports the review: <Yes | No>
 <one line: why no further look is needed | <n> triggers, listed under Triggers>
-<only if probed: "Probe unavailable — <reason>" for each suspicion it could not run, for the reviewer only>
+<only if a probe was unavailable: "Probe unavailable — <reason>">
 <author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
 
 ## Triggers
@@ -181,7 +180,7 @@ Does the PR description match what the code does?
 
 ## Author comments
 
-<only if probed: one drafted question per probe trigger, for the reviewer to paste>
+<one drafted question per Probe findings trigger>
 ```
 
 ## Sections
@@ -250,14 +249,14 @@ would have raised a trigger is a trigger, and no spec clears it.
 **Probe findings.**
 
 - A suspicion the probe reproduced.
-- A boot the PR's branch fails and the base branch passes.
+- A boot failure the probe found to be the PR's.
 
 **A trigger is cleared only by an example `kit:rails-load-bearing-specs` calls load-bearing
 for the case the happy path doesn't need** — the forbidden actor, the hostile input, the
-second run of a backfill. Judge it by reading; proving it by running is not this skill's.
+second run of a backfill. Judge a spec by reading it, never by running it.
 Keep a cleared trigger in the table, naming the spec in **Cleared by**, so the reviewer sees
-what was trusted. A suspicion is not yet a trigger, so a probe screenshot showing it absent
-clears it: keep that suspicion in the table too, and name the screenshot.
+what was trusted. A suspicion the probe cleared stays in the table the same way, naming its
+screenshot.
 
 ### Gist
 
@@ -331,7 +330,7 @@ description said the same, `generated` when it said nothing, `disputed` when you
 ### Walkthrough
 
 Only steps that settle an uncleared trigger or a finding above, each naming it — a
-`[suspected-from-code]` finding always gets one, unless the probe reproduced or cleared it. "None — automation covers it." when the
+`[suspected-from-code]` finding always gets one, unless the probe settled it. "None — automation covers it." when the
 advice has no uncleared triggers. To walk
 the steps, the user runs `/start-review` or `/walkthrough`; name them and pause, never invoke.
 
@@ -362,14 +361,13 @@ If the probe reproduced or cleared anything, ask once:
 
 > "Post the probe's screenshots on #<n>?"
 
-The default is no. On yes, upload the images as `kit:visual-pr` *Screenshots* says
-(a `pr-screenshots` skill uploads its own). Then post one comment whose first line is
-`<!-- kit-probe -->`, with each image captioned by the suspicion it reproduced or cleared:
+The default is no. On yes, upload the images as `kit:visual-pr` *Screenshots* says, then
+post one comment whose first line is `<!-- kit-probe -->`, each image captioned with the
+suspicion it reproduced or cleared:
 
 ```
 gh pr comment <n> --body-file <the comment>
 ```
 
-Leave out any probe that was unavailable, and every drafted author comment. Posting the
-screenshots does not post those. If there is no way to upload, post nothing, and name the
-local image paths so the reviewer can drop them in themselves.
+Leave out unavailable probes and author comments. With nothing to upload through, post
+nothing and give the local paths, as that section says.
