@@ -1,6 +1,6 @@
 ---
 name: writing-tickets
-description: Draft lean GitHub issues that state the problem and the decision without freezing an implementation. Use when filing an issue or ticket — including into a repo other than the one you are working in — or when another skill needs the ticket format or the rule for writing into another repo.
+description: Draft lean GitHub issues that state the problem and the decision without freezing an implementation. Use when filing an issue or ticket — including into a repo other than the one you are working in — or when another skill needs the ticket format.
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
@@ -53,14 +53,13 @@ filing an issue against the kit while working in a project that uses it. **Text
 written into a repo other than the one the session is working in names only what
 that repo owns.** The project the work came from is "a consuming project". A path
 from it becomes a neutral placeholder such as `web/`. A finding seen there is
-stated as the behavior the target repo lacks, in the target's own vocabulary —
-never the consuming project's product or repo name, its paths, or its domain
-terms. Title, body and criteria alike.
+stated as the behavior the target repo lacks, in the target's own vocabulary.
+Title, body and criteria alike.
 
 The target is the repo the write lands in — the one a `--repo` flag or an issue
 or PR URL names. The session's repo is the one its working directory belongs to.
 Where they match, nothing here applies: a project's ticket on its own tracker
-names its own code, paths and vocabulary as it always has.
+names its own code, paths and vocabulary.
 
 Whether the target is public is not the test. Nothing can tell which names are
 private, and a name written into a public repo survives in edit history,

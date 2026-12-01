@@ -440,8 +440,8 @@ If the probe reproduced or cleared anything, ask once:
 
 The default is no. On yes, upload the images as `kit:visual-pr` *Screenshots* says, then
 post one comment whose first line is `<!-- kit-probe -->`, each image captioned with the
-suspicion it reproduced or cleared — on a PR in a repo other than the session's, worded as
-`kit:writing-tickets` *Writing into another repo* says:
+suspicion it reproduced or cleared. In a repo other than the session's, the comment follows
+`kit:writing-tickets` *Writing into another repo*.
 
 ```
 gh pr comment <n> --body-file <the comment>

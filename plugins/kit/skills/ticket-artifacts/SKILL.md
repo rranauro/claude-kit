@@ -93,5 +93,5 @@ has none of the session it came from, so it must name interfaces and behavior
 rather than file paths and line numbers. Concrete anchors rot, and the reader
 pays for every one of them in verification.
 
-On an issue in a repo other than the session's, the body also follows
+In a repo other than the session's, the artifact's body follows
 `kit:writing-tickets` *Writing into another repo*.
