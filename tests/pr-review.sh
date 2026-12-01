@@ -59,7 +59,7 @@ new_sandbox() {
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2} files changed, +5 -1" ;;
+  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
   *"/pulls/7/files"*)   cat "$PR_FILES" ;;
 esac
@@ -245,25 +245,28 @@ end_sandbox
 # The on-create hook passes --if-opted-in. A project opts in by naming
 # claude-review under ## Review sources; nothing else starts a session there.
 sources() { printf '## Review sources\n'; printf -- '- %s\n' "$@"; }
+# A single app at the root, with its review sources declared when any are given.
+rails_project() {
+  touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"
+  [ $# -gt 0 ] && sources "$@" > "$MAIN/CLAUDE.md"
+  commit; pr_files app/models/user.rb
+}
 
 new_sandbox "a project that declares no review sources is not reviewed on create"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
-pr_files app/models/user.rb
+rails_project
 review --if-opted-in
 [ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
 assert_has "$OUT" "not opted in" "says why it did nothing"
 end_sandbox
 
 new_sandbox "a project naming only copilot is not reviewed on create"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; sources copilot > "$MAIN/CLAUDE.md"; commit
-pr_files app/models/user.rb
+rails_project copilot
 review --if-opted-in
 [ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
 end_sandbox
 
 new_sandbox "a project naming claude-review is reviewed on create"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; sources copilot claude-review > "$MAIN/CLAUDE.md"; commit
-pr_files app/models/user.rb
+rails_project copilot claude-review
 review --if-opted-in
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
@@ -288,8 +291,7 @@ RUN_FROM="$SANDBOX/wt" review --if-opted-in
 end_sandbox
 
 new_sandbox "a review asked for by hand is never gated on the opt-in"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
-pr_files app/models/user.rb
+rails_project
 review
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
@@ -308,18 +310,10 @@ end_sandbox
 
 # --- turn budget --------------------------------------------------------
 
-new_sandbox "a small PR keeps the floor of the turn budget"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
-pr_files app/models/user.rb
-PR_CHANGED=2 review
-small="$(cat "$TURNS_SEEN" 2>/dev/null)"
-[ "${small:-0}" -ge 60 ] && ok "at least 60 turns ($small)" || bad "fewer than 60 turns ($small)"
-end_sandbox
-
 new_sandbox "a larger PR gets a larger turn budget, up to a cap"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
-pr_files app/models/user.rb
+rails_project
 PR_CHANGED=2 review; small="$(cat "$TURNS_SEEN")"
+[ "$small" -ge 60 ] && ok "a small PR keeps today's 60 ($small)" || bad "a small PR fell below 60 ($small)"
 PR_CHANGED=30 review; mid="$(cat "$TURNS_SEEN")"
 PR_CHANGED=500 review; huge="$(cat "$TURNS_SEEN")"
 PR_CHANGED=5000 review; huger="$(cat "$TURNS_SEEN")"
@@ -330,8 +324,7 @@ assert_has "$(cat "$HOME"/.claude/logs/pr-review/*.log)" "turns=$huge" "the log 
 end_sandbox
 
 new_sandbox "an explicit turn budget wins"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
-pr_files app/models/user.rb
+rails_project
 PR_CHANGED=500 PR_REVIEW_MAX_TURNS=17 review
 assert_has "$(cat "$TURNS_SEEN" 2>/dev/null)" "17" "PR_REVIEW_MAX_TURNS is used as given"
 end_sandbox

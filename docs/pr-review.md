@@ -24,11 +24,9 @@ from the same files, in the same order, that it reads `Location:` from below.
 `/kit:start-review` and a manual run pass no such flag. A person asked for those
 reviews, so nothing gates them.
 
-The turn budget grows with the PR's changed-file count, from a floor of 60 to a
-cap of 150. A run that runs out of turns dies mid-read and writes nothing.
-Reading each changed file is what spends turns; the diff costs one call however
-long it is. `PR_REVIEW_MAX_TURNS` overrides the budget, and the log line records
-the one used.
+The turn budget grows with the PR's changed-file count, between a floor and a
+cap the script sets. `PR_REVIEW_MAX_TURNS` overrides it, and the log line
+records the budget used.
 
 It decides delivery by authorship. Your own PR gets the review posted as a
 comment; a colleague's gets a file, and posting to it requires an explicit
