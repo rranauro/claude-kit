@@ -55,6 +55,30 @@ Copilot: it fires at `gh pr create`, and Copilot takes 2–5 minutes. So the
 existing review usually has no Copilot reconciliation in it. If Copilot has
 since posted, offer a second pass — don't force one.
 
+**On a colleague's PR, is the author's review round current at HEAD?** Take the
+latest comment opening on `<!-- kit-review-closed -->` — `/kit:review-copilot`
+writes it when the author closes a round, carrying their decision on every
+automated finding. It is **current** when HEAD has not moved since it, by the
+test `kit:visual-review` names *HEAD moved since the closed round*: the head
+commit's `committedDate` no later than the comment's `updatedAt`:
+
+```
+gh api graphql -f query='query{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<n>){
+  comments(last:100){nodes{body updatedAt url}}
+  commits(last:1){nodes{commit{oid committedDate}}}}}}'
+```
+
+The latest node whose body opens on the marker is the round. GraphQL, because
+`gh pr view --json comments` carries no edit time — an attended re-run of the
+round edits its comment in place — and its `commits` stops at the first 100, so
+its last entry is not HEAD on a longer PR. `commits(last:1)` is.
+
+Hold the answer — **current**, **moved**, or **none** — for `fire-review`,
+`collect-review` and `assess-only`. A current round means the review has
+already been done on exactly this code, and running it again re-derives
+decisions the author recorded. Moved or none, the review runs as it always has.
+Your own PR does not ask this; `self-review` is unchanged.
+
 ---
 
 ## Step 2 · `create-worktree` — Check the branch out beside your work
@@ -87,6 +111,9 @@ reports.
 
 ## Step 3 · `fire-review` — Start the headless review before provisioning
 
+**Skip this step on a colleague's PR whose round is current** — `read-pr` says
+why. `collect-review` relays the round instead.
+
 Wiring dependencies takes minutes and the review has no reason to wait for it.
 Unless `collect-review` below finds one already posted, start it detached first:
 
@@ -108,6 +135,16 @@ then go finish wiring the worktree.
 ---
 
 ## Step 4 · `collect-review` — Get the review
+
+**A colleague's PR with a current round: relay the round.** Its per-item lines
+are the author's decision on each finding, tagged with source and outcome, and a
+`<!-- kit-review-left -->` block at the top of the body is what it left to
+settle. Relay those, with the round comment's URL, under the same TL;DR limit
+below — counts by outcome, anything left for the person, anything dropped as a
+design signal. Read them as the record; do not re-triage the findings they
+cover, and name any automated comment they do not, which `assess-only` takes. A
+`<!-- claude-pr-review -->` comment already on the PR is still used, as below;
+none is not a gap, and nothing is fired to make one.
 
 **First check whether one already exists.** A previous run of this command posts
 its review on your own PRs as a comment marked `<!-- claude-pr-review -->`:
@@ -132,7 +169,7 @@ failure and report it. **A detached run that dies is silent by construction**;
 the log is the only place it surfaces, so never read the absence of an error as
 success.
 
-If `fire-review` was skipped (resuming an old session, worktree already there),
+If `fire-review` was skipped for any reason but a current round (resuming an old session, worktree already there),
 run it in the foreground instead — same command without `--detach`. It prints the
 path it wrote on completion.
 
@@ -175,6 +212,12 @@ from — say so and walk the author's instructions directly.
 
 **Assess Copilot; don't act on it.** If the author received a Copilot review,
 form your own read on each comment and note whether the author addressed it.
+**Where `read-pr` found the round current, the round is that read** — the
+author's decision on every comment it has a line for, recorded on this code. Do
+not triage those again; raise one only where you disagree with the decision it
+records. A comment with no line in the round arrived after it closed — a
+reviewer can post without HEAD moving — so it is open: assess it as above, as
+`kit:visual-review` treats it.
 
 **Do that here, and do not hand it to `kit:review-copilot`.** That command has no
 non-mutating mode — its Steps 3, 6 and 7 apply the findings they verify, commit
