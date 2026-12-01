@@ -24,7 +24,7 @@ If the current branch is `<base>`, `main` or `master`, STOP and tell the user. N
 **Step 3 — Identify the project's quality gates:**
 
 **Gates belong to the app a file lives in, not to the repository.** A monorepo
-can keep its Rails app in `rx/` with nothing at the root, and RuboCop or Brakeman
+can keep its Rails app in `web/` with nothing at the root, and RuboCop or Brakeman
 run from the root read the wrong config or find nothing to check. So before
 reading any gate, sort the changed files by app: a file belongs to the nearest
 directory at or above it that has gates — one whose manifest names a gate's
@@ -50,7 +50,7 @@ each app take its gates in this order, stopping at the first that answers:
 **A command taken verbatim keeps the directory its source runs it from** — the
 root, or the directory the rules name, or the step's `working-directory`. Only a
 command read from the app's own manifest runs from the app. A rule written as
-`cd rx && bundle exec rubocop` run again from `rx/` looks for `rx/rx`.
+`cd web && bundle exec rubocop` run again from `web/` looks for `web/web`.
 
 If no app the change touches answers, ask the user how to run tests and linting
 rather than inventing a command. Where some do, a file outside every app is not

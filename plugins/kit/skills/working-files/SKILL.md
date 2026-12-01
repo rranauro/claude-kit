@@ -47,7 +47,7 @@ the section is absent — a project that names nothing sees the toplevel layout 
 always had.
 
 **A path is relative to the repository root, whichever file declared it.** A
-sub-project's `CLAUDE.md` writing `plans: rx/tmp/plans` means the same directory
+sub-project's `CLAUDE.md` writing `plans: web/tmp/plans` means the same directory
 the toplevel one would, so a line copied between files cannot silently move.
 **`plans`, `tickets` and the review output may also be absolute**, meaning outside the repository —
 that belongs in `CLAUDE.local.md`, since no other developer has that directory.

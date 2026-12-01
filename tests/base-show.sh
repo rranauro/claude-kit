@@ -66,9 +66,9 @@ assert_eq "$code" "0" "exits 0"
 assert_eq "$(cat "$SANDBOX/stdout")" "$skill_body" "writes the blob to stdout"
 
 new_sandbox "a symlinked skills directory is followed on the base branch"
-mkdir -p "$SANDBOX/repo/skills/rx/skills/pr-screenshots" "$SANDBOX/repo/.claude"
-printf '%s\n' "$skill_body" > "$SANDBOX/repo/skills/rx/skills/pr-screenshots/SKILL.md"
-ln -s ../skills/rx/skills "$SANDBOX/repo/.claude/skills"
+mkdir -p "$SANDBOX/repo/skills/web/skills/pr-screenshots" "$SANDBOX/repo/.claude"
+printf '%s\n' "$skill_body" > "$SANDBOX/repo/skills/web/skills/pr-screenshots/SKILL.md"
+ln -s ../skills/web/skills "$SANDBOX/repo/.claude/skills"
 land_on_base "symlinked skills"
 read_base origin/main .claude/skills/pr-screenshots/SKILL.md
 assert_eq "$code" "0" "exits 0"
@@ -78,9 +78,9 @@ git -C "$SANDBOX/repo" show origin/main:.claude/skills/pr-screenshots/SKILL.md >
 [ "$plain" -ne 0 ] && ok "plain git show cannot reach it" || bad "plain git show cannot reach it"
 
 new_sandbox "a file the skill names is read through the link too"
-mkdir -p "$SANDBOX/repo/skills/rx/skills/pr-screenshots/scripts" "$SANDBOX/repo/.claude"
-printf '#!/bin/sh\necho captured\n' > "$SANDBOX/repo/skills/rx/skills/pr-screenshots/scripts/sign-in.sh"
-ln -s ../skills/rx/skills "$SANDBOX/repo/.claude/skills"
+mkdir -p "$SANDBOX/repo/skills/web/skills/pr-screenshots/scripts" "$SANDBOX/repo/.claude"
+printf '#!/bin/sh\necho captured\n' > "$SANDBOX/repo/skills/web/skills/pr-screenshots/scripts/sign-in.sh"
+ln -s ../skills/web/skills "$SANDBOX/repo/.claude/skills"
 land_on_base "named script"
 read_base origin/main .claude/skills/pr-screenshots/scripts/sign-in.sh
 assert_eq "$code" "0" "exits 0"

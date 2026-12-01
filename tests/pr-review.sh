@@ -109,25 +109,25 @@ end_sandbox
 # --- monorepo -----------------------------------------------------------
 
 new_sandbox "a monorepo review lands under the project the PR changes"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
-pr_files rx/app/models/user.rb rx/app/views/users/show.html.erb
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
+pr_files web/app/models/user.rb web/app/views/users/show.html.erb
 review
-assert_file "$MAIN/rx/tmp/reviews/pr-7/claude-review.md" "written under rx/, though main's diff is empty"
+assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "written under web/, though main's diff is empty"
 end_sandbox
 
 new_sandbox "a PR past 100 files is placed from all of them"
-mkdir -p "$MAIN/rx" "$MAIN/admin"; touch "$MAIN/rx/Gemfile" "$MAIN/admin/package.json"; echo "tmp/" > "$MAIN/.gitignore"; commit
-pr_files $(for i in $(seq 1 120); do echo "rx/app/models/m$i.rb"; done) admin/src/index.ts
+mkdir -p "$MAIN/web" "$MAIN/admin"; touch "$MAIN/web/Gemfile" "$MAIN/admin/package.json"; echo "tmp/" > "$MAIN/.gitignore"; commit
+pr_files $(for i in $(seq 1 120); do echo "web/app/models/m$i.rb"; done) admin/src/index.ts
 review
 assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "a PR spanning two projects lands at the root"
 end_sandbox
 
 new_sandbox "a review run from a linked worktree still lands in the main checkout"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
 git -C "$MAIN" worktree add -q "$SANDBOX/wt" -b review-7
-pr_files rx/app/models/user.rb
+pr_files web/app/models/user.rb
 RUN_FROM="$SANDBOX/wt" review
-assert_file "$MAIN/rx/tmp/reviews/pr-7/claude-review.md" "written in the main checkout"
+assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "written in the main checkout"
 end_sandbox
 
 # --- declared Location --------------------------------------------------
@@ -142,32 +142,32 @@ assert_file "$MAIN/reviews/pr-7/claude-review.md" "written to the declared Locat
 end_sandbox
 
 new_sandbox "a declared Location resolves inside the monorepo project"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"
 printf '## Visual PR and review output\n- Location: tmp/reviews/pr-<n>/\n' > "$MAIN/CLAUDE.md"
 commit
-pr_files rx/app/models/user.rb
+pr_files web/app/models/user.rb
 review
-assert_file "$MAIN/rx/tmp/reviews/pr-7/claude-review.md" "relative to the project, not the root"
+assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "relative to the project, not the root"
 end_sandbox
 
 new_sandbox "the nearer rules file wins, and CLAUDE.local.md wins beside it"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"
 printf '## Visual PR and review output\n- Location: root-wide/pr-<n>/\n' > "$MAIN/CLAUDE.md"
-printf '## Visual PR and review output\n- Location: project-wide/pr-<n>/\n' > "$MAIN/rx/CLAUDE.md"
+printf '## Visual PR and review output\n- Location: project-wide/pr-<n>/\n' > "$MAIN/web/CLAUDE.md"
 commit
-printf '## Visual PR and review output\n- Location: mine/pr-<n>/\n' > "$MAIN/rx/CLAUDE.local.md"
-pr_files rx/app/models/user.rb
+printf '## Visual PR and review output\n- Location: mine/pr-<n>/\n' > "$MAIN/web/CLAUDE.local.md"
+pr_files web/app/models/user.rb
 review
-assert_file "$MAIN/rx/mine/pr-7/claude-review.md" "the sub-project's CLAUDE.local.md decided it"
+assert_file "$MAIN/web/mine/pr-7/claude-review.md" "the sub-project's CLAUDE.local.md decided it"
 end_sandbox
 
 new_sandbox "the rules come from the nearest CLAUDE.md, wherever the build marker is"
-mkdir -p "$MAIN/rx/engines/billing"; touch "$MAIN/rx/engines/billing/Gemfile"
-printf '## Visual PR and review output\n- Location: from-rx/pr-<n>/\n' > "$MAIN/rx/CLAUDE.md"
+mkdir -p "$MAIN/web/engines/billing"; touch "$MAIN/web/engines/billing/Gemfile"
+printf '## Visual PR and review output\n- Location: from-web/pr-<n>/\n' > "$MAIN/web/CLAUDE.md"
 commit
-pr_files rx/engines/billing/lib/invoice.rb
+pr_files web/engines/billing/lib/invoice.rb
 review
-assert_file "$MAIN/rx/engines/billing/from-rx/pr-7/claude-review.md" "rx/CLAUDE.md applied above the engine"
+assert_file "$MAIN/web/engines/billing/from-web/pr-7/claude-review.md" "web/CLAUDE.md applied above the engine"
 end_sandbox
 
 new_sandbox "the logged size is the PR's, not the empty local diff"
@@ -272,21 +272,21 @@ review --if-opted-in
 end_sandbox
 
 new_sandbox "the sub-project's section decides the opt-in, whole"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
 sources copilot claude-review > "$MAIN/CLAUDE.md"
-sources copilot > "$MAIN/rx/CLAUDE.md"
+sources copilot > "$MAIN/web/CLAUDE.md"
 commit
-pr_files rx/app/models/user.rb
+pr_files web/app/models/user.rb
 review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "the root's opt-in leaked past rx's section" || ok "rx's section kept it off"
+[ -e "$PROMPT_SEEN" ] && bad "the root's opt-in leaked past web's section" || ok "web's section kept it off"
 end_sandbox
 
 new_sandbox "an unreadable file list decides nothing, even where the root opts in"
-mkdir -p "$MAIN/rx"; touch "$MAIN/rx/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
+mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
 sources copilot claude-review > "$MAIN/CLAUDE.md"
-sources copilot > "$MAIN/rx/CLAUDE.md"
+sources copilot > "$MAIN/web/CLAUDE.md"
 commit
-pr_files rx/app/models/user.rb
+pr_files web/app/models/user.rb
 PR_FILES_FAIL=1 review --if-opted-in
 [ -e "$PROMPT_SEEN" ] && bad "a session ran on the root's opt-in" || ok "no session ran"
 assert_has "$OUT" "file list" "says the file list could not be read"

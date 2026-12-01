@@ -27,7 +27,7 @@ Up to four files, all optional:
 
 **The sub-project** is the nearest directory below the root, holding the paths
 being worked on, that carries its own `CLAUDE.md` — the app in a monorepo, such
-as `rx/` holding the main app. The paths being worked on are the diff's, or,
+as `web/` holding the main app. The paths being worked on are the diff's, or,
 before there is a diff, the ones the issue and its plan name. A repository with
 one project has none, and so reads only the toplevel pair. **Paths spanning two
 sub-projects, or naming none, read only the toplevel pair** — and say so where
