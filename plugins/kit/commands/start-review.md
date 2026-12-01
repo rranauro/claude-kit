@@ -60,19 +60,18 @@ latest comment opening on `<!-- kit-review-closed -->` — `/kit:review-copilot`
 writes it when the author closes a round, carrying their decision on every
 automated finding. It is **current** when HEAD has not moved since it, by the
 test `kit:visual-review` names *HEAD moved since the closed round*: the head
-commit's `committedDate` no later than the comment's `updated_at`:
+commit's `committedDate` no later than the comment's `updatedAt`:
 
 ```
-gh api --paginate repos/{owner}/{repo}/issues/<n>/comments \
-  --jq '.[] | select(.body | startswith("<!-- kit-review-closed -->")) | {updated_at, html_url, body}' \
-  | jq -s 'last // empty'
-gh pr view <n> --json commits -q '.commits[-1].committedDate'
+gh api graphql -f query='query{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<n>){
+  comments(last:100){nodes{body updatedAt url}}
+  commits(last:1){nodes{commit{oid committedDate}}}}}}'
 ```
 
-The issues endpoint, because `gh pr view --json comments` carries no edit time
-and an attended re-run of the round edits its comment in place. `--paginate`
-applies `--jq` page by page, so the second `jq` picks the latest across every
-page.
+The latest node whose body opens on the marker is the round. GraphQL, because
+`gh pr view --json comments` carries no edit time — an attended re-run of the
+round edits its comment in place — and its `commits` stops at the first 100, so
+its last entry is not HEAD on a longer PR. `commits(last:1)` is.
 
 Hold the answer — **current**, **moved**, or **none** — for `fire-review`,
 `collect-review` and `assess-only`. A current round means the review has
@@ -142,7 +141,8 @@ are the author's decision on each finding, tagged with source and outcome, and a
 `<!-- kit-review-left -->` block at the top of the body is what it left to
 settle. Relay those, with the round comment's URL, under the same TL;DR limit
 below — counts by outcome, anything left for the person, anything dropped as a
-design signal. Read them as the record; do not re-triage the findings. A
+design signal. Read them as the record; do not re-triage the findings they
+cover, and name any automated comment they do not, which `assess-only` takes. A
 `<!-- claude-pr-review -->` comment already on the PR is still used, as below;
 none is not a gap, and nothing is fired to make one.
 
@@ -213,8 +213,11 @@ from — say so and walk the author's instructions directly.
 **Assess Copilot; don't act on it.** If the author received a Copilot review,
 form your own read on each comment and note whether the author addressed it.
 **Where `read-pr` found the round current, the round is that read** — the
-author's decision on every comment, recorded on this code. Do not triage them
-again; raise one only where you disagree with the decision it records.
+author's decision on every comment it has a line for, recorded on this code. Do
+not triage those again; raise one only where you disagree with the decision it
+records. A comment with no line in the round arrived after it closed — a
+reviewer can post without HEAD moving — so it is open: assess it as above, as
+`kit:visual-review` treats it.
 
 **Do that here, and do not hand it to `kit:review-copilot`.** That command has no
 non-mutating mode — its Steps 3, 6 and 7 apply the findings they verify, commit
