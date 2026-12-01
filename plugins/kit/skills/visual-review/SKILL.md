@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one Gist-first page: the gist, the issue's acceptance criteria rated met/partial/missed, graded evidence, code-shape flags, whether automated reviews were addressed, whether the description matches the code, reversibility, and whether to walk it. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a hands-on walkthrough or can be trusted to its automation."
+description: "Assess someone's pull request for a reviewer in one Gist-first page: the gist, the issue's acceptance criteria rated met/partial/missed, graded evidence, code-shape flags, whether automated reviews were addressed, whether the description matches the code, reversibility, and advice that starts at no human needed and names each trigger that says one must look. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved."
 metadata:
   credits:
     - skill: pr
@@ -9,7 +9,9 @@ metadata:
 license: MIT — Copyright (c) 2026 Matt Pocock (LICENSE); changes Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-The reviewer's side of `visual-pr`. Builds the same read from the diff and the linked issue, whatever the description says — and tells the reviewer where to drill in and where to trust the automation.
+The reviewer's side of `visual-pr`. Builds the same read from the diff and the linked issue, whatever the description says — and ends in **advice**: no human needs to look further, unless a trigger below says why one must.
+
+**The human reviewer owns Approve and Merge; the PR's author owns its quality.** The advice is advice only. It approves nothing, and an automated reviewer recommending "Approve" is not a reason either way.
 
 **You are not a fixer, and you do not post.** Every finding is a pointer for the reviewer to look at. Never edit the PR's code, push to its branch, comment, or submit a review.
 
@@ -34,6 +36,11 @@ Read everything before writing anything:
 
   A Claude review is the PR comment carrying `<!-- claude-pr-review -->`. Compare each
   review's commit with HEAD: a review of an earlier commit did not see the fixes after it.
+- **The author's closed review round** — the latest PR comment opening on
+  `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
+  body if there is one. Its per-item lines are the author's decision on every automated
+  finding, each tagged with its source and outcome. Read them as the record; do not
+  re-triage the findings yourself.
 - **Screenshots** — download each `user-attachments` image from the description into the
   scratchpad and look at it:
   `curl -sL -H "Authorization: token $(gh auth token)" -o shot1.jpg <url>`.
@@ -51,8 +58,15 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 ```markdown
 # Visual Review — #<pr> <title>
 
-**Verdict:** <Trust automation | Walk it (targeted) | Walk it (full) | Hold> — <one line: why>
+**Advice:** HITL required to approve: <No | Yes> · Author's evidence supports the review: <Yes | No>
+<no triggers: "No further look needed —" and the one line saying why | <n> triggers, listed under Triggers>
 <author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
+
+## Triggers
+
+| # | Trigger | Found at | Flips | Cleared by |
+|---|---|---|---|---|
+| 1 | <what it is> | <`file:line`, check, review item, or section> | HITL / evidence / both | <load-bearing spec, or —> |
 
 ## Gist
 
@@ -117,19 +131,74 @@ Does the PR description match what the code does?
 
 ## Sections
 
-Skip preambles and keep prose brief. Write for a reviewer who reads only the verdict and the
+Skip preambles and keep prose brief. Write for a reviewer who reads only the advice and the
 Gist. Use the domain's nouns from `docs/Dictionary-of-Nomenclature.md`. Drop a bullet or row
 that has nothing in it rather than writing "none" in each.
 
-### Verdict
+### Advice
 
-- **Trust automation** — evidence Strong, every automated finding addressed at HEAD, nothing
-  unstated, undo easy.
-- **Walk it (targeted)** — a specific finding needs eyes; the Walkthrough lists only those.
-- **Walk it (full)** — evidence Weak or None on a UX change, or the criteria are ambiguous
-  enough that the reviewer must judge the whole flow.
-- **Hold** — CI red, a criterion missed, an automated finding open, or undo one-way with
-  nothing in the description about it.
+Two questions, each with a fixed starting answer:
+
+- **Is HITL required to approve?** Starts at **No**.
+- **Does the author's evidence support the review?** Starts at **Yes**.
+
+Each trigger found flips one of them, or both, and the advice lists every one found — not the
+worst, every one. A question is flipped by any uncleared trigger on it, so one is enough.
+
+With no uncleared triggers, say no further look is needed, and why in one line: the inputs
+that were present at HEAD and what each showed. "Looks fine" is not a why. A reviewer who
+reads only this line should know what the automation was trusted on.
+
+### Triggers
+
+Each trigger names what it is, where it was found, and which question it flips. They come
+from the sections below — the advice is what those sections found, given a direction.
+
+**Missing inputs** — each flips HITL. **A missing input is never a silent pass**: the
+absence of the thing that would have raised a trigger is a trigger.
+
+- No linked issue, or one with no acceptance criteria — criteria read as implicit still
+  trip it.
+- The author's review agents have not posted at HEAD, or one errored — a review of an
+  earlier commit counts as not posted. No `<!-- kit-review-closed -->` round at all is one.
+- CI red or pending at HEAD.
+- HEAD moved since the last review or the closed round.
+
+**Evidence gaps** — each flips evidence.
+
+- A criterion with no load-bearing spec and no screenshot.
+- A criterion rated **partial** or **missed** — this one flips both.
+- A visible change without screenshots that match it.
+- A spec deleted or skipped by the diff.
+- A description claim nothing backs — Description Check's **Unsupported**.
+
+**Shape questions** — each flips HITL.
+
+- A new member with a single caller.
+- A new object where an existing analogue exists — Code Shape's **Consistent? no**.
+
+**Risk surfaces** — each flips HITL.
+
+- An irreversible change — Reversibility's **costly** or **one-way**.
+- Security-shaped code: authorization, authentication, input reaching a query, a shell,
+  or a template, secrets, or a widened exposure.
+
+**Disagreement** — each flips HITL.
+
+- An automated finding the author's closed round left unaddressed: a `left for the
+  person` line, written to the body or not. Mark one whose source tag names two reviewers
+  (`copilot+claude`) as the **stronger signal** — two reviewers on the same line is what
+  the round itself weighs most.
+- `false positive` and `dropped — affects nobody` are decisions the round recorded, and
+  trip nothing. `dropped — outside the diff, a design signal` is listed under Automated
+  Reviews as information and flips neither question: the round already ruled it not this
+  PR's.
+
+**A trigger is cleared only by a spec load-bearing for the case the happy path doesn't
+need** — the forbidden actor, the hostile input, the second run of a backfill. A spec that
+passes on the happy path clears nothing. Judge it by reading; proving it by running is not
+this skill's. Keep a cleared trigger in the table, naming the spec in **Cleared by**, so the
+reviewer sees what was trusted. Missing inputs are never cleared by a spec.
 
 ### Gist
 
@@ -199,8 +268,9 @@ description said the same, `generated` when it said nothing, `disputed` when you
 
 ### Walkthrough
 
-Only steps that settle a finding above, each naming it — a `[suspected-from-code]` finding
-always gets one. "None — automation covers it." when the verdict is Trust automation. To walk
+Only steps that settle an uncleared trigger or a finding above, each naming it — a
+`[suspected-from-code]` finding always gets one. "None — automation covers it." when the
+advice has no uncleared triggers. To walk
 the steps, the user runs `/start-review` or `/walkthrough`; name them and pause, never invoke.
 
 ## Output
@@ -222,4 +292,4 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 
 A missing section is not a question, attended or not: ask nothing.
 
-Then relay the verdict line and the top finding in chat, with the file path. Don't repeat the page.
+Then relay the advice line and each uncleared trigger in chat, one line each, with the file path. Don't repeat the page.
