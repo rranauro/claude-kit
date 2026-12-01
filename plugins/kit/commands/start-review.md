@@ -44,11 +44,10 @@ can be read as permission another one withholds.
   publishes uninvited. A comparison that cannot be resolved counts as a
   colleague's PR.
 - **Never run a second review while one is in flight.** It duplicates the work
-  and the token spend. Wait for the first, and read its log if it dies.
+  and the token spend.
 - **Never read a silent detached run as a success.** A detached run that dies
   writes nothing, so the log is the only place its failure shows.
-- **Never re-expand the review into the conversation.** Relay the TL;DR, then
-  pull only the section the user asks for.
+- **Never re-expand the review into the conversation.**
 - **Never fact-check the author's setup, or invent a click path beside theirs.**
   An error in their setup is yours to work around quietly, not to pin on them.
 - **Never treat a `suspected-from-code` finding as a verdict until the running
@@ -69,8 +68,7 @@ has latent problems and surfacing them here drowns the ones that matter.
 
 Present a short summary including the intent.
 
-**Whose PR is this?** Compare the author to `gh api user -q .login`. If the
-comparison can't be resolved, treat it as a colleague's PR.
+**Whose PR is this?** Compare the author to `gh api user -q .login`.
 
 **Has Copilot already reviewed it?** Check
 `gh api repos/{owner}/{repo}/pulls/<n>/reviews` and `.../pulls/<n>/comments`,
@@ -202,8 +200,7 @@ form your own read on each comment and note whether the author addressed it.
 
 Do that here, yourself. Triaging the comments is the whole of what is wanted.
 
-**Drafting comments.** Inline comments go into a pending review, for the user to
-submit. Frame findings as questions that leave the author latitude to
+**Drafting comments.** Frame findings as questions that leave the author latitude to
 acknowledge, defer as out of scope, or ignore — unless it's a degenerate case
 they genuinely should fix. One or two sentences each, no tables or heavy markup,
 so the user can paste straight into the review box.
