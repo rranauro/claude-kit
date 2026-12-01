@@ -74,7 +74,7 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 
 | # | Trigger | Found at | Flips | Cleared by |
 |---|---|---|---|---|
-| 1 | <what it is> | <`file:line`, check, review item, or section> | HITL / evidence / both | <load-bearing spec, or —> |
+| 1 | <what it is> | <`file:line`, check, review item, or section> | HITL / evidence / both | <proven / not load-bearing / cannot run against the base / not proven: `<spec>`, or —> |
 
 ## Gist
 
@@ -202,9 +202,49 @@ would have raised a trigger is a trigger, and no spec clears it.
 
 **A trigger is cleared only by an example `kit:rails-load-bearing-specs` calls load-bearing
 for the case the happy path doesn't need** — the forbidden actor, the hostile input, the
-second run of a backfill. Judge it by reading; proving it by running is not this skill's.
-Keep a cleared trigger in the table, naming the spec in **Cleared by**, so the reviewer sees
-what was trusted.
+second run of a backfill. Reading picks the candidate; *Proving a clearing spec* below
+decides it. Keep every trigger a spec was offered for in the table, with the spec and its
+outcome in **Cleared by**, so the reviewer sees what was trusted and what was not.
+
+### Proving a clearing spec
+
+A spec that the base branch's code also passes was never testing the change, however well it
+reads. So run each example offered in **Cleared by** — those, and no other spec — against
+the code the PR changed.
+
+**Only with CI green at HEAD.** That green is the half of the proof that says the example
+passes with the change. Red or pending is already a missing-input trigger: write **not
+proven — CI not green at HEAD** and run nothing.
+
+**Never in the PR's branch, its review worktree, or the reviewer's checkout.** Each is left
+exactly as it was found. The run gets a throwaway checkout of its own:
+
+1. `git fetch origin <base>` and the PR's head, then take
+   `git merge-base origin/<base> <head>` — the base the PR's diff is taken against. The
+   base's tip would let an unrelated change landed since make the example fail, and read as
+   proof.
+2. `git worktree add --detach .claude/worktrees/pr-<n>-base-proof <merge-base>`. Detached,
+   so no branch is created. Wire it as `kit:start-ticket` `wire-worktree` says, or the
+   runner cannot start.
+3. Check the PR's test tree out over it: every path the PR changes under the project's test
+   directories, `git -C <proof> checkout <head> -- <paths>`. The example and its support
+   files are the PR's; everything else is the base's.
+4. Run the offered examples by name. Never a directory, never the suite.
+5. `git worktree remove --force <proof>`, then delete any husk left at the path — whatever
+   the run did, and first, before diagnosing anything, when it errored.
+
+Read each example's result:
+
+| At the base | **Cleared by** | The trigger |
+|---|---|---|
+| Fails on an expectation | **proven** — `<spec>` | cleared |
+| Passes | **not load-bearing** — `<spec>` passes against the base | stands |
+| Errors outside an expectation — a constant, file, factory or migration only the PR adds | **cannot run against the base** — `<spec>`: `<the error>` | stands |
+| The runner never started — wiring, database, a missing tool | **not proven — runner unavailable**: `<why>` | stands |
+
+An example that cannot load against the base never exercised the base's behaviour, so its
+failure proves nothing — never count it as proven. A runner that never started says nothing
+about the spec at all.
 
 ### Gist
 
