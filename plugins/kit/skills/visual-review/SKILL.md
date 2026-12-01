@@ -19,25 +19,33 @@ The reviewer's side of `visual-pr`. Builds the same read from the diff and the l
 
 Read everything before writing anything:
 
-- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,comments,files,closingIssuesReferences`,
+- **The PR** — `gh pr view <n> --json number,title,author,headRefOid,additions,deletions,body,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
 - **The linked issue's body**, not just its number. Its acceptance criteria are the lens. If
   it has no AC section, use its stated requirements and say the criteria are implicit.
 - **CI at HEAD** — `gh pr checks <n>`.
-- **Automated reviews** — the reviews, their commit, and every review thread with its
-  resolved state and replies, in one GraphQL call:
+- **Automated reviews** — the reviews, their commit, every review thread with its resolved
+  state and replies, the PR's comments, and its head commit, in one GraphQL call:
 
   ```bash
   gh api graphql -f query='query{repository(owner:"<owner>",name:"<repo>"){pullRequest(number:<n>){
     reviews(first:30){nodes{author{login} state submittedAt commit{oid}}}
     reviewThreads(first:100){nodes{isResolved isOutdated path line
-      comments(first:10){nodes{author{login} body createdAt}}}}}}}'
+      comments(first:10){nodes{author{login} body createdAt}}}}
+    comments(last:50){nodes{body updatedAt}}
+    commits(last:1){nodes{commit{oid committedDate}}}}}}'
   ```
 
-  A Claude review is the PR comment carrying `<!-- claude-pr-review -->`. Compare each
-  review's commit with HEAD: a review of an earlier commit did not see the fixes after it.
-- **The author's closed review round** — from the comments the PR call already returned,
-  the latest opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
+  A Claude review is the PR comment carrying `<!-- claude-pr-review -->`. **Only each
+  reviewer's latest review counts** — one a later review from the same reviewer superseded
+  says nothing about HEAD. Compare that latest review's commit with HEAD: a review of an
+  earlier commit did not see the fixes after it.
+- **Which reviewers the project runs** — its `## Review sources` section, found as
+  `kit:project-rules` says: `copilot`, `claude-review`; absent, both. A source it does not
+  declare is **not run**, and its absence is no trigger. A declared source with no review
+  is **missing**.
+- **The author's closed review round** — from the comments that call returned, the latest
+  opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
   body if there is one. Its per-item lines are the author's decision on every automated
   finding, each tagged with its source and outcome. Read them as the record; do not
   re-triage the findings yourself.
@@ -101,12 +109,12 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 
 ## Automated Reviews
 
-| Reviewer | Reviewed | Findings | Addressed | At HEAD? |
+| Reviewer | Latest review | Findings | Round outcomes | At HEAD? |
 |---|---|---|---|---|
-| Claude | `<sha>` or none | <n> | <n resolved / n replied / n open> | yes / no |
-| Copilot | `<sha>` or none | <n> | … | yes / no |
+| <each declared source> | `<sha>`, or missing | <n> | <n fixed / n left for the person / n dropped / n false positive> | yes / no |
 
-<one line per finding not addressed, or addressed only by a reply>
+<one line per finding left for the person, or with no line in the round>
+<each source the project does not run: "<source>: not run">
 
 ## Description Check
 
@@ -159,12 +167,12 @@ would have raised a trigger is a trigger, and no spec clears it.
 
 - No linked issue, or one with no acceptance criteria — criteria read as implicit still
   trip it.
-- The author's review agents have not posted at HEAD, or one errored — a review of an
-  earlier commit counts as not posted. No `<!-- kit-review-closed -->` round at all is one.
+- A declared review source is missing, its latest review is not at HEAD, or it errored. No
+  `<!-- kit-review-closed -->` round at all is one.
 - CI red or pending at HEAD.
-- HEAD moved since the last review or the closed round — a commit on the PR newer than the
-  round comment, or a review `commit.oid` that is not `headRefOid`. Both are already
-  gathered.
+- HEAD moved since the closed round — the head commit's `committedDate` later than the
+  round comment's `updatedAt`, not its creation, since an attended re-run edits it in
+  place.
 
 **Evidence gaps.**
 
@@ -247,8 +255,11 @@ change it makes harder; one that can name neither is dropped.
 
 ### Automated Reviews
 
-For each finding: fixed in code (name the commit), answered by a reply only, or open. "Fixed"
-from the author is a claim — confirm it in the diff. Say whether each reviewer saw HEAD.
+Take each finding's outcome from its line in the closed round rather than judging it
+again: a `false positive` or `dropped` outcome stays as the round recorded it. A `fixed` line
+is a claim — confirm it in the diff, and a fix that is not there is a Disagreement trigger.
+A finding with no line in the round arrived after it closed, and is open. Say whether each
+declared reviewer's latest review saw HEAD.
 
 ### Description Check
 
