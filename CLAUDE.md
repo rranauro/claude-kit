@@ -98,3 +98,11 @@ writing anything down.
 - Restate `CONTEXT.md`, `docs/commands.md`, or `docs/why.md` in another file.
 - Write a memory file. Workflow knowledge belongs in `docs/`, where it is
   reviewable in a PR and versioned with the code.
+- Name a consuming project — its product or repo name, its domain terms, its
+  directory layout — in anything this repo publishes: prompt files, docs, tests,
+  commits, branch names, issue and PR titles, bodies and comments. This repo is
+  public; the projects that use the kit often are not, and a published name
+  survives in commit history and edit revisions after it is scrubbed. Write "a
+  consuming project", and a neutral placeholder such as `web/` for a path. A
+  ticket raised while working in one states the behaviour the kit lacks, not the
+  project it was seen in.
