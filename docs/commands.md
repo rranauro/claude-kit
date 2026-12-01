@@ -183,6 +183,14 @@ automated reviews a project runs (`- copilot`, `- claude-review`); absent, both
 are expected. `hand-off` waits only on what it lists, and the round reports an
 unlisted source as not run rather than missing.
 
+**So are a project's own review triggers.** `## Review triggers` holds one bullet
+per case where the project wants a person to look, in its own words. A bullet may
+end `— cleared by: <spec>`. `kit:visual-review` raises each one the diff meets
+alongside the kit's triggers, reading the section from the PR's base branch so a
+PR cannot change what it is judged against. A project trigger only adds: it never
+removes or softens one of the kit's triggers. Absent, the advice is the kit's set
+alone.
+
 **So is whether drafts run the full checks.** `## Draft checks` with `- full`
 tells `hand-off` that a draft's green is the ready PR's verdict, so it arms
 auto-merge the moment it marks the PR ready instead of first waiting for the
