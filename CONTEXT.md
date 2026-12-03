@@ -144,6 +144,27 @@ caller receives, or what is left stored. `kit:writing-tickets` asks every
 criterion to name one.
 _Avoid_: endpoint, interface
 
+### Frozen tests
+
+**Test writer**:
+The isolated agent that writes a ticket's failing tests from its acceptance
+criteria alone, before the implementer starts.
+_Avoid_: test generator, spec agent
+
+**Frozen test**:
+A test the test writer produced, which the implementer may not edit.
+_Avoid_: locked test, golden test
+
+**Change criterion**:
+An acceptance criterion asking for behaviour the base lacks. Its frozen file is
+proven by at least one example red on arrival and every example green at
+hand-off.
+
+**Keep criterion**:
+An acceptance criterion asking that existing behaviour still holds. Its frozen
+file is green on arrival and must still be green at hand-off.
+_Avoid_: regression criterion
+
 ### Asking a human
 
 **Entry point**:
