@@ -256,19 +256,25 @@ again once the person says they have edited it — to the state **by text, never
 by position**: a person splitting the criterion they reworded shifts every
 number after it.
 
-- **A criterion outside the park whose text is gone, or a new one where the
-  parked criterion's text still stands** — the body changed somewhere no ruling
-  covers. Attended, stop and name it. Unattended, `kit:park`, naming it, and
-  leave the state as it is. Regenerating it would rewrite a test nobody ruled
-  on.
+- **A criterion outside the park whose text is gone, a new one where the
+  parked criterion's text still stands, or the parked criterion's text gone
+  with nothing in its place** — the body changed somewhere no ruling covers.
+  Attended, stop and name it. Unattended, `kit:park`, naming it, and leave the
+  state as it is. Regenerating it would rewrite a test nobody ruled on.
 - **The parked criterion's text is gone, and the lines that match no recorded
   text stand where it stood** — the person **reworded** it, and those lines are
-  its replacement: one or more criteria, each getting its own file. Launch the
-  test writer as step 1 does, with those criteria alone, numbered as the body
-  numbers them now, and run steps 2 to 4 on what it wrote, as at first write. A
-  disputed criterion's old file goes out in the same commit — `git -C
-  <worktree> rm` it after step 3's checks pass, so its `status` check still
-  sees only the writer's files. Every other frozen file stays untouched.
+  its replacement: one or more criteria, each getting its own file. Prove the
+  replacement against the code it was frozen against, never the resumed
+  implementation, which a reworded criterion can already pass: check `base` out
+  detached into a fresh temporary directory (`git -C <worktree> worktree add
+  --detach <scratch> <base>`), launch the test writer there as step 1 does,
+  with those criteria alone, numbered as the body numbers them now, and run
+  steps 2 and 3 there. Copy each file that passed into `<worktree>` at the same
+  path, then `git -C <worktree> worktree remove --force <scratch>`. Step 4
+  commits those files and, for a dispute, `git rm`s the criterion's old file in
+  the same commit — **that commit is made even when no replacement left a
+  file**, since the old test was ruled against either way. Every other frozen
+  file, and the implementation, stays untouched.
 - **The parked criterion's text is unchanged** — the person cleared the park
   without rewording. After a dispute that rules **for the test**: rewrite
   nothing. After an untestable park it rules to **go on without a test**:
@@ -277,7 +283,7 @@ number after it.
 Then update the state rather than rewriting it: renumber `criteria` to the
 body's order, with `text` as it reads now and each replacement's `file` or
 `state`; set `ruling` to the park's comment on each criterion the ruling
-touched; drop `park`; and where the writer committed, make that commit `base`.
+touched; drop `park`; and where step 4 committed, make that commit `base`.
 A replacement that came back untestable goes to step 6; otherwise go on to
 `tdd`.
 
