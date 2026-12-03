@@ -99,7 +99,7 @@ Copilot fires on every PR regardless. A project that has registered the
 `pr-review-on-create` hook also gets a headless Claude review, posted as a
 comment carrying the `<!-- claude-pr-review -->` marker, at `gh pr create` time
 — `/kit:review-copilot` reads both and treats agreement on the same line as a
-stronger signal. `/kit:start-review` still runs a review on demand regardless
+stronger signal. `kit:visual-review` still reviews a PR on demand regardless
 of whether the hook is registered. Why the hook was removed, restored, and what
 each trade cost, is [ADR 0003](adr/0003-one-automated-reviewer.md) and
 [ADR 0004](adr/0004-restore-the-pr-review-hook.md).
