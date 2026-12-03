@@ -121,7 +121,16 @@ fi
 # every session on the subscription login, whatever its caller exported.
 auth="$(for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
   [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
-echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told auth=${auth:-none} $prompt" >> "$CALLS"
+# A --bg session never sees the launcher's environment, so the settings file
+# is what has to blank all three; this stub cannot prove the inheritance.
+blanks=no
+[ -n "$settings" ] && python3 -c '
+import json, sys
+env = json.load(open(sys.argv[1])).get("env", {})
+names = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
+sys.exit(0 if all(env.get(n) == "" for n in names) else 1)
+' "$settings" && blanks=yes
+echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
 
 after() { printf '%s\n' "$prompt" | sed -n "s/.*$1 \([^ ]*\).*/\1/p"; }
 case "$prompt" in
@@ -646,6 +655,9 @@ J
 out="$(with_billing_env bug --observations)"
 assert_lacks "$(cat "$CALLS")" "auth=ANTHROPIC" "no session inherits any billing variable"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "auth=none" "the filing session included"
+assert_lacks "$(cat "$CALLS")" "blanks-auth=no" "every session's settings blank all three"
+assert_has "$(grep 'ship-ticket\|/kit:list' "$CALLS")" "blanks-auth=yes" "the ship grant blanks them"
+assert_has "$(grep '/kit:observe file' "$CALLS")" "blanks-auth=yes" "the filing grant blanks them"
 end_sandbox
 
 new_sandbox "an unset key is not reported as cleared"
