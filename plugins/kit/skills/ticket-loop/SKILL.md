@@ -68,6 +68,9 @@ this one does not restate it.
   No phase is exempt: CI is the merge gate, so nothing here runs the suite to
   decide whether a PR may leave draft either. The one carve-out is the
   project's declared ship gate, `hand-off` step 4.
+- **Frozen files are read-only in every phase.** Once `freeze` commits them,
+  nothing after it edits, moves or deletes one — not `tdd`, not a `/simplify`
+  or shape finding, not a fix in the review round.
 - **Apply the project's own rules.** Invoke `kit:project-rules` once, in
   `prepare`, and take every section a phase below reads from that one read. This
   skill does not restate them.
@@ -161,9 +164,9 @@ the **Agent tool**, passing no model, and give it exactly these:
 
 Never the problem section, the direction, the out-of-scope list, the plan or any
 comment, and say in the prompt that it must not fetch the issue. The writer's
-value is that the plan never reached it. **Wait for it to return**: the Agent
-tool returns when the work is launched, and its hand-back is the input to every
-step below.
+value is that the plan never reached it. **Wait for its hand-back**: the launch
+call comes back before the writer finishes, and the hand-back is the input to
+every step below.
 
 **2 · Stop on an untestable criterion.** If any line of the hand-back reads
 *untestable*, commit nothing and write no state. Attended, stop and name each
@@ -221,8 +224,7 @@ worked example; substitute the equivalent for your stack.
 
 **Frozen tests are not yours to edit.** Where `freeze` froze files, the
 implementation has to make them pass as written: never edit, move or delete one.
-Your own specs go beside them, placed by the rule below, which never makes a
-frozen file the one to extend. For a bug, the frozen failing-case file is the
+Your own specs go beside them. For a bug, the frozen failing-case file is the
 test that would have caught it — write no second one. A frozen test that will
 not go green is the convergence rule at the end of this phase, not a test to fix.
 
@@ -237,6 +239,8 @@ the existing test covering the surface you are touching:
   The new file is justified by the new production unit, not by new behavior.
 - Cross-cutting, with no obvious owner → attended, ask where the test belongs.
   Unattended, put it with the surface the plan names first.
+- A frozen file is never the one to extend, even where it covers the surface —
+  add beside it.
 
 Then, per requirement:
 

@@ -47,13 +47,13 @@ never gave.
 
 **Tag each criterion `change` or `keep`.** A change criterion asks for
 behaviour the base lacks; a keep criterion asks that existing behaviour still
-holds. For a bug, the failing case is a change criterion and the must-still-hold
-is a keep criterion — its file is the test that would have caught the bug.
+holds. For a bug, the failing case is a change criterion, and its file is the
+test that would have caught the bug; the must-still-hold is a keep criterion.
 
 ## What each file must prove
 
-Run each file by path, never a directory or the suite, until it shows what its
-tag requires:
+Write every file first, then run them together by path — never a directory or
+the suite — and re-run only the ones still short of what their tag requires:
 
 - **A change criterion's file** needs at least one example **red for the right
   reason**: it executed and failed in a way the implementer can cure without

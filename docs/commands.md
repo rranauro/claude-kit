@@ -154,7 +154,7 @@ session that launched it. Each pins its own model, and its launcher passes none.
 | Agent | What it does |
 |---|---|
 | `kit:reclaim-sweep` | Runs `kit:worktree-reclaim` as an unattended sweep and hands back what it reclaimed and held. `/kit:ship-ticket` launches it before selection. |
-| `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone — never the problem, the plan or a comment — one new spec file per criterion, tested only through the surface each criterion states, and hands back one line per criterion: change or keep, the frozen file and its failure, or *untestable*, or *already green*. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and freezes what it wrote before `tdd` starts. |
+| `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone, one new spec file per criterion. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and commits what it wrote before `tdd`, which may not edit it. |
 | `kit:shape-reviewer` | Runs `kit:shape-review` on a PR or a pair of refs and hands back its marked comment. `kit:ticket-loop` launches it in `simplify` and `hand-off`. |
 | `kit:reshape-inventory` | Gathers the scope, shapes and ranked candidates `kit:reshape` decides on. |
 | `kit:criteria-reviewer` | One of `kit:visual-review`'s three votes: the diff judged against the ticket's acceptance criteria, blind to the plan, the PR body and every review. |
