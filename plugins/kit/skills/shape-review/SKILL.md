@@ -147,8 +147,9 @@ stop this PR.
 
 **A comment holds the PR it was written for when it carries an accreted
 interface finding, or a contested finding with a strong candidate.** Neither has
-an After a pass may apply, and each is a pick that is cheapest now. Every other
-finding is a lead. This is the one statement of the rule; a reader that holds on
+an After a pass may apply, and each is a pick that is cheapest now. A contested
+finding is a lead as well, held or not: its alternatives are posted either way,
+and `kit:improve-codebase-architecture` decides whether any is worth pursuing. This is the one statement of the rule; a reader that holds on
 shape reads it here and the **Strong candidate:** line from the comment, and
 recomputes neither.
 
