@@ -38,7 +38,7 @@ triages whatever landed through `/kit:review-copilot` — with nobody watching.
 **A bot review before a human one changes what humans do.** Findings verified
 against the code land while the PR is still warm, so reviewers stop requesting
 changes for things a bot would have caught and spend their attention on in-app
-testing instead. `/kit:start-review` runs the same review by hand when the hook
+testing instead. `pr-review.sh` runs the same review by hand when the hook
 isn't registered, or a second pass over an updated HEAD is worth it.
 
 ## What the orchestration adds

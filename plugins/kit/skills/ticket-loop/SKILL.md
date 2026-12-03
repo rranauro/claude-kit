@@ -365,6 +365,13 @@ SHA:
   earlier session. Launch the subagent with the PR number instead and use its
   comment alone, since nothing records where the earlier pass stopped.
 
+**Where the head moved and the carried comment would hold the PR** — it carries
+a finding `kit:shape-review` says holds — launch the subagent with the PR number
+instead of the two SHAs, and use its comment alone. The carried comment judged
+an older head, and a fix in the round may have settled that finding or moved
+the callers its strong candidate was counted from. A hold has to rest on the
+head that will merge, as the vote at PR open would read it.
+
 **Post them as one comment**: the `<!-- kit-shape-review -->` marker line, then
 each section kept without its own marker — the carried comment's, then this
 pass's — each keeping its heading and count line. A section carrying nothing
@@ -392,15 +399,20 @@ cannot lose a race with a green CI.
   whether to post the review and hold the PR, or post it and let it merge
   unheld, or post it, hold it, and reshape now. Never hold without saying so,
   and hold as *Holding the PR* below says, with the review as its comment.
-  Say that arming is what an unattended run would do. The second answer posts
-  it and adds `kit-shape-lead`, as the unattended case below does. The third is the first followed by invoking
+  Say which an unattended run would do, by the two unattended cases below. The
+  second answer posts it and adds `kit-shape-lead`, as *Findings, unattended,
+  otherwise* does. The third is the first followed by invoking
   `kit:reshape <pr-number>` through the Skill tool, here, before step 4 — it
   pushes, and step 4 has to attest the head it leaves.
-- **Findings, unattended** — contested or not, they do not hold the PR. A
-  finding with one clear fix is not a decision anyone has to make before the
-  merge, and a contested one is a choice the axis could not make, so a hold
-  would only make a person pick it at a reshape that costs another gate run.
-  Post the review, label it `kit-shape-lead`, and let it merge:
+- **Findings, unattended, holding** — where `kit:shape-review` says the
+  comment holds the PR, hold as *Holding the PR* below says, with the review as
+  its comment, and add no `kit-shape-lead`: the person at the hold answers the
+  findings, so none is left over as a lead. `kit:visual-review`'s shape vote
+  reads the same rule, so the pass here and the one at PR open reach the same
+  hold decision on the same head.
+- **Findings, unattended, otherwise** — they do not hold the PR, for the reason
+  `kit:shape-review` gives. Post the review, label it `kit-shape-lead`, and let it
+  merge:
 
   ```
   gh pr comment <pr-number> --body-file <the comment>

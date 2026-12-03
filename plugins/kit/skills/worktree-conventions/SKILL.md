@@ -119,6 +119,38 @@ Inside the repo, never as a sibling of the main checkout. Create with
 `kit:start-ticket`'s `wire-worktree` to link the gitignored files the app needs to
 boot.
 
+## A review worktree
+
+A pull request someone else opened is checked out on its own branch, beside your
+work, so its head can run without disturbing yours:
+
+```
+git fetch origin pull/<n>/head:pr-<n>-review
+```
+
+Then create the worktree for `pr-<n>-review` as Step 2 says, falling back to
+Step 4's layout with the existing branch rather than `-b`, and resolve its path
+from `git worktree list --porcelain`.
+
+**Skip Step 2's base check.** A review branch is the PR's head and is meant to
+sit where its author left it; the offered rebase would review a commit the PR
+does not have.
+
+If the create command provisions, it is wired. Otherwise wire it as
+`kit:start-ticket` `wire-worktree` does — a review worktree that cannot boot
+verifies nothing. Then, if the project declares a server, make it answer as
+*The worktree's server* says and give the URL it reports.
+
+**Leave it standing.** The reviewer may want it as a sandbox across sessions, so
+remove it only when they say to:
+
+> "Review worktree `pr-<n>-review` is still on disk. Remove it, or keep it?"
+
+On yes, invoke `kit:worktree-gc` through the Skill tool with `pr-<n>-review`.
+Expect it to **keep** the branch and say so, as `kit:worktree-reclaim` *A branch
+is deleted only where GitHub accounts for its tip* says; the reviewer deletes it
+once finished with the review.
+
 ## The worktree's server
 
 A project declaring `server` and `url` has a server that lives as long as its

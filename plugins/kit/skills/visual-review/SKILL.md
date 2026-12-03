@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
+description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. On a colleague's PR, findings are drafted as questions to the author. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
 metadata:
   credits:
     - skill: pr
@@ -25,7 +25,7 @@ and gather the rest while they run. Nothing gathered here reaches an agent, and 
 for the non-voting context alone. Read all of it before writing anything:
 
 - **The PR** — `gh pr view <n> --json number,title,author,headRefOid,baseRefName,additions,deletions,body,files,closingIssuesReferences`,
-  then `gh pr diff <n>`.
+  then `gh pr diff <n>`, and `gh api user -q .login` beside it for *A colleague's PR*.
 - **The linked issue's body**, not just its number — the Evidence grades read its acceptance
   criteria. If it has no AC section, use its stated requirements and say the criteria are
   implicit.
@@ -81,10 +81,13 @@ Read each one's vote:
 - **`criteria-reviewer`, `stakes-reviewer`** — their `**Vote:**` line, and for investigate,
   the reasons and where they point.
 - **`shape-reviewer`** — it hands back a review, not a vote, because `kit:ticket-loop` posts
-  that review as written. **Investigate when it carries a contested finding or an accreted
-  interface finding** — `kit:shape-review` says why neither has an After a pass may apply.
-  Anything else votes trust automation, `**Not judged:**` lines and questions for the
-  author included: code the axis does not reach is not a reason to look.
+  that review as written. **Investigate where `kit:shape-review` says the comment holds
+  the PR**, and nowhere else — it states the rule once, so the pass before the PR and
+  this vote reach the same decision on the same head. Where a strong candidate is the
+  reason, quote its `**Strong candidate:**` line, so the person at the hold reads which
+  move it is and what settles it. Anything else votes trust automation, a contested
+  finding with no strong candidate, `**Not judged:**` lines and questions for the
+  author included.
 - **An agent that failed, or handed back nothing a vote can be read from, votes
   investigate**, its reason that the pass failed and why. A missing judgment is never a
   silent pass.
@@ -110,8 +113,8 @@ keeps its Walkthrough step.
 `criteria-reviewer`'s and *Verify cheaply*'s — that the author's screenshots don't already
 settle. If none are left, skip this section.
 
-**Boot the PR's head once**, for every suspicion. Make its worktree as `/kit:start-review`
-`create-worktree` does, and make its server answer as *The worktree's server* says. Reuse a
+**Boot the PR's head once**, for every suspicion. Make its worktree as `kit:worktree-conventions`
+*A review worktree* says, and make its server answer as *The worktree's server* says. Reuse a
 worktree already on disk only when its HEAD is the PR's `headRefOid` and `git status` is
 clean; otherwise the probe is unavailable, naming which, because screenshots of an older
 revision are evidence about a PR that no longer exists.
@@ -144,11 +147,35 @@ is the author's:
   server or capture path. A line for the reviewer only: no row, no author comment, and
   every suspicion keeps its Walkthrough step.
 
-**Author comments are drafts**, each framed as `/kit:start-review` `assess-only` frames a
-question, under **Author comments** on the page. The reviewer pastes them if they choose.
+**Author comments are drafts**, each framed as *A colleague's PR* frames a question, under
+**Author comments** on the page. The reviewer pastes them if they choose.
 
 **Leave the worktrees standing.** Removing them is the reviewer's call: ask about
-`pr-<n>-review`, and `pr-<n>-base` if one was made, as `/kit:start-review` `teardown` asks.
+`pr-<n>-review`, and `pr-<n>-base` if one was made, as *A review worktree* asks.
+
+## A colleague's PR
+
+Attended only — *Headless* drafts no questions. **Whose PR is it?** Compare its author with
+the login *Gather* read. A login that cannot be resolved counts as a colleague's, because the
+wrong answer on that side is a question left undrafted rather than a comment on someone
+else's work.
+
+On a colleague's PR the pass is unchanged; only the addressee differs — the author, who is
+the subject-matter expert.
+
+- **Every finding the reviewer may raise with the author is drafted as a question** under
+  **Author comments** — each investigate reason, each `[suspected-from-code]` finding the
+  probe did not clear, and each the probe reproduced. A question leaves the author room to
+  acknowledge it, defer it as out of scope, or ignore it; state a defect plainly only where
+  it is a degenerate case they genuinely should fix. One or two sentences each, no tables
+  or heavy markup, so the reviewer can paste one straight into the review box.
+- **Hold to the PR's intent** — its description and the criteria of the issue it closes. A
+  concern outside it is at most a one-line question: a mature codebase has latent problems,
+  and raising them here drowns the ones that matter.
+- **Never fact-check the author's setup** or invent a click path beside theirs. An error in
+  their setup is the reviewer's to work around quietly, not to pin on them.
+- **Never hand its automated comments to `kit:review-copilot`**, which applies what it
+  verifies and pushes the branch — the rule at the top of this skill still holds.
 
 ## Template
 
@@ -224,7 +251,7 @@ question, under **Author comments** on the page. The reviewer pastes them if the
 
 ## Author comments
 
-<one drafted question per reproduced suspicion or boot failure the probe found to be the PR's>
+<one drafted question per reproduced suspicion or boot failure the probe found to be the PR's — and on a colleague's PR, per finding *A colleague's PR* names>
 ```
 
 ## Sections
@@ -291,7 +318,9 @@ place. Say so here.
 Only steps that settle an investigate reason or a `[suspected-from-code]` finding, each
 naming it — a suspicion always gets one, unless the probe settled it. "None — automation
 covers it." when the advice is trust automation and nothing is suspected. To walk the steps,
-the user runs `/start-review` or `/walkthrough`; name them and pause, never invoke.
+the user runs `/kit:walkthrough <issue>` on their own PR that closes one. On a colleague's PR,
+or one that closes no issue, they walk the steps directly in the review worktree, since
+`/kit:walkthrough` needs an issue and writes to it. Name the way and pause, never invoke.
 
 ## Output
 

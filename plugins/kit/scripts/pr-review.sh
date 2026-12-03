@@ -2,11 +2,11 @@
 # Review a GitHub PR with a headless `claude -p` session.
 #
 # The session runs kit:visual-review's headless form, which takes the advice from
-# three independent votes and owns the comment's shape — the one copy. Three
+# three independent votes and owns the comment's shape — the one copy. Two
 # entry points:
 #   1. a PostToolUse hook on `gh pr create` — your own PRs, posts a PR comment
-#   2. /kit:start-review                    — colleague PRs, file output only
-#   3. manual re-run after pushing fixes    — second pass on updated HEAD
+#   2. a manual run                         — a colleague's PR to a file, or a
+#                                             second pass on an updated HEAD
 #
 # Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh".
 # The hook resolves it relative to its own location, so it works whether the
@@ -187,7 +187,7 @@ fi
 
 
 # Facts about the PR come from GitHub, never the checkout this runs in —
-# /kit:start-review runs it from the main checkout, whose local diff is empty.
+# a manual run starts from the main checkout, whose local diff is empty.
 PR_INFO="$(gh pr view "$PR_NUM" --repo "$REPO" --json author,additions,deletions,changedFiles,headRefName,baseRefName \
   -q '.author.login, .changedFiles, "\(.changedFiles) files changed, +\(.additions) -\(.deletions)", .headRefName, .baseRefName' 2>/dev/null)"
 AUTHOR="$(printf '%s\n' "$PR_INFO" | sed -n 1p)"

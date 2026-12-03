@@ -27,7 +27,7 @@ Resolve the base and head to SHAs once, and do every read, diff and grep
 locally against them. A PR's SHAs come from GitHub, with its head fetched:
 
 ```bash
-gh pr view <n> --json headRefOid,baseRefOid,baseRefName
+gh pr view <n> --json headRefOid,baseRefOid
 git fetch <remote> pull/<n>/head      # lands in FETCH_HEAD; creates no branch
 ```
 
@@ -40,6 +40,17 @@ git rev-parse <base>^{commit} <head>^{commit}
 Name the base the PR would merge into, at its tip, and the three-dot diff below
 takes the same merge base a PR's does — which is what makes the comment the one
 that PR would get. From here on nothing differs but §5's heading.
+
+**Resolve the merge base once, too.** It is what *existing* means everywhere
+below: the point the head leaves the branch it merges into. For a PR, take it
+from the two SHAs GitHub gave — `git merge-base <base SHA> <head SHA>` — so a PR
+into a branch other than the default, or a stale local `origin/`, is still
+measured against the history it merges into. For two refs, take it from the
+project's base branch (`kit:project-rules` *The base branch*) —
+`git merge-base origin/<base branch> <head>` — never from `<base>` itself. In a
+re-judge `<base>` is a commit on this same branch, so the branch's own earlier
+work would read as existing, and the same head would be judged one way before
+the PR and another at PR open.
 
 ```bash
 git diff <base>...<head> -- '*.rb' '*_controller.js'
@@ -122,6 +133,28 @@ finding contested to be thorough.
 An accreted interface finding is never contested: it writes no After, so there
 is nothing to rank.
 
+### Then name a contested finding's strong candidate, and say what holds
+
+**A strong candidate is the one After of a contested finding worth a person's
+pick before the merge.** It exists only where the finding's Afters score `fires
+none`, so taking one settles the finding rather than half of it. Then it is the
+only After that moves no existing call site. If two move none, neither is
+cheaper, so there is no candidate.
+
+The Afters already tie on score, so reach is what separates them, and only one
+reach changes with the merge. A move that touches no existing call site costs
+only this PR's own code now, and once the PR merges that code gains callers.
+Where every After moves existing callers, the pick costs the same after the
+merge, and the finding is a lead for a later reshape rather than a reason to
+stop this PR.
+
+**A comment holds the PR it was written for when it carries an accreted
+interface finding, or a contested finding with a strong candidate.** Neither has
+an After a pass may apply, and each is a pick that is cheapest now. Every other
+finding is a lead. This is the one statement of the rule; a reader that holds on
+shape reads it here and the **Strong candidate:** line from the comment, and
+recomputes neither.
+
 ### Then ask about the columns the diff adds
 
 A migration adding a column to a table that already existed is the one schema
@@ -133,12 +166,9 @@ and only the author knows whether something will. So what comes out is a
 **question** for the author, never a finding.
 
 1. From the migrations in the diff, list every column added to an existing
-   table. Existing means at the point the head leaves the base branch — a PR's
-   `baseRefName`, else the project's (`kit:project-rules` *The base branch*) —
-   `git merge-base <remote>/<base branch> <head>`, never at `<base>` itself, which
-   in a re-judge is a commit on this same branch, after the PR may already have
-   created the table. Answer every table in one grep at that commit, any quoting
-   and either schema format:
+   table — existing at the merge base §1 resolved, since the branch may already
+   have created the table. Answer every table in one grep at that commit, any
+   quoting and either schema format:
 
    ```bash
    git grep -n -E -e "create_table[ (]+:?[\"']?(t1|t2|…)([^a-z0-9_]|\$)" \
@@ -183,8 +213,13 @@ nobody made, and has to score the Afters again to trust it. An uncontested
 finding's one After carries none: the Afters it beat were never written, so a
 score would answer a comparison the comment does not show. Since an After that
 clears a count the other fires beats it, tied scores name the same counts. A
-contested finding's **Costs** gives each After its own line: the call sites outside the diff that move, counted,
-since reach is all that is left to separate them.
+contested finding's **Costs** gives each After its own line: the existing call
+sites it moves, counted at the merge base §1 resolved, since reach is all that
+is left to separate them. Where §3 names a strong candidate — the After whose
+count is zero — a **Strong candidate:** line follows Costs. It names the move,
+then what settles the pick: the existing call sites each other After would move,
+by `file:line`. A person at a hold decides from that line whether those callers
+need the other shape, without re-running this pass.
 
 **An accreted interface finding leaves out the panels.** Its subject is the
 object, and the reshape is decided by whoever takes it up, so an **After**
@@ -230,8 +265,10 @@ count with several callers above one with one.
 **Score:** fires <the same count names> — or `fires none`
 
 **Costs:**
-- <first move>: <the call sites outside the diff it moves, counted>
+- <first move>: <the existing call sites it moves, counted>
 - <second move>: <the same>
+
+**Strong candidate:** <move> — the only After that moves no existing call site. Taking <another move> instead moves `<file:line>`, `<file:line>`. Pick it if those callers need that shape. — only when §3 named one
 
 ### 2. <count name> — `<Class#method>`
 
