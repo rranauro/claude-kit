@@ -68,9 +68,9 @@ this one does not restate it.
   No phase is exempt: CI is the merge gate, so nothing here runs the suite to
   decide whether a PR may leave draft either. The one carve-out is the
   project's declared ship gate, `hand-off` step 4.
-- **Frozen files are read-only in every phase.** Once `freeze` commits them,
-  nothing after it edits, moves or deletes one — not `tdd`, not a `/simplify`
-  or shape finding, not a fix in the review round.
+- **Only `freeze` writes or removes a frozen file.** Every other phase treats
+  them as read-only — not `tdd`, not a `/simplify` or shape finding, not a fix
+  in the review round may edit, move or delete one.
 - **Apply the project's own rules.** Invoke `kit:project-rules` once, in
   `prepare`, and take every section a phase below reads from that one read. This
   skill does not restate them.
@@ -149,9 +149,10 @@ writing its own acceptance tests only describes what it already means to build.
 
 **A resumed run checks for a freeze first.** Read the freeze state (step 5). If
 it exists and its base is an ancestor of HEAD — `git -C <worktree> merge-base
---is-ancestor <base> HEAD` — the frozen files are already committed: carry its
-file list to `tdd` and write nothing. Writing them again would freeze a second
-reading over the first.
+--is-ancestor <base> HEAD` — the frozen files are already committed. With no
+`park` in it, carry its file list to `tdd` and write nothing: writing them again
+would freeze a second reading over the first. With a `park`, the run is resuming
+after a person's ruling — go to *Resuming after a ruling* below.
 
 **1 · Launch the test writer.** Launch the `kit:test-writer` subagent through
 the **Agent tool**, passing no model, and give it exactly these:
@@ -168,17 +169,16 @@ value is that the plan never reached it. **Wait for its hand-back**: the launch
 call comes back before the writer finishes, and the hand-back is the input to
 every step below.
 
-**2 · Stop on an untestable criterion.** If any line of the hand-back reads
-*untestable*, commit nothing and write no state. Attended, stop and name each
-one with its reason. Unattended, `kit:park` once, naming every untestable
-criterion and its reason — the bin is **waiting on the brief**, because
-rewording the criterion is what clears it.
+**2 · Set an untestable criterion aside.** A line of the hand-back reading
+*untestable* leaves that criterion without a file. Freeze the rest through
+steps 3 to 5 as usual, so a ruling on one criterion never costs the others
+their files, then rule on the untestable ones at step 6.
 
-A criterion handed back *already green* is not a stop. It has no file to
-freeze, and the state records it as such. **If no criterion left a file** —
-every one came back already green — confirm the worktree is clean, skip steps
-3 and 4, and write the state with the current HEAD as its base and an empty
-file list.
+A criterion handed back *already green* has no file to freeze either, and the
+state records it as such; it is not a stop. **If no criterion left a file** —
+every one came back already green or untestable — confirm the worktree is clean,
+skip steps 3 and 4, and write the state with the current HEAD as its base and an
+empty file list.
 
 **3 · Re-run the frozen files by path, once.** The hand-back is a summary; this
 run is the check. Run every file the hand-back names, by path in one command, and
@@ -192,8 +192,9 @@ confirm all of:
 - each change criterion's file has at least one failing example, and each keep
   criterion's file has none.
 
-A file that fails a check makes its criterion untestable: go to step 2 with the
-check that failed as the reason.
+A file that fails a check makes its criterion untestable: delete the file and
+set the criterion aside as step 2 does, with the check that failed as the
+reason.
 
 **4 · Commit them** through `kit:commit`, the frozen files and nothing else,
 before `tdd` begins, and hold the commit's SHA. Tell it that this is one
@@ -215,12 +216,76 @@ worktree and is never committed:
   "base": "<the commit's SHA>",
   "files": ["<path>", "…"],
   "criteria": {
-    "C1": { "tag": "change", "file": "<path>" },
-    "C2": { "tag": "keep", "file": "<path>" },
-    "C3": { "tag": "change", "state": "already green" }
-  }
+    "C1": { "tag": "change", "text": "<the criterion line>", "file": "<path>" },
+    "C2": { "tag": "keep", "text": "…", "file": "<path>", "ruling": "<comment URL>" },
+    "C3": { "tag": "change", "text": "…", "state": "already green" },
+    "C4": { "tag": "change", "text": "…" },
+    "C5": { "tag": "change", "text": "…", "state": "no frozen test", "ruling": "<comment URL>" }
+  },
+  "park": { "criteria": ["C4"], "reason": "untestable", "comment": "<comment URL>" }
 }
 ```
+
+`text` is each criterion's line exactly as the body had it at the freeze — a
+ruling is read by comparing the body against it. `files` is every criterion's
+`file`. `park` is the one open question on the freeze, present only until a
+ruling resolves it; `ruling` links the comment a ruling answered, on the
+criterion it changed.
+
+**6 · Ask for a ruling on each untestable criterion.** None set aside, and this
+phase is done. Otherwise ask as *Asking for a ruling* below says, reason
+`untestable`: one comment naming every untestable criterion, quoted, with its
+reason, and for each its two exits in these words: "reword criterion N to name
+where its consumer sees the outcome, or clear this to go on without a test for
+it".
+
+### Asking for a ruling
+
+Step 6 and `tdd`'s dispute both end here, and differ only in the comment and
+its reason. Post the comment — unattended, as the comment of a `kit:park`, whose
+bin is **waiting on an answer** — and record its URL as the freeze state's
+`park`, with the reason and the criteria it names. Posting attended too is what
+gives the state a ruling to link in both modes. Attended, the person then rules
+in the session — an edit to the body, or a word to let it stand — and you apply
+it as *Resuming after a ruling* does.
+
+### Resuming after a ruling
+
+Match the acceptance criteria in the body `prepare` fetched — attended, read it
+again once the person says they have edited it — to the state **by text, never
+by position**: a person splitting the criterion they reworded shifts every
+number after it.
+
+- **A criterion outside the park whose text is gone, a new one where the
+  parked criterion's text still stands, or the parked criterion's text gone
+  with nothing in its place** — the body changed somewhere no ruling covers.
+  Attended, stop and name it. Unattended, `kit:park`, naming it, and leave the
+  state as it is. Regenerating it would rewrite a test nobody ruled on.
+- **The parked criterion's text is gone, and the lines that match no recorded
+  text stand where it stood** — the person **reworded** it, and those lines are
+  its replacement: one or more criteria, each getting its own file. Prove the
+  replacement against the code it was frozen against, never the resumed
+  implementation, which a reworded criterion can already pass: check `base` out
+  detached into a fresh temporary directory (`git -C <worktree> worktree add
+  --detach <scratch> <base>`), launch the test writer there as step 1 does,
+  with those criteria alone, numbered as the body numbers them now, and run
+  steps 2 and 3 there. Copy each file that passed into `<worktree>` at the same
+  path, then `git -C <worktree> worktree remove --force <scratch>`. Step 4
+  commits those files and, for a dispute, `git rm`s the criterion's old file in
+  the same commit — **that commit is made even when no replacement left a
+  file**, since the old test was ruled against either way. Every other frozen
+  file, and the implementation, stays untouched.
+- **The parked criterion's text is unchanged** — the person cleared the park
+  without rewording. After a dispute that rules **for the test**: rewrite
+  nothing. After an untestable park it rules to **go on without a test**:
+  record each parked criterion's `state` as `no frozen test`.
+
+Then update the state rather than rewriting it: renumber `criteria` to the
+body's order, with `text` as it reads now and each replacement's `file` or
+`state`; set `ruling` to the park's comment on each criterion the ruling
+touched; drop `park`; and where step 4 committed, make that commit `base`.
+A replacement that came back untestable goes to step 6; otherwise go on to
+`tdd`.
 
 ---
 
@@ -280,6 +345,29 @@ attempt, a requirement the code cannot support, a migration needing production
 reconciled — attended, surface it and stop. Unattended, park: an implementation
 fighting the plan is telling you the plan was wrong, and that is a human's to
 settle.
+
+**When the test that will not go green is a frozen one**, the question is
+whether the test or your reading of the criterion is wrong, and only a person
+rules on that. **A frozen test that errors** — on load, in a factory, in setup —
+is not that question: `freeze` step 3 proved it red for the right reason, so the
+error is something your change broke, and yours to cure. It never grounds a
+claim against the test.
+
+A claim cites the **criterion, never the plan** — the plan is the reading the
+writer was kept from, so it cannot settle what the criterion asks. It shows:
+
+- the criterion, quoted;
+- the frozen test at `path:line`, the reading of the criterion it encodes, and
+  its failure's first line;
+- your reading, carried by a green spec of your own at `path:line` — a reading
+  no test of yours passes is not yet a reading;
+- the reach: the criterion's observable surface, and that nothing is opened or
+  merged for this ticket until the claim is answered;
+- its exits, in these words: "reword criterion N to rule against the test, or
+  clear this to keep the test".
+
+Every disputed test goes in **one comment**, the same in both modes. Ask as
+`freeze` *Asking for a ruling* says, reason `disputed`.
 
 ---
 
