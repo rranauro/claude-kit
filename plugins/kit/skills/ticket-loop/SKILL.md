@@ -292,8 +292,8 @@ Then update the state rather than rewriting it: renumber `criteria` to the
 body's order, with `text` as it reads now and each replacement's `file` or
 `state`; set `ruling` to the park's comment on each criterion the ruling
 touched; drop `park`; and where step 4 committed, make that commit `base`
-and append the scratch run of its replacement files to the red log, as step 5
-says, headed by that commit.
+and append the step 3 run made in the scratch to the red log, as step 5 says,
+headed by that commit.
 A replacement that came back untestable goes to step 6; otherwise go on to
 `tdd`.
 

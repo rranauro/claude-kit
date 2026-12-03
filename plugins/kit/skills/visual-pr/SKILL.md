@@ -89,6 +89,8 @@ Name the core data structure or migration, or say there is none.
 When the issue's `plan` comment opens with `Designed unattended`, say so here in one line,
 and point at that comment for the alternatives it beat. The reviewer
 who reads only the Gist is the one who has to know they are reviewing a derived design.
+Where the branch carries a freeze state, the frozen-test line follows it — *Frozen
+acceptance tests* below.
 
 When that line is there and the diff adds the migration this section names, the same
 line says an unattended design added a migration, and says the PR is held for a look
@@ -224,10 +226,9 @@ test, as the next section says.
 
 ### Frozen acceptance tests
 
-`kit:ticket-loop` `freeze` leaves its state in the worktree's own git dir (`git
-rev-parse --absolute-git-dir`): `kit-freeze.json`, and beside it `kit-freeze-red.log`,
-every run that proved the frozen files red. Read both from the worktree you are writing
-in. **No `kit-freeze.json`, and none of this applies** — write the body exactly as the
+`kit:ticket-loop` `freeze` step 5 leaves `kit-freeze.json` in the worktree's git dir, and
+beside it `kit-freeze-red.log`, every run that proved the frozen files red. Read both from
+the worktree you are writing in. **No `kit-freeze.json`, and none of this applies** — write the body exactly as the
 rest of this skill says, and ignore a red log found without it.
 
 Match each criterion in the body to its `C<n>` in the state by the `text` recorded there,
@@ -262,10 +263,8 @@ nothing — drops the Gist line and the frozen Before and After runs, and Eviden
 written as it is without a freeze. Each criterion line still reads **already met, no
 frozen test**: a count of nothing reads as a claim of coverage.
 
-**The body is written once, at `open-pr`.** The After run is the head at that moment, and
-nothing rewrites the body when a review round moves it — `kit:ticket-loop` `hand-off`
-runs the frozen files against the final head and holds the PR on a failure, so the body
-is not what keeps up with the head.
+**Write it once.** Nothing rewrites the body when a review round moves the head;
+`kit:ticket-loop` `hand-off` checks the frozen files against the head that merges.
 
 ### Evidence
 
@@ -277,7 +276,8 @@ Execution-based evidence is A-tier: test results, console output. Name the guard
 examples and show the run.
 
 Paste only output you saw. A "before" needs a run you actually made; if the old behaviour
-has no failing run, describe it in words.
+has no failing run, describe it in words. A freeze state changes what Before and After
+are — *Frozen acceptance tests* above.
 
 #### Screenshots
 
