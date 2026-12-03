@@ -150,18 +150,17 @@ question, under **Author comments** on the page. The reviewer pastes them if the
 ## Template
 
 ```markdown
-# Visual Review — #<pr> <title>
-
-**Advice:** <trust automation | requires investigation>
+**Advice:** <trust automation | requires investigation> — #<pr> <title>
 <one line: what each agent judged and why none asked for a look | <n> reasons, in the votes below>
-<only if a probe was unavailable: "Probe unavailable — <reason>">
-<author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
 
 | Agent | Vote | Why | Where to look |
 |---|---|---|---|
 | criteria-reviewer | trust automation / investigate | <its reason, or —> | <`path:line`, criterion, or —> |
 | stakes-reviewer | … | … | <`path:line`, the trigger quoted, the migration, or —> |
 | shape-reviewer | … | … | <the finding's `path:line`, or —> |
+
+<author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
+<only if a probe was unavailable: "Probe unavailable — <reason>">
 
 ## Criteria — criteria-reviewer
 
@@ -234,7 +233,8 @@ included, when nothing was probed.
 
 ### Advice
 
-**The first line is the advice**, and every investigate reason sits in the votes table with
+**The first line is the advice** — no title above it, and the PR's details below the
+votes — and every investigate reason sits in the votes table with
 the agent it came from. With trust automation, say in one line
 what each agent judged, so a reviewer who reads only that line knows what the automation was
 trusted on. "Looks fine" is not a why.
