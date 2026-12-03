@@ -219,7 +219,53 @@ unlikely you will use all of them. Don't overwhelm the reviewer.
 
 Read the linked issue's body and comments, not just its number — the comments carry its
 `plan`. Mark each criterion met, partial, or not addressed. Say plainly whether the criteria were clear or ambiguous, and how an ambiguity
-was resolved.
+was resolved. Where the branch carries a freeze state, each line also carries its frozen
+test, as the next section says.
+
+### Frozen acceptance tests
+
+`kit:ticket-loop` `freeze` leaves its state in the worktree's own git dir (`git
+rev-parse --absolute-git-dir`): `kit-freeze.json`, and beside it `kit-freeze-red.log`,
+every run that proved the frozen files red. Read both from the worktree you are writing
+in. **No `kit-freeze.json`, and none of this applies** — write the body exactly as the
+rest of this skill says, and ignore a red log found without it.
+
+Match each criterion in the body to its `C<n>` in the state by the `text` recorded there,
+and by body order where the state carries no text. Then each Acceptance Criteria line names
+its frozen file and one of five states, beside its met / partial / not addressed — the
+first row that matches:
+
+| The state records | The line reads |
+|---|---|
+| a `file` and a `ruling` | **regenerated after a ruling**, linking the ruling |
+| a `file`, tag `change` | **green, red before** |
+| a `file`, tag `keep` | **green on arrival** |
+| `no frozen test` and a `ruling` | **no frozen test**, linking the ruling to go on without one |
+| `already green` | **already met, no frozen test** |
+
+"Green" is what the **After** run below shows. A frozen file it shows failing, or not run,
+is written as it ran, never as green.
+
+**Evidence** for those criteria is the frozen files, and the implementer's own specs are
+not listed separately. **Before** is every block of the red log, pasted as recorded.
+**After** is one by-path run of every file in the state's `files`, which you make now, at
+the head you are writing against; nothing stores it. Put long output in a collapsed
+`<details>` block.
+
+**The Gist** carries one line directly after the `Designed unattended` line:
+"Acceptance tests were written from the criteria alone, before implementation: N of N
+green." Both N count frozen files, not criteria, and the first is the files the After run
+showed green.
+
+**An empty `files` list** — every criterion came back already met, so `freeze` ran
+nothing — drops the Gist line and the frozen Before and After runs, and Evidence is
+written as it is without a freeze. Each criterion line still reads **already met, no
+frozen test**: a count of nothing reads as a claim of coverage.
+
+**The body is written once, at `open-pr`.** The After run is the head at that moment, and
+nothing rewrites the body when a review round moves it — `kit:ticket-loop` `hand-off`
+runs the frozen files against the final head and holds the PR on a failure, so the body
+is not what keeps up with the head.
 
 ### Evidence
 
