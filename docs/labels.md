@@ -51,11 +51,3 @@ gh label create kit-blocked
 gh label create kit-pinned
 gh label create kit-shape-lead
 ```
-
-## Finding the repos already in this state
-
-A label written before this rule existed left no trace to grep for.
-`plugins/kit/scripts/audit-review-records.sh` names the PRs carrying
-`kit-review-closed` with no record comment. It exits non-zero when it finds one,
-and costs one API call whatever the PR count, so a project can wire it into a
-gate rather than remembering to run it.
