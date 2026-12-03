@@ -135,7 +135,7 @@ handoff is added.
 | `kit:show-me` | Explains the current topic visually — pseudocode, a call or component tree, a Mermaid diagram, a shape-matched `diff`, or one focused HTML page — picking the smallest view that makes the point. User-invoked only (`/kit:show-me`). Adopted unchanged from humanlayer/skills. |
 | `kit:writing-tickets` | Lean issues that state the problem and the decision without freezing an implementation. |
 | `kit:ticket-artifacts` | Where a plan, brief, or walkthrough is stored and how it's found again. One marked comment per kind on the issue is the store — updated in place, so an issue never accumulates superseded copies — and `plans/<n>-<kind>.md`, kept out of git, is a cache of it. Collapses three storage rules and three recovery paths into one, and gives the walkthrough a life beyond the worktree it was written in. |
-| `kit:shape-review` | Judges the object shape one pull request's diff introduces, placement included, on `kit:rails-codebase-design` — the reviewer for a PR whose author was an unattended agent, where `kit:visual-review` defers placement to the author. Names the changed front-end components and templates that axis does not reach, rather than passing them as clean. Asks the author, as a question rather than a finding, about a migration column the model already derives. Prints one marked comment for a person to post or edit, and changes nothing; `/kit:review-copilot` addresses a posted one on the PR's own branch. Run it as `/kit:shape-review <pr>`, or `/kit:shape-review <base> <head>` for a diff with no PR yet; `kit:ticket-loop` runs it too, in `simplify` before the PR opens, applying each uncontested finding there, and in `hand-off` over only what the review round added. |
+| `kit:shape-review` | Judges the object shape one pull request's diff introduces, placement included, on `kit:rails-codebase-design` — the reviewer for a PR whose author was an unattended agent, and, through `shape-reviewer`, one of the three votes `kit:visual-review` takes its advice from. Names the changed front-end components and templates that axis does not reach, rather than passing them as clean. Asks the author, as a question rather than a finding, about a migration column the model already derives. Prints one marked comment for a person to post or edit, and changes nothing; `/kit:review-copilot` addresses a posted one on the PR's own branch. Run it as `/kit:shape-review <pr>`, or `/kit:shape-review <base> <head>` for a diff with no PR yet; `kit:ticket-loop` runs it too, in `simplify` before the PR opens, applying each uncontested finding there, and in `hand-off` over only what the review round added. |
 | `kit:reshape` | The in-flight reshape a shape hold offers. Ranks moves across the namespaces the held PR touched, each with the call sites outside the diff it would reach, and commits the one the person picks on the held branch, with no ticket — or files it as a ticket blocked on the issues the held PR closes. `kit-hold` stays. |
 | `kit:startable-tickets` | What makes a ticket one an agent may pick up unbidden — the `ready-for-agent` candidate query, the five conditions, and what `epic`, `kit-blocked`, and the `kit-blocked-by` marker each mean. One home for a rule more than one command reads, and it owns the batched lookups too — the candidate query's explicit `--limit` matters, because `gh issue list` truncates at 30 newest-first and the tickets it drops are the lowest-numbered ones a sweep is defined to take. |
 | `kit:start-ticket` | Reads an issue, creates an isolated git worktree off the project's base branch — or delegates to your project's own worktree command — wires up gitignored runtime files, and applies the qualification test that decides whether the approach is settled: a **plan** must exist, as the marked comment or written inline in the body. A body that merely reads as settled does not qualify. Shared mechanism rather than an entry point — `kit:ticket-loop` invokes it as its first phase and goes further. |
@@ -183,11 +183,12 @@ for a review nobody posts.
 
 **So are a project's own review triggers.** `## Review triggers` holds one bullet
 per case where the project wants a person to look, in its own words. A bullet may
-end `— cleared by: <spec>`. `kit:visual-review` raises each one the diff meets
-alongside the kit's triggers, reading the section from the PR's base branch so a
-PR cannot change what it is judged against. A project trigger only adds: it never
-removes or softens one of the kit's triggers. Absent, the advice is the kit's set
-alone.
+end `— cleared by: <spec>`. `stakes-reviewer` judges each one the diff meets
+alongside the kit's own stakes, reading the section from the PR's base branch so
+a PR cannot change what it is judged against, and votes investigate on any that
+stands; `kit:visual-review` carries that vote into its advice. A project trigger
+only adds: it never removes or softens one of the kit's. Absent, the stakes vote
+rests on the kit's set alone.
 
 **So is whether drafts run the full checks.** `## Draft checks` with `- full`
 tells `hand-off` that a draft's green is the ready PR's verdict, so it arms
