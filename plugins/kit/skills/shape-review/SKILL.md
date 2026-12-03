@@ -16,7 +16,11 @@ working tree. The comment is the whole output, and posting it is the reader's
 decision.
 
 **Arguments:** a pull request number, or a base and a head — two git refs, for
-a diff no PR has been opened on. One token is a PR; two are the refs.
+a diff no PR has been opened on. One token is a PR; two are the refs. A PR may
+come with its repository and the git remote that holds it — `<remote>` below,
+`origin` where none is named; a named repository goes on every `gh` call as
+`--repo`. A fork's `origin` is the fork, which holds neither the PR's head nor
+its base.
 
 ## 1 — Gather
 
@@ -25,7 +29,7 @@ locally against them. A PR's SHAs come from GitHub, with its head fetched:
 
 ```bash
 gh pr view <n> --json headRefOid,baseRefOid
-git fetch origin pull/<n>/head        # lands in FETCH_HEAD; creates no branch
+git fetch <remote> pull/<n>/head      # lands in FETCH_HEAD; creates no branch
 ```
 
 Two refs are already local, so nothing is asked of GitHub and nothing fetched:
@@ -132,7 +136,7 @@ and only the author knows whether something will. So what comes out is a
 1. From the migrations in the diff, list every column added to an existing
    table. Existing means at the point the head leaves the project's base
    branch (`kit:project-rules` *The base branch*) — `git merge-base
-   origin/<base branch> <head>`, a PR's base — never at `<base>` itself, which
+   <remote>/<base branch> <head>`, a PR's base — never at `<base>` itself, which
    in a re-judge is a commit on this same branch, after the PR may already have
    created the table. Answer every table in one grep at that commit, any quoting
    and either schema format:

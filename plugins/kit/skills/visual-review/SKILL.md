@@ -71,6 +71,11 @@ work is launched, not when it is done. **Pass none of them a model**; each pins 
 | `kit:stakes-reviewer` | **the PR number alone** — anything more in its message voids its vote |
 | `kit:shape-reviewer` | the PR number |
 
+**Where the caller named the PR's repository and the remote that holds it, give both to
+every agent as well**, as `repo <owner/name>, remote <name>` — headless always does. A
+fork's `origin` is the fork, so an agent left to its default fetches another repository's
+refs. Neither names anything about the change, so neither voids the stakes vote.
+
 Each agent states what it must never read; that blindness is the point of asking it.
 
 Read each one's vote:
@@ -333,7 +338,8 @@ nothing and give the local paths, as that section says.
 
 `pr-review.sh` runs this skill in a session with nobody in it — the review that fires
 when a PR opens, and every other run of that script — and hands it an `## Arguments`
-block naming the PR, its repository and a footer. That session's whole output is one
+block naming the PR, its repository, the remote it fetched the PR's base and head from, and
+a footer. That session's whole output is one
 comment, which the script posts or saves; `kit:review-copilot` then reads it as the
 round's Claude review. What changes:
 
@@ -341,8 +347,8 @@ round's Claude review. What changes:
   for the title, the head the votes judge, and the issue `criteria-reviewer` is given.
   The non-voting context is not written — at PR open no automated review or closed round
   exists to report on, and none of it moves the advice.
-- **Vote exactly as *Vote* says.** A headless session that ends before all three return
-  posts no review at all.
+- **Vote exactly as *Vote* says**, giving every agent the `Repo` and `Remote` arguments.
+  A headless session that ends before all three return posts no review at all.
 - **Then read `headRefOid` again.** Each agent resolves the head for itself, so a push
   while they ran can leave the votes judging different revisions. If it moved since
   Gather, the advice is requires investigation, its reason that the head moved from
