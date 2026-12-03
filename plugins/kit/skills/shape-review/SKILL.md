@@ -16,11 +16,10 @@ working tree. The comment is the whole output, and posting it is the reader's
 decision.
 
 **Arguments:** a pull request number, or a base and a head — two git refs, for
-a diff no PR has been opened on. One token is a PR; two are the refs. A PR may
-come with its repository and the git remote that holds it — `<remote>` below,
-`origin` where none is named; a named repository goes on every `gh` call as
-`--repo`. A fork's `origin` is the fork, which holds neither the PR's head nor
-its base.
+a diff no PR has been opened on. One token is a PR; two are the refs.
+The caller may also name the PR's repository and the git remote that holds
+it: `<remote>` below is that remote, else `origin`, and a named repository
+goes on every `gh` call as `--repo`.
 
 ## 1 — Gather
 

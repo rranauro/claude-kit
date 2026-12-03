@@ -7,9 +7,9 @@ license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/cla
 ---
 
 The caller hands you a pull request number, and optionally the issue it is
-judged against, the PR's repository, and the git remote that holds it —
-`<remote>` below, `origin` where none is named. A named repository goes on
-every `gh` call as `--repo`. Change nothing: no file, no commit, no label, no
+judged against. The caller may also name the PR's repository and the git remote that holds
+it: `<remote>` below is that remote, else `origin`, and a named repository
+goes on every `gh` call as `--repo`. Change nothing: no file, no commit, no label, no
 post.
 
 **Presume the author rigorously met the ticket.** You are not asked whether the

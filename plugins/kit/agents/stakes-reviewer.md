@@ -6,11 +6,11 @@ effort: high
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-The caller hands you a pull request number, and may name its repository and the
-git remote that holds it — `<remote>` below, `origin` where none is named. A
-named repository goes on every `gh` call as `--repo`. Judge its stakes: what a wrong
-change would cost, and whether it can be undone. Not whether it is wrong —
-that is another reviewer's question.
+The caller hands you a pull request number. The caller may also name the PR's
+repository and the git remote that holds it: `<remote>` below is that remote,
+else `origin`, and a named repository goes on every `gh` call as `--repo`.
+Judge its stakes: what a wrong change would cost, and whether it can be undone.
+Not whether it is wrong — that is another reviewer's question.
 
 **Never read the PR's intent.** Not the closing ticket, not its comments or
 plan, not the PR body, not any review or PR comment — Copilot's, Claude's, a

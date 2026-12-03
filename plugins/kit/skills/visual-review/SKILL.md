@@ -68,13 +68,11 @@ work is launched, not when it is done. **Pass none of them a model**; each pins 
 | Agent | Give it |
 |---|---|
 | `kit:criteria-reviewer` | the PR number and its linked issue's number |
-| `kit:stakes-reviewer` | **the PR number alone** — anything more in its message voids its vote |
+| `kit:stakes-reviewer` | **the PR number alone**, with the repository and remote below — anything more in its message voids its vote |
 | `kit:shape-reviewer` | the PR number |
 
 **Where the caller named the PR's repository and the remote that holds it, give both to
-every agent as well**, as `repo <owner/name>, remote <name>` — headless always does. A
-fork's `origin` is the fork, so an agent left to its default fetches another repository's
-refs. Neither names anything about the change, so neither voids the stakes vote.
+every agent as well**, as `repo <owner/name>, remote <name>` — headless always does.
 
 Each agent states what it must never read; that blindness is the point of asking it.
 
@@ -347,8 +345,8 @@ round's Claude review. What changes:
   for the title, the head the votes judge, and the issue `criteria-reviewer` is given.
   The non-voting context is not written — at PR open no automated review or closed round
   exists to report on, and none of it moves the advice.
-- **Vote exactly as *Vote* says**, giving every agent the `Repo` and `Remote` arguments.
-  A headless session that ends before all three return posts no review at all.
+- **Vote exactly as *Vote* says.** A headless session that ends before all three return
+  posts no review at all.
 - **Then read `headRefOid` again.** Each agent resolves the head for itself, so a push
   while they ran can leave the votes judging different revisions. If it moved since
   Gather, the advice is requires investigation, its reason that the head moved from
