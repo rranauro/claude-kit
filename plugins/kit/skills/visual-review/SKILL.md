@@ -312,7 +312,9 @@ place. Say so here.
 Only steps that settle an investigate reason or a `[suspected-from-code]` finding, each
 naming it — a suspicion always gets one, unless the probe settled it. "None — automation
 covers it." when the advice is trust automation and nothing is suspected. To walk the steps,
-the user runs `/kit:walkthrough` in the review worktree; name it and pause, never invoke.
+the user runs `/kit:walkthrough <issue>` on their own PR that closes one. On a colleague's PR,
+or one that closes no issue, they walk the steps directly in the review worktree, since
+`/kit:walkthrough` needs an issue and writes to it. Name the way and pause, never invoke.
 
 ## Output
 
