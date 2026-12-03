@@ -130,9 +130,7 @@ protects this ticket from the sweep hides it from that listing.
 
 Step 3 drafts the slices; their acceptance criteria are written by
 `kit:writing-tickets` — invoke it through the Skill tool before writing the
-first one. Each criterion has a consumer as its subject and names its
-observable surface: what a user sees, what a caller receives, or what is left
-stored. A breakdown is where most unattended plans start, and the agent that
+first one, so each names its consumer and its observable surface. A breakdown is where most unattended plans start, and the agent that
 picks a slice up reads its criteria and nothing that was said here.
 
 ### 5a. Make the edges machine-readable
