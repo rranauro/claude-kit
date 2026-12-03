@@ -175,13 +175,17 @@ criterion and its reason — the bin is **waiting on the brief**, because
 rewording the criterion is what clears it.
 
 A criterion handed back *already green* is not a stop. It has no file to
-freeze, and the state records it as such.
+freeze, and the state records it as such. **If no criterion left a file** —
+every one came back already green — confirm the worktree is clean, skip steps
+3 and 4, and write the state with the current HEAD as its base and an empty
+file list.
 
 **3 · Re-run the frozen files by path, once.** The hand-back is a summary; this
 run is the check. Run every file the hand-back names, by path in one command, and
 confirm all of:
 
-- `git -C <worktree> status --porcelain` lists only those files, each untracked
+- `git -C <worktree> status --porcelain --untracked-files=all` lists only those
+  files, each untracked — `all`, or a new directory shows as one entry
   — the writer created files and changed nothing else;
 - every example executed — none skipped or pending, and at least one per file;
 - nothing errored outside an example;
@@ -192,7 +196,14 @@ A file that fails a check makes its criterion untestable: go to step 2 with the
 check that failed as the reason.
 
 **4 · Commit them** through `kit:commit`, the frozen files and nothing else,
-before `tdd` begins. Hold the commit's SHA.
+before `tdd` begins, and hold the commit's SHA. Tell it that this is one
+tests-only commit by design and that the change criteria's files are red on
+purpose: its test gate's red on them is the expected result, never a thing to
+fix, and its rule that code lands with its tests does not split or hold this
+commit. **A commit-time gate hook that refuses the red files is a stop, never a
+thing to route around** — attended, surface it; unattended, park, naming the
+hook, since whether the project's gate admits a frozen red commit is its
+owner's call.
 
 **5 · Write the freeze state** at that commit, as
 `<git-dir>/kit-freeze.json`, where `<git-dir>` is `git -C <worktree> rev-parse
