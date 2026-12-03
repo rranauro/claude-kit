@@ -8,7 +8,8 @@ set -euo pipefail
 # plugin version that would stop installs from updating at all, a piece that
 # would leave the kit without saying who wrote it, a vendored skill that dropped
 # the notice its licence requires, an inline skill whose model pin would
-# outlive it, and a kit script named by a path only this checkout has.
+# outlive it, a kit script named by a path only this checkout has, and a `kit:`
+# name that resolves to no piece the kit ships.
 #
 # Shape only, and it stays under a second so it is worth running before every
 # push. Behaviour is asserted in tests/, which CI runs as its own step.
@@ -205,6 +206,27 @@ while IFS= read -r hit; do
 done < <(grep -rnoE --include='*.md' '[^[:space:]`(]*scripts/[A-Za-z0-9_-]+\.sh' \
   plugins/kit/commands plugins/kit/agents plugins/kit/skills)
 [ "$this_failed" -eq 1 ] || echo "  ok   prompt files name kit scripts from \${CLAUDE_PLUGIN_ROOT}"
+
+echo "==> kit names resolve"
+# A `kit:` name that matches no piece of the kit is loaded by nothing and says
+# so nowhere: the harness drops a reference it cannot resolve without a word.
+# That is how a moved or renamed piece goes on being named, so every one must
+# resolve to a skill, command or agent the kit still ships. The other direction
+# is ruled out by name: the maintenance plugin installs separately, so a core
+# prompt naming one of its pieces reaches nothing wherever it is absent.
+# `kit:ship` opens the lease worktree-reclaim.sh writes, and is no piece.
+this_failed=0
+k=plugins/kit
+while IFS=: read -r file line hit; do
+  name="${hit#*:}"
+  case "$hit" in
+    *maintenance:*) fail "$file:$line names maintenance:$name, a piece of a plugin core never names" ;;
+    *kit:ship) ;;
+    *) [ -d "$k/skills/$name" ] || [ -f "$k/commands/$name.md" ] || [ -f "$k/agents/$name.md" ] ||
+         fail "$file:$line names kit:$name, which the kit does not ship" ;;
+  esac
+done < <(grep -rnoE --include='*.md' --include='*.sh' '(^|[^a-z0-9-])(kit|maintenance):[a-z0-9][a-z0-9-]*' "$k")
+[ "$this_failed" -eq 1 ] || echo "  ok   every kit: name resolves, and none names the maintenance plugin"
 
 echo
 if [ "$failed" -eq 0 ]; then
