@@ -8,7 +8,7 @@ SVG for the diagrams.
 ## Self-contained, always
 
 **No external script and no external stylesheet.** A published artifact runs
-under a CSP that admits only the hosts `kit:argument-pages` names, and a reader
+under a CSP that admits only a few named hosts, and a reader
 opening the local file offline gets no host at all. A CDN script that does not
 load leaves utility classes styling nothing and diagram source printed as text.
 Inline everything and the page renders the same in all three places.

@@ -6,9 +6,9 @@ license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/cla
 Create git commits for the current changes, split by concern.
 
 Stack-agnostic: the toolchain is read from the project, never assumed. Projects
-that want a gate enforced rather than remembered should register a hook — see
-`hooks/rails-quality-gates.sh` for the Rails example. This command handles the
-part a hook can't: deciding what a finding means and fixing it.
+that want a gate enforced rather than remembered should register a `PreToolUse`
+hook on `git commit`. This command handles the part a hook can't: deciding what a
+finding means and fixing it.
 
 **Step 1 — Situational awareness (run in parallel):**
 - `git status` — see all modified and untracked files (never use -uall)
@@ -33,8 +33,7 @@ or a CI step name as where gates run. Rules or a CI step that name no directory
 name the root, so a repository whose only gate is a script its rules name is one
 app at the root. Nearest *gateable*, not nearest, so an engine's
 linter-less Gemfile does not take its files out of the app above; walk once per
-changed directory, not per file. `hooks/rails-quality-gates.sh` resolves Ruby the
-same way. A single-app repository resolves every file to the root, and nothing
+changed directory, not per file. A single-app repository resolves every file to the root, and nothing
 below changes for it.
 
 Do not guess the toolchain. Read the project's rules and CI config once, then for

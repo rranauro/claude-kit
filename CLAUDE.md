@@ -14,11 +14,13 @@ vocabulary those files read off an issue; `docs/commands.md` lists the surface;
   treat their absence as a gap.
 - **`scripts/lint.sh` is the whole automated check** — shell parses, JSON
   manifests are JSON, skill frontmatter matches its directory, the kit declares
-  no version, every skill, command and agent carries its notice, and kit
-  scripts are named from `${CLAUDE_PLUGIN_ROOT}`. The first three fail at
-  harness load time rather than at review; the version fails silently at update
-  time; a dropped notice fails nowhere at all; a checkout path fails only in
-  someone else's project. Run it before opening a PR;
+  no version, every skill, command and agent carries its notice, kit
+  scripts are named from `${CLAUDE_PLUGIN_ROOT}`, and every `kit:` name a prompt
+  uses resolves to a piece the kit ships, with none naming the separately
+  installed maintenance plugin. The first three fail at harness load time rather
+  than at review; the version fails silently at update time; a dropped notice
+  fails nowhere at all; a checkout path fails only in someone else's project; a
+  name that resolves to nothing is dropped without a word. Run it before opening a PR;
   `.github/workflows/lint.yml` runs it again on the PR.
 - **The design skills this plugin ships do not govern this plugin.**
   `kit:rails-codebase-design` and `kit:behavior-placement` are the axis for the
