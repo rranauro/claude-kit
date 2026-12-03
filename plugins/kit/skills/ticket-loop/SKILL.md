@@ -365,6 +365,13 @@ SHA:
   earlier session. Launch the subagent with the PR number instead and use its
   comment alone, since nothing records where the earlier pass stopped.
 
+**Where the head moved and the carried comment would hold the PR** — it carries
+a finding `kit:shape-review` says holds — launch the subagent with the PR number
+instead of the two SHAs, and use its comment alone. The carried comment judged
+an older head, and a fix in the round may have settled that finding or moved
+the callers its strong candidate was counted from. A hold has to rest on the
+head that will merge, as the vote at PR open would read it.
+
 **Post them as one comment**: the `<!-- kit-shape-review -->` marker line, then
 each section kept without its own marker — the carried comment's, then this
 pass's — each keeping its heading and count line. A section carrying nothing

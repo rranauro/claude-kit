@@ -38,12 +38,16 @@ Name the base the PR would merge into, at its tip, and the three-dot diff below
 takes the same merge base a PR's does — which is what makes the comment the one
 that PR would get. From here on nothing differs but §5's heading.
 
-**Resolve the merge base once, too** — `git merge-base origin/<base branch>
-<head>`, the base branch as `kit:project-rules` *The base branch* says. It is
-what *existing* means everywhere below: the point the head leaves the base
-branch, a PR's base, never `<base>` itself. In a re-judge `<base>` is a commit on
-this same branch, so the branch's own earlier work would read as existing, and
-the same head would be judged one way before the PR and another at PR open.
+**Resolve the merge base once, too.** It is what *existing* means everywhere
+below: the point the head leaves the branch it merges into. For a PR, take it
+from the two SHAs GitHub gave — `git merge-base <base SHA> <head SHA>` — so a PR
+into a branch other than the default, or a stale local `origin/`, is still
+measured against the history it merges into. For two refs, take it from the
+project's base branch (`kit:project-rules` *The base branch*) —
+`git merge-base origin/<base branch> <head>` — never from `<base>` itself. In a
+re-judge `<base>` is a commit on this same branch, so the branch's own earlier
+work would read as existing, and the same head would be judged one way before
+the PR and another at PR open.
 
 ```bash
 git diff <base>...<head> -- '*.rb' '*_controller.js'
