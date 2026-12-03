@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Review a GitHub PR with a headless `claude -p` session.
 #
-# The prompt it runs is pr-review-prompt.md beside it — the one copy. Three
+# The session runs kit:visual-review's headless form, which takes the advice from
+# three independent votes and owns the comment's shape — the one copy. Three
 # entry points:
 #   1. a PostToolUse hook on `gh pr create` — your own PRs, posts a PR comment
 #   2. /kit:start-review                    — colleague PRs, file output only
@@ -196,12 +197,6 @@ if [ "$POST" = "auto" ]; then
   if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then POST="yes"; else POST="no"; fi
 fi
 
-if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then
-  SCOPE="full — bug, security, perf, standards, nit"
-else
-  SCOPE="bugs and security only — omit perf/standards/nit sections entirely"
-fi
-
 # --- Force subscription auth --------------------------------------------------
 # Hooks and shells inherit whatever is exported. If ANTHROPIC_API_KEY is set
 # (e.g. from ~/.zshrc) the headless `claude -p` below silently bills to the API
@@ -267,16 +262,12 @@ OUT_FILE="${OUT_DIR}/claude-review.md"
 # posts or saves it.
 
 # --- Prompt -------------------------------------------------------------------
-# The prose lives in pr-review-prompt.md and is passed as written. The facts only
-# this shell knows follow it as an arguments block, which the prose names — so the
-# file reads as a prompt, with no template to fill. The footer comes last because
-# the session copies it verbatim, to the end.
-PROMPT_FILE="$(dirname "${BASH_SOURCE[0]}")/pr-review-prompt.md"
-# A review run on an empty prompt still posts something; failing here is the
-# only point at which a missing file is still visible.
-[ -r "$PROMPT_FILE" ] && PROMPT="$(< "$PROMPT_FILE")"
-[ -n "${PROMPT:-}" ] || { echo "error: no review prompt at ${PROMPT_FILE}" >&2; exit 1; }
-PROMPT="${PROMPT}
+# The review's prose is kit:visual-review's, and its *Headless* section says what
+# changes when nobody is there — so the prompt only names it. A second copy of
+# the orchestration here is the drift that skill exists to end. The facts only
+# this shell knows follow as an arguments block, which that section names; the
+# footer comes last because the session copies it verbatim, to the end.
+PROMPT="Invoke the kit:visual-review skill through the Skill tool on the pull request named below, in the form its *Headless* section describes, and follow that section exactly.
 
 ## Arguments
 
@@ -284,8 +275,6 @@ PROMPT="${PROMPT}
 - PR number: ${PR_NUM}
 - Repo: ${REPO}
 - Author: ${AUTHOR}
-- Scope: ${SCOPE}
-- Model: ${MODEL}
 - Footer:
 ${FOOTER}"
 
