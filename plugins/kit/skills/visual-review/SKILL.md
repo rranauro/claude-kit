@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. On a colleague's PR, findings are drafted as questions to the author and nothing is posted unasked. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
+description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. On a colleague's PR, findings are drafted as questions to the author. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
 metadata:
   credits:
     - skill: pr
@@ -25,7 +25,7 @@ and gather the rest while they run. Nothing gathered here reaches an agent, and 
 for the non-voting context alone. Read all of it before writing anything:
 
 - **The PR** — `gh pr view <n> --json number,title,author,headRefOid,baseRefName,additions,deletions,body,files,closingIssuesReferences`,
-  then `gh pr diff <n>`.
+  then `gh pr diff <n>`, and `gh api user -q .login` beside it for *A colleague's PR*.
 - **The linked issue's body**, not just its number — the Evidence grades read its acceptance
   criteria. If it has no AC section, use its stated requirements and say the criteria are
   implicit.
@@ -149,13 +149,13 @@ is the author's:
 
 ## A colleague's PR
 
-**Whose PR is it?** Compare its author with `gh api user -q .login`. A login that cannot be
-resolved counts as a colleague's, because the wrong answer on that side is a question left
-undrafted rather than a comment on someone else's work.
+Attended only — *Headless* drafts no questions. **Whose PR is it?** Compare its author with
+the login *Gather* read. A login that cannot be resolved counts as a colleague's, because the
+wrong answer on that side is a question left undrafted rather than a comment on someone
+else's work.
 
-On a colleague's PR the author is the subject-matter expert, and the pass is the same: the
-same votes, the same advice, the same page. What changes is who the findings are addressed
-to.
+On a colleague's PR the pass is unchanged; only the addressee differs — the author, who is
+the subject-matter expert.
 
 - **Every finding the reviewer may raise with the author is drafted as a question** under
   **Author comments** — each investigate reason, each `[suspected-from-code]` finding the
@@ -168,9 +168,8 @@ to.
   and raising them here drowns the ones that matter.
 - **Never fact-check the author's setup** or invent a click path beside theirs. An error in
   their setup is the reviewer's to work around quietly, not to pin on them.
-- **Post nothing, and change nothing, without the reviewer's word.** The rule at the top of
-  this skill holds unchanged; in particular, never hand its automated comments to
-  `kit:review-copilot`, which applies what it verifies and pushes the branch.
+- **Never hand its automated comments to `kit:review-copilot`**, which applies what it
+  verifies and pushes the branch — the rule at the top of this skill still holds.
 
 ## Template
 

@@ -36,10 +36,9 @@ into, and that wins over `kit:project-rules` *The base branch*.
 
 `git fetch origin <headRefName> <base>` once, then find the worktree on
 `headRefName` with `git worktree list --porcelain`. If there is none, create one
-as `kit:worktree-conventions` *A review worktree* does, on `headRefName` itself
-rather than a `pr-<n>-review` branch, and skip the base check the convention
-describes too.
-Its offered rebase is the operation Step 2 rules out. Hold the absolute path as
+as `kit:worktree-conventions` *A review worktree* does from its create step on,
+on `headRefName` itself rather than a `pr-<n>-review` branch — so without the
+base check, whose offered rebase is the operation Step 2 rules out. Hold the absolute path as
 `<worktree>`. Every Read/Edit/Write from here targets it, and the tool cwd
 stays at the main checkout.
 

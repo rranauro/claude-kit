@@ -128,11 +128,9 @@ work, so its head can run without disturbing yours:
 git fetch origin pull/<n>/head:pr-<n>-review
 ```
 
-Then create the worktree for `pr-<n>-review` as Step 2 says — the project's
-create command if it has one, else `git worktree add
-.claude/worktrees/pr-<n>-review pr-<n>-review` — and resolve its path from
-`git worktree list --porcelain`. A review worktree in the wrong place cannot boot
-the app, and booting it is the point.
+Then create the worktree for `pr-<n>-review` as Step 2 says, falling back to
+Step 4's layout with the existing branch rather than `-b`, and resolve its path
+from `git worktree list --porcelain`.
 
 **Skip Step 2's base check.** A review branch is the PR's head and is meant to
 sit where its author left it; the offered rebase would review a commit the PR
@@ -149,9 +147,9 @@ remove it only when they say to:
 > "Review worktree `pr-<n>-review` is still on disk. Remove it, or keep it?"
 
 On yes, invoke `kit:worktree-gc` through the Skill tool with `pr-<n>-review`.
-Expect it to **keep** the branch and say so: it was never pushed, so nothing on
-GitHub accounts for its tip. The reviewer deletes it once finished with the
-review.
+Expect it to **keep** the branch and say so, as `kit:worktree-reclaim` *A branch
+is deleted only where GitHub accounts for its tip* says; the reviewer deletes it
+once finished with the review.
 
 ## The worktree's server
 

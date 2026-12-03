@@ -33,8 +33,8 @@ review sources — see
 The on-create hook passes `--if-opted-in`, and with it the script starts no
 session unless `## Review sources` names `claude-review`. It reads that section
 from the same files, in the same order, that it reads `Location:` from below.
-A manual run passes no such flag. A person asked for those
-reviews, so the opt-in does not gate them.
+A manual run passes no such flag: a person asked for it, so the
+opt-in does not gate it.
 
 Every run, gated or not, first checks that the folder it runs in is a checkout
 of the PR's repository: one of its git remotes names that repository, so a fork
