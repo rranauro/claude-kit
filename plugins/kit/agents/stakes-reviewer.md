@@ -60,15 +60,59 @@ Cite `path:line` at the head SHA.
   file. A bullet that would remove, soften or override one of the kinds above
   is not applied; name it as skipped.
 
-**A trigger is cleared only by a spec, proven** — invoke `kit:visual-review`
-and follow its *Proving a clearing spec* section alone; its Gather reads what
-this agent must not. Gather's fetch is its first step's, so start at the merge
-base; check CI with `gh pr checks <n>` there and nowhere else; and prove every
-offered example in one proof worktree and one run. A trigger that names a spec
-is cleared only by that spec, present at HEAD and load-bearing for the case the
-rule describes. One that names none is cleared by an example `kit:rails-load-bearing-specs`
-calls load-bearing for the case the happy path does not need, proven the same
-way. Nothing proven, it stands.
+**A trigger is cleared only by a spec, proven** — as *Prove a clearing spec* below says. A
+trigger that names a spec is cleared only by that spec, present at HEAD and load-bearing for
+the case the rule describes. One that names none is cleared by an example
+`kit:rails-load-bearing-specs` calls load-bearing for the case the happy path does not need,
+proven the same way. Nothing proven, it stands.
+
+## Prove a clearing spec
+
+A spec that the base branch's code also passes was never testing the change, however well it
+reads. So run each example offered as a trigger's clearing spec against the code the PR
+changed. None offered, nothing is built.
+
+**Only with CI green at HEAD** — `gh pr checks <n>`, here and nowhere else. That green is the
+half of the proof that says the example passes with the change; red or pending, run nothing.
+
+**Never in the PR's branch, its review worktree, or the reviewer's checkout.** The run gets
+a throwaway checkout of its own, and every offered example runs in that one checkout, in one
+run. `<base>` is the PR's `baseRefName` and `<head>` its `headRefOid`, both from Gather:
+
+1. Gather's fetch already reached both — its second refspec reaches a fork's head too. Then
+   `git merge-base origin/<base> <head>`: the base the PR's diff is taken against. Not the
+   base's tip — a change landed there since could fail the example and pass for proof.
+2. `git worktree add --detach <proof> <merge-base>`, where `<proof>` is
+   `.claude/worktrees/pr-<n>-base-proof-<random suffix>` — a path no other review of the
+   same PR holds. Detached, so no branch is created. Lease it at once,
+   `git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --lease <n>)" <proof>`:
+   a clean checkout being wired looks free to a concurrent reclaim sweep, and the stamp is
+   what lets a lease left by a dead run expire. Then wire it as `kit:start-ticket`
+   `wire-worktree` says, or the runner cannot start.
+3. Lay the PR's test changes over it, deletions and renames included:
+   `git -C <proof> diff --binary <merge-base> <head> -- <test dirs> | git -C <proof> apply`,
+   with `<test dirs>` the project's test directories. The example and its support files are
+   the PR's; everything else is the base's.
+4. Run the offered examples by name, with the test command `/kit:commit` Step 3 resolves.
+   Never a directory, never the suite.
+5. Always, and before diagnosing any error — but only for a `<proof>` step 2 created, never
+   a path it failed to add: `git worktree unlock <proof>`,
+   `git worktree remove --force <proof>`, then clear anything still at the path as
+   `kit:worktree-conventions` *The sweep rule* says.
+
+Read each example's result:
+
+| At the base | Cleared by | The trigger |
+|---|---|---|
+| Fails on an expectation, over the base's behaviour | **proven** — `<spec>` | cleared |
+| Passes | **not load-bearing** — `<spec>` passes against the base | stands |
+| Errors on a constant, file, factory or migration only the PR adds — outside an expectation, or wrapped by a matcher such as `not_to raise_error` | **cannot run against the base** — `<spec>`: `<the error>` | stands |
+| The runner never started — wiring, database, a missing tool | **not proven, runner unavailable** — `<spec>`: `<why>` | stands |
+| Not run — CI not green at HEAD | **not proven, CI not green at HEAD** — `<spec>` | stands |
+
+Read the failure's cause, not only its kind: an expectation that failed because PR-only code
+is missing never exercised the base's behaviour — it cannot run against the base, and is
+never proven.
 
 ## Vote
 
