@@ -177,6 +177,18 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 log "log: $LOG"
 log "follow it with: tail -f $LOG"
 
+# In print mode an exported key always beats the subscription login, so a key
+# in the operator's profile or on a CI runner would bill every session to the
+# API account without a word. Cleared here, in the runner's own shell, so every
+# session it starts inherits the clean environment — including any launch added
+# later. Names only: the log is local, and a value has no business in it.
+CLEARED=""
+for var in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
+  [ -n "${!var:-}" ] && CLEARED="${CLEARED:+$CLEARED }$var"
+  unset "$var"
+done
+[ -n "$CLEARED" ] && log "cleared ${CLEARED} — every session runs on the subscription login"
+
 log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECONDS} model=${MODEL} bg=${BG} observations=${OBS}"
 
 # A per-ticket or list call that returns in under this floor with nothing to
