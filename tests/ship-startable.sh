@@ -21,7 +21,6 @@ ORIG_HOME="$HOME"
 # exported at the runner here without this file changing.
 # shellcheck source=/dev/null
 . "$ROOT/plugins/kit/scripts/subscription-auth.sh"
-export BILLING_NAMES="${KIT_BILLING_VARS[*]}"
 
 passed=0
 failed=0
@@ -125,7 +124,7 @@ print("yes" if "Edit" in deny or "Write" in deny else "no")
 fi
 # Which billing variables reached this call, by name: the runner must start
 # every session on the subscription login, whatever its caller exported.
-auth="$(for v in $BILLING_NAMES; do
+auth="$(for v in $KIT_BILLING_NAMES; do
   [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
 # A --bg session never sees the launcher's environment, so the settings file
 # is what has to blank every one; this stub cannot prove the inheritance.
@@ -133,7 +132,7 @@ blanks=no
 [ -n "$settings" ] && python3 -c '
 import json, os, sys
 env = json.load(open(sys.argv[1])).get("env", {})
-names = os.environ["BILLING_NAMES"].split()
+names = os.environ["KIT_BILLING_NAMES"].split()
 sys.exit(0 if all(env.get(n) == "" for n in names) else 1)
 ' "$settings" && blanks=yes
 echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
@@ -628,7 +627,7 @@ end_sandbox
 # ========================================================================
 
 with_billing_env() ( # args... -> runs the script with the whole set exported
-  for v in $BILLING_NAMES; do export "$v=billing-test-$v"; done
+  for v in $KIT_BILLING_NAMES; do export "$v=billing-test-$v"; done
   run "$@"
 )
 
@@ -673,7 +672,7 @@ reply <<'R'
 bug:
 <!-- kit-startable: end -->
 R
-out="$(unset $BILLING_NAMES; run bug)"
+out="$(unset $KIT_BILLING_NAMES; run bug)"
 assert_lacks "$out" "cleared" "nothing is said when nothing was exported"
 end_sandbox
 

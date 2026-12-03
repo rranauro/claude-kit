@@ -17,7 +17,6 @@ ORIG_HOME="$HOME"
 # at the review here without this file changing.
 # shellcheck source=/dev/null
 . "$ROOT/plugins/kit/scripts/subscription-auth.sh"
-export BILLING_NAMES="${KIT_BILLING_VARS[*]}"
 
 passed=0
 failed=0
@@ -82,7 +81,7 @@ GH
 for arg; do prompt="$arg"; done
 printf '%s' "$prompt" > "$PROMPT_SEEN"
 while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shift; done
-for v in $BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
+for v in $KIT_BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
   chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude"
@@ -366,7 +365,7 @@ end_sandbox
 
 new_sandbox "the session inherits no billing variable, and only the log names one"
 rails_project
-(for v in $BILLING_NAMES; do export "$v=billing-test-$v"; done; review; printf '%s' "$OUT" > "$SANDBOX/out")
+(for v in $KIT_BILLING_NAMES; do export "$v=billing-test-$v"; done; review)
 assert_file "$AUTH_SEEN" "the session ran"
 assert_eq "$(cat "$AUTH_SEEN" 2>/dev/null)" "" "no variable from the set reached it"
 log="$(cat "$HOME"/.claude/logs/pr-review/*.log)"

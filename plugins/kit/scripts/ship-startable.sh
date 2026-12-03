@@ -37,8 +37,6 @@ set -uo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
-# Read by the settings writers below, which blank the same set.
-export KIT_BILLING_NAMES="${KIT_BILLING_VARS[*]}"
 
 LABEL=""
 REPO="$PWD"
@@ -97,8 +95,8 @@ PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 BASE_SETTINGS="$SCRIPT_DIR/ship-settings.json"
 SETTINGS_FILE="$(mktemp -t ship-startable-settings.XXXXXX)"
 
-python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" >"$SETTINGS_FILE" <<'PY'
-import json, os, sys
+python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" <<'PY' | kit_blank_billing_settings >"$SETTINGS_FILE"
+import json, sys
 base_path = sys.argv[1]
 project_path = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
 with open(base_path) as f:
@@ -114,8 +112,6 @@ if project_path:
             if item not in combined:
                 combined.append(item)
         perms[key] = combined
-merged.setdefault("env", {}).update(
-    {v: "" for v in os.environ["KIT_BILLING_NAMES"].split()})
 json.dump(merged, sys.stdout, indent=2)
 PY
 
@@ -157,7 +153,7 @@ esac
 # resolved path, and on macOS $TMPDIR sits under the /var -> /private/var
 # symlink, so the reply directory is allowed under both spellings.
 FILE_SETTINGS="$(mktemp -t ship-startable-file-settings.XXXXXX)"
-python3 - "$SCRIPT_DIR/file-settings.json" "$REPLY_DIR" "$REPO" >"$FILE_SETTINGS" <<'PY'
+python3 - "$SCRIPT_DIR/file-settings.json" "$REPLY_DIR" "$REPO" <<'PY' | kit_blank_billing_settings >"$FILE_SETTINGS"
 import json, os, sys
 with open(sys.argv[1]) as f:
     grant = json.load(f)
@@ -167,8 +163,6 @@ for path in dict.fromkeys([reply, os.path.realpath(reply)]):
     perms["allow"].append(f"Edit(/{path}/**)")
 for path in dict.fromkeys([repo, os.path.realpath(repo)]):
     perms["deny"].append(f"Edit(/{path}/**)")
-grant.setdefault("env", {}).update(
-    {v: "" for v in os.environ["KIT_BILLING_NAMES"].split()})
 json.dump(grant, sys.stdout, indent=2)
 PY
 
