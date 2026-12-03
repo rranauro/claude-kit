@@ -139,12 +139,26 @@ handoff is added.
 | `kit:reshape` | The in-flight reshape a shape hold offers. Ranks moves across the namespaces the held PR touched, each with the call sites outside the diff it would reach, and commits the one the person picks on the held branch, with no ticket — or files it as a ticket blocked on the issues the held PR closes. `kit-hold` stays. |
 | `kit:startable-tickets` | What makes a ticket one an agent may pick up unbidden — the `ready-for-agent` candidate query, the five conditions, and what `epic`, `kit-blocked`, and the `kit-blocked-by` marker each mean. One home for a rule more than one command reads, and it owns the batched lookups too — the candidate query's explicit `--limit` matters, because `gh issue list` truncates at 30 newest-first and the tickets it drops are the lowest-numbered ones a sweep is defined to take. |
 | `kit:start-ticket` | Reads an issue, creates an isolated git worktree off the project's base branch — or delegates to your project's own worktree command — wires up gitignored runtime files, and applies the qualification test that decides whether the approach is settled: a **plan** must exist, as the marked comment or written inline in the body. A body that merely reads as settled does not qualify. Shared mechanism rather than an entry point — `kit:ticket-loop` invokes it as its first phase and goes further. |
-| `kit:ticket-loop` | The five phases between a chosen ticket and an open PR — `prepare`, `tdd`, `simplify`, `open-pr`, `hand-off` — and the one substitution that separates attended from unattended: a gate is a question when someone is there, a rule when nobody is, and a `kit:park` where no rule decides. Shared mechanism rather than an entry point; `/kit:ship-ticket` picks the ticket and invokes this. Its phase ids are the handle `/kit:polish-ticket` and `/kit:walkthrough` re-enter at. |
+| `kit:ticket-loop` | The six phases between a chosen ticket and an open PR — `prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off` — and the one substitution that separates attended from unattended: a gate is a question when someone is there, a rule when nobody is, and a `kit:park` where no rule decides. Shared mechanism rather than an entry point; `/kit:ship-ticket` picks the ticket and invokes this. Its phase ids are the handle `/kit:polish-ticket` and `/kit:walkthrough` re-enter at. |
 | `kit:park` | The stopping shape every unattended command uses: comment the *decision* the issue needs rather than the symptom, apply `kit-blocked` with the reason in the body, leave the worktree and its commits in place, report it. Owns the two failures either side of it — guessing to avoid a park, and parking to avoid thinking — and the rule that a park inside a nested command is not parked twice. Because it writes to GitHub it needs no memory, which is what makes `/loop` over an unattended pass safe. |
 | `kit:worktree-reclaim` | The other end: reclaiming a worktree, one named target or a sweep, attended or not. Splits the directory from the branch — a checkout is restorable in one command, so freeing one costs nothing, while a branch is deleted **only where GitHub accounts for its tip**. That test is why the skill exists: a squash-merge and work that was never pushed produce an identical `git branch -d` refusal, and every previous copy read it as the first and force-deleted the second. Its mechanical half is `scripts/worktree-reclaim.sh`, pinned by `tests/worktree-reclaim.sh` against throwaway repositories. |
 | `kit:worktree-conventions` | Where worktrees live and who creates them — delegates to the project's own command when it has one, and detects the resulting path from git rather than assuming it. See [worktrees](worktrees.md). |
 | `kit:project-rules` | One lookup for every kit section — the toplevel and sub-project `CLAUDE.md` and the `CLAUDE.local.md` beside either, read once per pass. **Per section, the nearer file wins, and at the same level `CLAUDE.local.md` beats `CLAUDE.md`**; sections are never merged. It is also the one translation from a canonical label name to the project's own, or to none. It exists so a rule a developer wrote somewhere reasonable is not honoured by one reader and missed by the next, and so a setting the kit remembers lands in `CLAUDE.local.md` rather than a file the project tracks. |
 | `kit:working-files` | Where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary, the ADR directory and the pages `kit:visual-pr` and `kit:visual-review` write — read from `## Working files`, or `## Visual PR and review output` for the pages, each with a default. Every reader asks it rather than building the path, so a project that moves one moves it for all of them. It also keeps a local one out of git through the clone's `info/exclude`, **never a tracked `.gitignore`**: these writes run from the main checkout, where an added line is a change no ticket owns. |
+
+## Agents
+
+Each runs isolated and hands back one answer, so its survey never enters the
+session that launched it. Each pins its own model, and its launcher passes none.
+
+| Agent | What it does |
+|---|---|
+| `kit:reclaim-sweep` | Runs `kit:worktree-reclaim` as an unattended sweep and hands back what it reclaimed and held. `/kit:ship-ticket` launches it before selection. |
+| `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone — never the problem, the plan or a comment — one new spec file per criterion, tested only through the surface each criterion states, and hands back one line per criterion: change or keep, the frozen file and its failure, or *untestable*, or *already green*. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and freezes what it wrote before `tdd` starts. |
+| `kit:shape-reviewer` | Runs `kit:shape-review` on a PR or a pair of refs and hands back its marked comment. `kit:ticket-loop` launches it in `simplify` and `hand-off`. |
+| `kit:reshape-inventory` | Gathers the scope, shapes and ranked candidates `kit:reshape` decides on. |
+| `kit:criteria-reviewer` | One of `kit:visual-review`'s three votes: the diff judged against the ticket's acceptance criteria, blind to the plan, the PR body and every review. |
+| `kit:stakes-reviewer` | One of `kit:visual-review`'s three votes: what being wrong would cost and whether the change can be undone, judged blind to the PR's intent. |
 
 ## Assumptions
 
@@ -154,7 +168,7 @@ additionally assumes a test suite it can run per-file.
 **On stacks.** The workflow was developed on Rails, but the commands are the
 generic path and I keep it honest: `/kit:commit` reads your test, lint, and security
 commands from `CLAUDE.md`, the manifest, or CI rather than assuming them, and
-`/kit:ship-ticket` Phase 4 uses your project's test framework with the RSpec form
+`kit:ticket-loop` `tdd` uses your project's test framework with the RSpec form
 shown as a worked example. The Rails opinions live in a hook you opt into, not in
 the commands. What's left is labeled — the encrypted-credentials wiring in
 `kit:start-ticket` is marked as an example to adapt. If you hit an assumption that
