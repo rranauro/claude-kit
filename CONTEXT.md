@@ -167,6 +167,13 @@ finding rather than recording it. Distinct from reach, the ways in, and from
 cost, what a scan candidate burdens.
 _Avoid_: impact, blast radius
 
+**Stakes**:
+What a wrong change would cost and whether it can be undone, judged regardless
+of how likely the change is to be wrong. Distinct from reach, the entry points a
+decision touches; from cost, what a scan candidate burdens; and from affected,
+who gets a wrong result from a finding.
+_Avoid_: risk, impact, blast radius
+
 **Belongs**:
 A property of a review finding against the PR it was raised on: the defect would
 not be the same on the base branch without the diff. The diff introduced it, made
