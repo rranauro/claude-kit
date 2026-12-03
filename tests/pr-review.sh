@@ -345,7 +345,7 @@ git -C "$MAIN" remote set-url origin https://github.com/me/repo.git
 git -C "$MAIN" remote add upstream https://github.com/owner/repo.git
 review --repo owner/repo
 fetched="$(cat "$FETCH_SEEN" 2>/dev/null)"
-assert_has "$fetched" "upstream main pull/7/head" "the base and the PR's head come from upstream"
+assert_has "$fetched" "upstream +refs/heads/main:refs/remotes/upstream/main pull/7/head" "the base and the PR's head come from upstream"
 assert_lacks "$fetched" "origin" "nothing is fetched from the fork"
 assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" '- Remote: upstream' "the session is told which remote holds the PR"
 end_sandbox
@@ -354,7 +354,7 @@ new_sandbox "a direct checkout fetches from origin, as before"
 rails_project
 git -C "$MAIN" remote add mirror https://github.com/owner/repo.git
 review
-assert_has "$(cat "$FETCH_SEEN" 2>/dev/null)" "origin main pull/7/head" "origin wins where it names the repository"
+assert_has "$(cat "$FETCH_SEEN" 2>/dev/null)" "origin +refs/heads/main:refs/remotes/origin/main pull/7/head" "origin wins where it names the repository"
 assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" '- Remote: origin' "the session is told origin"
 end_sandbox
 

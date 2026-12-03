@@ -315,13 +315,15 @@ echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${
 # would judge whatever refs the checkout does hold, and advice taken on other refs
 # is worse than none — so an unfetchable PR stops before a session is spent. It runs
 # here rather than up front so a detached launch, the on-create hook's, never holds
-# the caller's session on a network round trip. Fetching the base by name also
-# refreshes $REMOTE/$BASE, the ref the stakes vote reads the project's triggers from.
+# the caller's session on a network round trip. The base goes to an explicit
+# $REMOTE/$BASE, the ref the stakes vote reads the project's triggers from: a
+# remote whose fetch refspec tracks other branches would otherwise leave it stale.
 NOT_FETCHED="not reviewed: PR #${PR_NUM}'s base and head could not be fetched from the ${REMOTE} remote, so no vote could judge them; no review of PR #${PR_NUM}"
 
 run_review() {
   local body status
-  if ! git fetch --quiet "$REMOTE" "$BASE" "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
+  if ! git fetch --quiet "$REMOTE" "+refs/heads/${BASE}:refs/remotes/${REMOTE}/${BASE}" \
+       "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
     echo "$NOT_FETCHED" | tee -a "$LOG"
     return 2
   fi

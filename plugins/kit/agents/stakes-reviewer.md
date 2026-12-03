@@ -29,7 +29,7 @@ output.
 
 ```bash
 gh pr view <n> --json headRefOid,baseRefName
-git fetch <remote> <baseRefName> pull/<n>/head
+git fetch <remote> +refs/heads/<baseRefName>:refs/remotes/<remote>/<baseRefName> pull/<n>/head
 git diff <remote>/<baseRefName>...<headRefOid>
 ```
 

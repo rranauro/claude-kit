@@ -27,7 +27,7 @@ Resolve the base and head to SHAs once, and do every read, diff and grep
 locally against them. A PR's SHAs come from GitHub, with its head fetched:
 
 ```bash
-gh pr view <n> --json headRefOid,baseRefOid
+gh pr view <n> --json headRefOid,baseRefOid,baseRefName
 git fetch <remote> pull/<n>/head      # lands in FETCH_HEAD; creates no branch
 ```
 
@@ -133,9 +133,9 @@ and only the author knows whether something will. So what comes out is a
 **question** for the author, never a finding.
 
 1. From the migrations in the diff, list every column added to an existing
-   table. Existing means at the point the head leaves the project's base
-   branch (`kit:project-rules` *The base branch*) — `git merge-base
-   <remote>/<base branch> <head>`, a PR's base — never at `<base>` itself, which
+   table. Existing means at the point the head leaves the base branch — a PR's
+   `baseRefName`, else the project's (`kit:project-rules` *The base branch*) —
+   `git merge-base <remote>/<base branch> <head>`, never at `<base>` itself, which
    in a re-judge is a commit on this same branch, after the PR may already have
    created the table. Answer every table in one grep at that commit, any quoting
    and either schema format:
