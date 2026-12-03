@@ -119,6 +119,34 @@ finding contested to be thorough.
 An accreted interface finding is never contested: it writes no After, so there
 is nothing to rank.
 
+### Then name a contested finding's strong candidate
+
+**A strong candidate is the one After of a contested finding that is worth a
+person's pick before the merge.** An After is one when both hold:
+
+1. **It scores `fires none`.** Taking it settles the finding rather than half of
+   it.
+2. **It is the only surviving After that moves no call site the base branch
+   already has.** Count against the merge base with the project's base branch
+   (`kit:project-rules` *The base branch*), as the column pass below does,
+   never against `<base>`. A re-judge's `<base>` is a commit on this same
+   branch, so counting from there would treat the branch's own earlier call
+   sites as existing ones, and the same head would read one way before the PR
+   and another way at PR open.
+
+Scores cannot single one out, because a contested finding's Afters tie by
+definition. Reach is what separates them, and only one reach changes with the
+merge: a move that touches nothing the base branch has costs only this PR's own
+code now, and once the PR merges that code gains callers. Where every After
+moves existing callers, the pick costs the same after the merge. The finding is
+then a lead for a later reshape, not a reason to stop this PR. Two Afters that
+both move nothing existing leave no candidate either, since nothing then makes
+one pick cheaper than the other.
+
+This line is what a reader holds a PR on: `kit:visual-review`'s shape vote and
+`kit:ticket-loop` `hand-off` both read it from the comment. Write it only where
+both conditions hold, so neither reader has to recompute it.
+
 ### Then ask about the columns the diff adds
 
 A migration adding a column to a table that already existed is the one schema
@@ -181,7 +209,11 @@ finding's one After carries none: the Afters it beat were never written, so a
 score would answer a comparison the comment does not show. Since an After that
 clears a count the other fires beats it, tied scores name the same counts. A
 contested finding's **Costs** gives each After its own line: the call sites outside the diff that move, counted,
-since reach is all that is left to separate them.
+since reach is all that is left to separate them. Where §3 named a strong
+candidate, a **Strong candidate:** line follows Costs. It names the move, then
+what settles the pick: the existing call sites each other After would move, by
+`file:line`. A person at a hold decides from that line whether those callers
+need the other shape, without re-running this pass.
 
 **An accreted interface finding leaves out the panels.** Its subject is the
 object, and the reshape is decided by whoever takes it up, so an **After**
@@ -229,6 +261,8 @@ count with several callers above one with one.
 **Costs:**
 - <first move>: <the call sites outside the diff it moves, counted>
 - <second move>: <the same>
+
+**Strong candidate:** <move> — the only After that moves no existing call site. Taking <another move> instead moves `<file:line>`, `<file:line>`. Pick it if those callers need that shape. — only when §3 named one
 
 ### 2. <count name> — `<Class#method>`
 

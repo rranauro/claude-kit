@@ -78,10 +78,14 @@ Read each one's vote:
 - **`criteria-reviewer`, `stakes-reviewer`** — their `**Vote:**` line, and for investigate,
   the reasons and where they point.
 - **`shape-reviewer`** — it hands back a review, not a vote, because `kit:ticket-loop` posts
-  that review as written. **Investigate when it carries a contested finding or an accreted
-  interface finding** — `kit:shape-review` says why neither has an After a pass may apply.
-  Anything else votes trust automation, `**Not judged:**` lines and questions for the
-  author included: code the axis does not reach is not a reason to look.
+  that review as written. **Investigate when it carries an accreted interface finding, or
+  a contested finding with a `**Strong candidate:**` line.** `kit:shape-review` says why
+  neither has an After a pass may apply, and when a contested finding's pick is worth
+  stopping the merge for. The investigate reason quotes that line, so the person at the
+  hold reads which move it is and what settles it. A contested finding without one votes
+  trust automation: its pick costs the same after the merge, and `kit:ticket-loop` posts
+  it as a lead. So does anything else, `**Not judged:**` lines and questions for the
+  author included, since code the axis does not reach is not a reason to look.
 - **An agent that failed, or handed back nothing a vote can be read from, votes
   investigate**, its reason that the pass failed and why. A missing judgment is never a
   silent pass.
