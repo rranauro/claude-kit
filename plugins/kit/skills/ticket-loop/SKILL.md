@@ -68,11 +68,9 @@ this one does not restate it.
   No phase is exempt: CI is the merge gate, so nothing here runs the suite to
   decide whether a PR may leave draft either. The one carve-out is the
   project's declared ship gate, `hand-off` step 4.
-- **Frozen files are read-only in every phase.** Once `freeze` commits them,
-  nothing after it edits, moves or deletes one — not `tdd`, not a `/simplify`
-  or shape finding, not a fix in the review round. The one exception is
-  `freeze` itself replacing a criterion's file after a person rules against it
-  (*Resuming after a ruling*), and the replacement is a new file, never an edit.
+- **Only `freeze` writes or removes a frozen file.** Every other phase treats
+  them as read-only — not `tdd`, not a `/simplify` or shape finding, not a fix
+  in the review round may edit, move or delete one.
 - **Apply the project's own rules.** Invoke `kit:project-rules` once, in
   `prepare`, and take every section a phase below reads from that one read. This
   skill does not restate them.
@@ -221,7 +219,7 @@ worktree and is never committed:
     "C1": { "tag": "change", "text": "<the criterion line>", "file": "<path>" },
     "C2": { "tag": "keep", "text": "…", "file": "<path>", "ruling": "<comment URL>" },
     "C3": { "tag": "change", "text": "…", "state": "already green" },
-    "C4": { "tag": "change", "text": "…", "state": "untestable" },
+    "C4": { "tag": "change", "text": "…" },
     "C5": { "tag": "change", "text": "…", "state": "no frozen test", "ruling": "<comment URL>" }
   },
   "park": { "criteria": ["C4"], "reason": "untestable", "comment": "<comment URL>" }
@@ -229,29 +227,34 @@ worktree and is never committed:
 ```
 
 `text` is each criterion's line exactly as the body had it at the freeze — a
-ruling is read by comparing the body against it. `park` is the one open
-question on the freeze, present only until a ruling resolves it; `ruling`
-links the comment a ruling answered, on the criterion it changed.
+ruling is read by comparing the body against it. `files` is every criterion's
+`file`. `park` is the one open question on the freeze, present only until a
+ruling resolves it; `ruling` links the comment a ruling answered, on the
+criterion it changed.
 
 **6 · Ask for a ruling on each untestable criterion.** None set aside, and this
-phase is done. Otherwise post one comment naming every untestable criterion,
-quoted, with its reason, and for each its two exits in these words: "reword
-criterion N to name where its consumer sees the outcome, or clear this to go on
-without a test for it". Record its URL as the state's `park`, reason
-`untestable`.
+phase is done. Otherwise ask as *Asking for a ruling* below says, reason
+`untestable`: one comment naming every untestable criterion, quoted, with its
+reason, and for each its two exits in these words: "reword criterion N to name
+where its consumer sees the outcome, or clear this to go on without a test for
+it".
 
-Attended, post it and let the person rule in the session — an edit to the body
-or a word to go on — then apply the ruling as *Resuming after a ruling* does.
-Unattended, post it as the comment of a `kit:park`; the bin is **waiting on an
-answer**, since a reworded criterion and a cleared park are both one. Posting
-in both modes is what gives the state a ruling to link.
+### Asking for a ruling
+
+Step 6 and `tdd`'s dispute both end here, and differ only in the comment and
+its reason. Post the comment — unattended, as the comment of a `kit:park`, whose
+bin is **waiting on an answer** — and record its URL as the freeze state's
+`park`, with the reason and the criteria it names. Posting attended too is what
+gives the state a ruling to link in both modes. Attended, the person then rules
+in the session — an edit to the body, or a word to let it stand — and you apply
+it as *Resuming after a ruling* does.
 
 ### Resuming after a ruling
 
-The run reached here with a `park` in the freeze state, so the park has been
-cleared — selection does not take a parked ticket. Read the body's acceptance
-criteria now and match them to the state **by text, never by position**: a
-person splitting the criterion they reworded shifts every number after it.
+Match the acceptance criteria in the body `prepare` fetched — attended, read it
+again once the person says they have edited it — to the state **by text, never
+by position**: a person splitting the criterion they reworded shifts every
+number after it.
 
 - **A criterion outside the park whose text is gone, or a new one where the
   parked criterion's text still stands** — the body changed somewhere no ruling
@@ -262,8 +265,8 @@ person splitting the criterion they reworded shifts every number after it.
   text stand where it stood** — the person **reworded** it, and those lines are
   its replacement: one or more criteria, each getting its own file. Launch the
   test writer as step 1 does, with those criteria alone, numbered as the body
-  numbers them now, then run steps 3 and 4 on what it wrote as at first write.
-  A disputed criterion's old file goes out in the same commit — `git -C
+  numbers them now, and run steps 2 to 4 on what it wrote, as at first write. A
+  disputed criterion's old file goes out in the same commit — `git -C
   <worktree> rm` it after step 3's checks pass, so its `status` check still
   sees only the writer's files. Every other frozen file stays untouched.
 - **The parked criterion's text is unchanged** — the person cleared the park
@@ -271,12 +274,12 @@ person splitting the criterion they reworded shifts every number after it.
   nothing. After an untestable park it rules to **go on without a test**:
   record each parked criterion's `state` as `no frozen test`.
 
-Then update the state: renumber `criteria` to the body's order, with `text` as
-it reads now; set `ruling` to the park's comment on each criterion the ruling
-touched; and drop `park`. Where the writer committed, that commit becomes
-`base`, and `files` becomes every file the writer commits added, less any a
-later one replaced. A reworded criterion that comes back untestable is set aside
-as step 2 does, and step 6 asks again; otherwise go on to `tdd`.
+Then update the state rather than rewriting it: renumber `criteria` to the
+body's order, with `text` as it reads now and each replacement's `file` or
+`state`; set `ruling` to the park's comment on each criterion the ruling
+touched; drop `park`; and where the writer committed, make that commit `base`.
+A replacement that came back untestable goes to step 6; otherwise go on to
+`tdd`.
 
 ---
 
@@ -340,9 +343,9 @@ settle.
 **When the test that will not go green is a frozen one**, the question is
 whether the test or your reading of the criterion is wrong, and only a person
 rules on that. **A frozen test that errors** — on load, in a factory, in setup —
-is not that question: the writer proved it red for the right reason at the
-freeze, so the error is something your change broke, and yours to cure. It
-never grounds a claim against the test.
+is not that question: `freeze` step 3 proved it red for the right reason, so the
+error is something your change broke, and yours to cure. It never grounds a
+claim against the test.
 
 A claim cites the **criterion, never the plan** — the plan is the reading the
 writer was kept from, so it cannot settle what the criterion asks. It shows:
@@ -357,14 +360,8 @@ writer was kept from, so it cannot settle what the criterion asks. It shows:
 - its exits, in these words: "reword criterion N to rule against the test, or
   clear this to keep the test".
 
-Every disputed test goes in **one comment**, and the content is the same in both
-modes, so a ruling made in the session leaves the same record as one made on the
-issue. Post it, and record its URL as the freeze state's `park`, reason
-`disputed`. Attended, the person rules in the session, and you apply the ruling
-as `freeze` *Resuming after a ruling* does. Unattended, post it as the comment
-of a `kit:park`, in the application's register (`kit:asking-a-human`); the bin
-is **waiting on an answer**. A resumed run applies the ruling at `freeze`,
-before `tdd` starts again.
+Every disputed test goes in **one comment**, the same in both modes. Ask as
+`freeze` *Asking for a ruling* says, reason `disputed`.
 
 ---
 
