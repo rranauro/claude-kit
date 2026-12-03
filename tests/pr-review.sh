@@ -13,6 +13,11 @@ SCRIPT="${PR_REVIEW_SCRIPT:-$ROOT/plugins/kit/scripts/pr-review.sh}"
 ORIG_PATH="$PATH"
 ORIG_HOME="$HOME"
 
+# The billing set comes from the guard, so a variable added there is exported
+# at the review here without this file changing.
+# shellcheck source=/dev/null
+. "$ROOT/plugins/kit/scripts/subscription-auth.sh"
+
 passed=0
 failed=0
 current=""
@@ -36,6 +41,11 @@ assert_lacks() { # haystack needle label
             printf '       in:\n%s\n' "$1" | sed 's/^/         /' >&2 ;;
     *)      ok "$3" ;;
   esac
+}
+
+assert_eq() { # actual expected label
+  if [ "$1" = "$2" ]; then ok "$3"
+  else bad "$3"; printf '       expected: %s\n       actual:   %s\n' "$2" "$1" >&2; fi
 }
 
 assert_file() { # path label
@@ -71,12 +81,14 @@ GH
 for arg; do prompt="$arg"; done
 printf '%s' "$prompt" > "$PROMPT_SEEN"
 while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shift; done
+for v in $KIT_BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
   chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude"
   export PR_FILES="$SANDBOX/pr-files"
   export PROMPT_SEEN="$SANDBOX/prompt-seen"
   export TURNS_SEEN="$SANDBOX/turns-seen"
+  export AUTH_SEEN="$SANDBOX/auth-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
 
@@ -349,6 +361,19 @@ footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
 assert_has "$footer" "feature-7" "names the PR's head branch"
 assert_lacks "$footer" "$SANDBOX" "carries no local path"
 assert_lacks "$footer" "$(hostname -s)" "carries no hostname"
+end_sandbox
+
+new_sandbox "the session inherits no billing variable, and only the log names one"
+rails_project
+(for v in $KIT_BILLING_NAMES; do export "$v=billing-test-$v"; done; review)
+assert_file "$AUTH_SEEN" "the session ran"
+assert_eq "$(cat "$AUTH_SEEN" 2>/dev/null)" "" "no variable from the set reached it"
+log="$(cat "$HOME"/.claude/logs/pr-review/*.log)"
+assert_has "$log" "CLAUDE_CODE_USE_VERTEX" "the log names what it cleared"
+assert_lacks "$log" "billing-test-" "and no value"
+footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
+assert_has "$footer" "auth **subscription**" "the footer reads plain subscription"
+assert_lacks "$footer" "CLAUDE_CODE_USE_VERTEX" "and names no cleared variable"
 end_sandbox
 
 # --- turn budget --------------------------------------------------------

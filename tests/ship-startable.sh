@@ -17,6 +17,11 @@ SCRIPT="$ROOT/plugins/kit/scripts/ship-startable.sh"
 ORIG_PATH="$PATH"
 ORIG_HOME="$HOME"
 
+# The billing set comes from the guard itself, so a variable added there is
+# exported at the runner here without this file changing.
+# shellcheck source=/dev/null
+. "$ROOT/plugins/kit/scripts/subscription-auth.sh"
+
 passed=0
 failed=0
 current=""
@@ -104,7 +109,7 @@ done
 files=no denies_writes=no blanks=no write=none
 if [ -n "$settings" ]; then
   read -r files denies_writes blanks write < <(python3 -c '
-import json, sys
+import json, os, sys
 grant = json.load(open(sys.argv[1]))
 allow = grant["permissions"]["allow"]
 deny = grant["permissions"].get("deny", [])
@@ -117,15 +122,15 @@ print(
     # cancels every scoped write rule the grant carries.
     yn("Edit" in deny or "Write" in deny),
     # A --bg session never sees the launcher environment, so the settings file
-    # is what has to blank all three; this stub cannot prove the inheritance.
-    yn(all(env.get(n) == "" for n in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"))),
+    # is what has to blank every one; this stub cannot prove the inheritance.
+    yn(all(env.get(n) == "" for n in os.environ["KIT_BILLING_NAMES"].split())),
     "bare" if "Write" in w or "Edit" in w else ",".join(w) or "none",
 )
 ' "$settings")
 fi
 # Which billing variables reached this call, by name: the runner must start
 # every session on the subscription login, whatever its caller exported.
-auth="$(for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
+auth="$(for v in $KIT_BILLING_NAMES; do
   [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
 echo "$mode files-issues=$files write=$write denies-all-writes=$denies_writes told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
 
@@ -664,10 +669,10 @@ end_sandbox
 #      exported, and the log says a key was cleared.
 # ========================================================================
 
-with_billing_env() { # args... -> runs the script with all three exported
-  ANTHROPIC_API_KEY=sk-test-not-a-key ANTHROPIC_AUTH_TOKEN=token-test \
-    ANTHROPIC_BASE_URL=https://proxy.invalid run "$@"
-}
+with_billing_env() ( # args... -> runs the script with the whole set exported
+  for v in $KIT_BILLING_NAMES; do export "$v=billing-test-$v"; done
+  run "$@"
+)
 
 new_sandbox "an exported API key reaches no print-mode session"
 reply <<'R'
@@ -679,7 +684,8 @@ out="$(with_billing_env bug)"
 assert_has "$(grep '/kit:list' "$CALLS")" "auth=none" "the list call does not inherit the key"
 assert_has "$(grep 'ship-ticket 52' "$CALLS")" "auth=none" "the ship call does not inherit the key"
 assert_has "$out" "cleared ANTHROPIC_API_KEY" "the log says the key was cleared"
-assert_lacks "$out" "sk-test-not-a-key" "and never prints its value"
+assert_has "$out" "CLAUDE_CODE_USE_BEDROCK" "and the Bedrock switch with it"
+assert_lacks "$out" "billing-test-" "and never prints a value"
 end_sandbox
 
 new_sandbox "an exported API key reaches no background session"
@@ -696,9 +702,9 @@ pr_list <<'J'
 [{"number":91,"state":"OPEN","closingIssuesReferences":[{"number":90}]}]
 J
 out="$(with_billing_env bug --observations)"
-assert_lacks "$(cat "$CALLS")" "auth=ANTHROPIC" "no session inherits any billing variable"
+assert_eq "$(grep -vc 'auth=none' "$CALLS")" "0" "no session inherits any billing variable"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "auth=none" "the filing session included"
-assert_lacks "$(cat "$CALLS")" "blanks-auth=no" "every session's settings blank all three"
+assert_lacks "$(cat "$CALLS")" "blanks-auth=no" "every session's settings blank the whole set"
 assert_has "$(grep 'ship-ticket\|/kit:list' "$CALLS")" "blanks-auth=yes" "the ship grant blanks them"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "blanks-auth=yes" "the filing grant blanks them"
 end_sandbox
@@ -709,7 +715,7 @@ reply <<'R'
 bug:
 <!-- kit-startable: end -->
 R
-out="$(unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; run bug)"
+out="$(unset $KIT_BILLING_NAMES; run bug)"
 assert_lacks "$out" "cleared" "nothing is said when nothing was exported"
 end_sandbox
 

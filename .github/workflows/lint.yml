@@ -22,6 +22,7 @@ jobs:
       - run: ./tests/ship-startable.sh
       - run: ./tests/observe.sh
       - run: ./tests/pr-review.sh
+      - run: ./tests/subscription-auth.sh
       - run: ./tests/pr-body-left.sh
       - run: ./tests/pr-body-pinned.sh
       - run: ./tests/capture-page.sh

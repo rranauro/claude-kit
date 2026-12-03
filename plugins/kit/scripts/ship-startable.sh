@@ -36,6 +36,7 @@
 set -uo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
 
 LABEL=""
 REPO="$PWD"
@@ -94,7 +95,7 @@ PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 BASE_SETTINGS="$SCRIPT_DIR/ship-settings.json"
 SETTINGS_FILE="$(mktemp -t ship-startable-settings.XXXXXX)"
 
-python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" >"$SETTINGS_FILE" <<'PY'
+python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" <<'PY' | kit_blank_billing_settings >"$SETTINGS_FILE"
 import json, sys
 base_path = sys.argv[1]
 project_path = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
@@ -111,8 +112,6 @@ if project_path:
             if item not in combined:
                 combined.append(item)
         perms[key] = combined
-merged.setdefault("env", {}).update(
-    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
 json.dump(merged, sys.stdout, indent=2)
 PY
 
@@ -154,7 +153,7 @@ esac
 # resolved path, and on macOS $TMPDIR sits under the /var -> /private/var
 # symlink, so the reply directory is allowed under both spellings.
 FILE_SETTINGS="$(mktemp -t ship-startable-file-settings.XXXXXX)"
-python3 - "$SCRIPT_DIR/file-settings.json" "$REPLY_DIR" "$REPO" >"$FILE_SETTINGS" <<'PY'
+python3 - "$SCRIPT_DIR/file-settings.json" "$REPLY_DIR" "$REPO" <<'PY' | kit_blank_billing_settings >"$FILE_SETTINGS"
 import json, os, sys
 with open(sys.argv[1]) as f:
     grant = json.load(f)
@@ -164,8 +163,6 @@ for path in dict.fromkeys([reply, os.path.realpath(reply)]):
     perms["allow"].append(f"Edit(/{path}/**)")
 for path in dict.fromkeys([repo, os.path.realpath(repo)]):
     perms["deny"].append(f"Edit(/{path}/**)")
-grant.setdefault("env", {}).update(
-    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
 json.dump(grant, sys.stdout, indent=2)
 PY
 
@@ -181,20 +178,16 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 log "log: $LOG"
 log "follow it with: tail -f $LOG"
 
-# An exported key always beats the subscription login, so a key in the
-# operator's profile or on a CI runner would bill every session to the API
-# account without a word. Unsetting it here reaches a print-mode session and
-# nothing else: a --bg session is forked by the long-lived Claude daemon and
+# An exported key or provider switch always beats the subscription login, so
+# one in the operator's profile or on a CI runner would bill every session to
+# another account without a word. Unsetting the set here reaches a print-mode
+# session and nothing else: a --bg session is forked by the long-lived Claude daemon and
 # never sees this shell's environment. The guarantee is therefore the blank
 # `env` block written into both settings files above, which every session
-# loads whichever way it starts. This loop keeps the print-mode cover and the
-# log line. Names only: the log is local, and a value has no business in it.
-CLEARED=""
-for var in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
-  [ -n "${!var:-}" ] && CLEARED="${CLEARED:+$CLEARED }$var"
-  unset "$var"
-done
-[ -n "$CLEARED" ] && log "cleared ${CLEARED} — every session runs on the subscription login"
+# loads whichever way it starts. This keeps the print-mode cover and the log
+# line.
+kit_clear_billing_env
+[ -n "$KIT_BILLING_CLEARED" ] && log "cleared ${KIT_BILLING_CLEARED} — every session runs on the subscription login"
 
 log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECONDS} model=${MODEL} bg=${BG} observations=${OBS}"
 
