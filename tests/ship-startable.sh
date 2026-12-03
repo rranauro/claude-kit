@@ -66,20 +66,22 @@ new_sandbox() {
   REPLY_FILE="$SANDBOX/list-reply.txt"
   mkdir -p "$SANDBOX/bin"
 
-  # Answers `/kit:list` from the fixture and anything else with a token line, so
-  # a ship-ticket call is never mistaken for the under-floor return that means
-  # the plugin failed to resolve. A `--bg` launch does its work at once — writing
+  # Answers `/kit:list` from the fixture and anything else with a token line.
+  # Every call returns at once, which clears the runner's too-fast floor only
+  # because the sandbox below turns it off. A `--bg` launch does its work at once — writing
   # whichever reply file its prompt names — and `agents --json` then reports
   # every session it launched as done. Each call is logged with its launcher and
   # whether its grant may file issues, which are what the drain criteria are about.
   cat > "$SANDBOX/bin/claude" <<'CLAUDE'
 #!/usr/bin/env bash
 if [ "${1-}" = agents ]; then
-  python3 -c '
-import json, sys
-names = [l.strip() for l in open(sys.argv[1])] if len(sys.argv) > 1 else []
-print(json.dumps([{"name": n, "state": "done"} for n in names]))
-' $( [ -f "$SESSIONS" ] && echo "$SESSIONS" )
+  sep="" ; printf '['
+  if [ -f "$SESSIONS" ]; then
+    while IFS= read -r n; do
+      printf '%s{"name": "%s", "state": "done"}' "$sep" "$n"; sep=", "
+    done < "$SESSIONS"
+  fi
+  echo ']'
   exit 0
 fi
 [ "${1-}" = stop ] && exit 0
@@ -96,41 +98,36 @@ while [ $# -gt 0 ]; do
     *)                 prompt="$1"; shift ;;
   esac
 done
-files=no write=none
+# One interpreter per call reads the whole grant: this stub runs on every call
+# the runner makes, and an interpreter start per question was most of the
+# test's wall time once nothing slept.
+files=no denies_writes=no blanks=no write=none
 if [ -n "$settings" ]; then
-  python3 -c '
+  read -r files denies_writes blanks write < <(python3 -c '
 import json, sys
-allow = json.load(open(sys.argv[1]))["permissions"]["allow"]
-sys.exit(0 if any("gh issue create" in a for a in allow) else 1)
-' "$settings" && files=yes
-  write="$(python3 -c '
-import json, sys
-allow = json.load(open(sys.argv[1]))["permissions"]["allow"]
+grant = json.load(open(sys.argv[1]))
+allow = grant["permissions"]["allow"]
+deny = grant["permissions"].get("deny", [])
+env = grant.get("env", {})
+yn = lambda b: "yes" if b else "no"
 w = [a for a in allow if a in ("Write", "Edit") or a.startswith(("Write(", "Edit("))]
-print("bare" if "Write" in w or "Edit" in w else ",".join(w) or "none")
-' "$settings")"
-  # A bare Edit deny covers Write as well, and deny beats allow, so it
-  # cancels every scoped write rule the grant carries.
-  denies_writes="$(python3 -c '
-import json, sys
-deny = json.load(open(sys.argv[1]))["permissions"].get("deny", [])
-print("yes" if "Edit" in deny or "Write" in deny else "no")
-' "$settings")"
+print(
+    yn(any("gh issue create" in a for a in allow)),
+    # A bare Edit deny covers Write as well, and deny beats allow, so it
+    # cancels every scoped write rule the grant carries.
+    yn("Edit" in deny or "Write" in deny),
+    # A --bg session never sees the launcher environment, so the settings file
+    # is what has to blank all three; this stub cannot prove the inheritance.
+    yn(all(env.get(n) == "" for n in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"))),
+    "bare" if "Write" in w or "Edit" in w else ",".join(w) or "none",
+)
+' "$settings")
 fi
 # Which billing variables reached this call, by name: the runner must start
 # every session on the subscription login, whatever its caller exported.
 auth="$(for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
   [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
-# A --bg session never sees the launcher's environment, so the settings file
-# is what has to blank all three; this stub cannot prove the inheritance.
-blanks=no
-[ -n "$settings" ] && python3 -c '
-import json, sys
-env = json.load(open(sys.argv[1])).get("env", {})
-names = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
-sys.exit(0 if all(env.get(n) == "" for n in names) else 1)
-' "$settings" && blanks=yes
-echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
+echo "$mode files-issues=$files write=$write denies-all-writes=$denies_writes told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
 
 after() { printf '%s\n' "$prompt" | sed -n "s/.*$1 \([^ ]*\).*/\1/p"; }
 case "$prompt" in
@@ -139,7 +136,7 @@ case "$prompt" in
   */kit:observe\ file*)
     cp "$FILE_REPLY" "$(after --reply)" ;;
   *)
-    sleep "${SHIP_STUB_DELAY:-0}"; echo "ship-ticket stub ran" ;;
+    echo "ship-ticket stub ran" ;;
 esac
 [ "$mode" = bg ] && echo "$name" >> "$SESSIONS"
 exit 0
@@ -174,15 +171,15 @@ GH
   mkdir -p "$LABELS_DIR"
   : > "$CALLS"; : > "$GH_CALLS"
   export CALLS GH_CALLS SESSIONS FILE_REPLY LABELS_DIR
-  # The background poll, shortened, but kept at the script's floor: a session
-  # that ends faster than that is the anomaly a test here is not about.
-  export SHIP_STARTABLE_BG_POLL=5
+  # The floor off and the background poll at nothing, so no stub has to sleep
+  # past five seconds to look like real work. The floor cases unset the first.
+  export SHIP_STARTABLE_MIN_SECONDS=0
+  export SHIP_STARTABLE_BG_POLL=0
 
   PR_LIST_FIXTURE="$SANDBOX/pr-list.json"
   echo '[]' > "$PR_LIST_FIXTURE"
 
-  SHIP_STUB_DELAY=0
-  export REPLY_FILE PR_LIST_FIXTURE SHIP_STUB_DELAY
+  export REPLY_FILE PR_LIST_FIXTURE
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   # The script writes its log under $HOME; keep that inside the sandbox.
   export HOME="$SANDBOX"
@@ -281,7 +278,6 @@ end_sandbox
 # ========================================================================
 
 new_sandbox "a PR whose branch carries no issue number is still found"
-SHIP_STUB_DELAY=6
 reply <<'R'
 <!-- kit-startable: begin -->
 bug: 52
@@ -297,7 +293,6 @@ assert_lacks "$out" "ANOMALY" "a clean ship is not reported as an anomaly"
 end_sandbox
 
 new_sandbox "a PR closing a different issue is not claimed"
-SHIP_STUB_DELAY=6
 reply <<'R'
 <!-- kit-startable: begin -->
 bug: 52
@@ -614,6 +609,54 @@ assert_has "$(cat "$CALLS")" "p files-issues" "the list call is a -p call"
 assert_lacks "$(grep '/kit:list' "$CALLS")" "bg " "no list call is a background session"
 assert_has "$(grep 'ship-ticket 52' "$CALLS")" "bg " "the ship call is a background session"
 assert_lacks "$(cat "$SESSIONS" 2>/dev/null)" "list-" "no list session is left to stop"
+end_sandbox
+
+# ========================================================================
+# AC · A call or session that returns under the operator's floor with
+#      nothing to show is an anomaly, never a clean result.
+# ========================================================================
+
+# Every other case runs with the floor off. These unset it, so the runner falls
+# back to the five seconds an operator gets, which a stub that answers at once
+# is under on any machine. Each ship case links a PR to the ticket, so a runner
+# that stopped checking the floor would report a ship rather than an anomaly.
+
+new_sandbox "a list call that returns at once with no output stops the run"
+unset SHIP_STARTABLE_MIN_SECONDS
+: > "$REPLY_FILE"
+out="$(run bug)"
+assert_has "$out" "did not behave like a resolved plugin command" "the run stops on the floor"
+assert_lacks "$out" "unreadable" "rather than reading the empty reply as a label"
+end_sandbox
+
+new_sandbox "a print-mode ship call that returns at once is an anomaly"
+unset SHIP_STARTABLE_MIN_SECONDS
+reply <<'R'
+<!-- kit-startable: begin -->
+bug: 52
+<!-- kit-startable: end -->
+R
+pr_list <<'J'
+[{"number":61,"state":"OPEN","closingIssuesReferences":[{"number":52}]}]
+J
+out="$(run bug)"
+assert_has "$out" "ANOMALY on #52" "the fast return is flagged"
+assert_lacks "$out" "shipped #52" "even with a PR linked to the ticket"
+end_sandbox
+
+new_sandbox "a background ship session that finishes at once is an anomaly"
+unset SHIP_STARTABLE_MIN_SECONDS
+reply <<'R'
+<!-- kit-startable: begin -->
+bug: 52
+<!-- kit-startable: end -->
+R
+pr_list <<'J'
+[{"number":61,"state":"OPEN","closingIssuesReferences":[{"number":52}]}]
+J
+out="$(run bug --bg)"
+assert_has "$out" "ANOMALY on #52" "the fast session is flagged"
+assert_lacks "$out" "shipped #52" "even with a PR linked to the ticket"
 end_sandbox
 
 # ========================================================================
