@@ -78,10 +78,13 @@ Read each one's vote:
 - **`criteria-reviewer`, `stakes-reviewer`** — their `**Vote:**` line, and for investigate,
   the reasons and where they point.
 - **`shape-reviewer`** — it hands back a review, not a vote, because `kit:ticket-loop` posts
-  that review as written. **Investigate when it carries a contested finding or an accreted
-  interface finding** — `kit:shape-review` says why neither has an After a pass may apply.
-  Anything else votes trust automation, `**Not judged:**` lines and questions for the
-  author included: code the axis does not reach is not a reason to look.
+  that review as written. **Investigate where `kit:shape-review` says the comment holds
+  the PR**, and nowhere else — it states the rule once, so the pass before the PR and
+  this vote reach the same decision on the same head. Where a strong candidate is the
+  reason, quote its `**Strong candidate:**` line, so the person at the hold reads which
+  move it is and what settles it. Anything else votes trust automation, a contested
+  finding with no strong candidate, `**Not judged:**` lines and questions for the
+  author included.
 - **An agent that failed, or handed back nothing a vote can be read from, votes
   investigate**, its reason that the pass failed and why. A missing judgment is never a
   silent pass.
