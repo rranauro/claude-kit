@@ -66,20 +66,22 @@ new_sandbox() {
   REPLY_FILE="$SANDBOX/list-reply.txt"
   mkdir -p "$SANDBOX/bin"
 
-  # Answers `/kit:list` from the fixture and anything else with a token line, so
-  # a ship-ticket call is never mistaken for the under-floor return that means
-  # the plugin failed to resolve. A `--bg` launch does its work at once — writing
+  # Answers `/kit:list` from the fixture and anything else with a token line.
+  # Every call returns at once, which clears the runner's too-fast floor only
+  # because the sandbox below turns it off. A `--bg` launch does its work at once — writing
   # whichever reply file its prompt names — and `agents --json` then reports
   # every session it launched as done. Each call is logged with its launcher and
   # whether its grant may file issues, which are what the drain criteria are about.
   cat > "$SANDBOX/bin/claude" <<'CLAUDE'
 #!/usr/bin/env bash
 if [ "${1-}" = agents ]; then
-  python3 -c '
-import json, sys
-names = [l.strip() for l in open(sys.argv[1])] if len(sys.argv) > 1 else []
-print(json.dumps([{"name": n, "state": "done"} for n in names]))
-' $( [ -f "$SESSIONS" ] && echo "$SESSIONS" )
+  sep="" ; printf '['
+  if [ -f "$SESSIONS" ]; then
+    while IFS= read -r n; do
+      printf '%s{"name": "%s", "state": "done"}' "$sep" "$n"; sep=", "
+    done < "$SESSIONS"
+  fi
+  echo ']'
   exit 0
 fi
 [ "${1-}" = stop ] && exit 0
