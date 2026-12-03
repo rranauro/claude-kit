@@ -80,8 +80,16 @@ PR_URL="https://github.com/${REPO}/pull/${PR_NUM}"
 # Everything below reads the project from this folder, and the on-create hook runs
 # from the session's, which need not be the PR's repository. docs/pr-review.md has
 # the rule; any remote counts, so a fork whose upstream is the PR's repository does.
-if ! git remote -v 2>/dev/null | awk '{print $2}' | sed -E 's#^.*github\.com[:/]##; s#(\.git)?/?$##' |
-     grep -ixF "$REPO" >/dev/null; then
+# The remote that matched is the one the votes fetch from — origin where it names
+# the repository, so a direct checkout fetches exactly as it always did.
+REMOTE="$(git remote -v 2>/dev/null | awk '$3 == "(fetch)" { print $1, $2 }' |
+  sed -E 's# .*github\.com[:/]# #; s#(\.git)?/?$##' |
+  awk -v repo="$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')" '
+    tolower($2) != repo { next }
+    $1 == "origin"      { print $1; found = 1; exit }
+    !first              { first = $1 }
+    END                 { if (!found && first) print first }')"
+if [ -z "$REMOTE" ]; then
   echo "not reviewed: this folder is not a checkout of ${REPO}, so its rules would decide for the wrong project; no review of PR #${PR_NUM}"
   exit 0
 fi
@@ -180,13 +188,24 @@ fi
 
 # Facts about the PR come from GitHub, never the checkout this runs in —
 # /kit:start-review runs it from the main checkout, whose local diff is empty.
-PR_INFO="$(gh pr view "$PR_NUM" --repo "$REPO" --json author,additions,deletions,changedFiles,headRefName \
-  -q '.author.login, .changedFiles, "\(.changedFiles) files changed, +\(.additions) -\(.deletions)", .headRefName' 2>/dev/null)"
+PR_INFO="$(gh pr view "$PR_NUM" --repo "$REPO" --json author,additions,deletions,changedFiles,headRefName,baseRefName \
+  -q '.author.login, .changedFiles, "\(.changedFiles) files changed, +\(.additions) -\(.deletions)", .headRefName, .baseRefName' 2>/dev/null)"
 AUTHOR="$(printf '%s\n' "$PR_INFO" | sed -n 1p)"
 FILES_CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 2p)"
 CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 3p)"
 BRANCH="$(printf '%s\n' "$PR_INFO" | sed -n 4p)"
+BASE="$(printf '%s\n' "$PR_INFO" | sed -n 5p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
+
+# The votes read the PR's base and head from $REMOTE. One that cannot reach them
+# would judge whatever refs the checkout does hold, and advice taken on other refs
+# is worse than none — so an unfetchable PR stops here, before a session is spent.
+# Fetching the base by name also refreshes $REMOTE/$BASE, the ref the stakes vote
+# reads the project's review triggers from.
+if ! git fetch --quiet "$REMOTE" "$BASE" "pull/${PR_NUM}/head" >/dev/null 2>&1; then
+  echo "not reviewed: PR #${PR_NUM}'s base and head could not be fetched from the ${REMOTE} remote, so no vote could judge them; no review of PR #${PR_NUM}"
+  exit 0
+fi
 
 ME="$(gh api user -q .login 2>/dev/null)"
 
@@ -274,6 +293,7 @@ PROMPT="Invoke the kit:visual-review skill through the Skill tool on the pull re
 - PR: ${PR_URL}
 - PR number: ${PR_NUM}
 - Repo: ${REPO}
+- Remote: ${REMOTE}
 - Footer:
 ${FOOTER}"
 
