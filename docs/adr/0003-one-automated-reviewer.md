@@ -19,7 +19,7 @@ implementation of the loop CI already runs.
 We decided that a reviewer which only fires when one particular machine is awake
 is not a reviewer the workflow may depend on, and removed it. Copilot is the only
 automated reviewer; the review prompt survives in
-`plugins/kit/scripts/pr-review.sh` behind `/kit:start-review` and a direct run.
+`plugins/kit/scripts/pr-review.sh` behind a direct run.
 
 ## Considered Options
 

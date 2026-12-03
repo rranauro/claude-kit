@@ -39,7 +39,7 @@ ticket at a time. Run it directly in a terminal and leave; see
 | Command | What it does |
 |---|---|
 | `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body. A CI gate calls it with `unattended` once a review has landed on a PR — see [tending on a CI runner](tending-on-a-runner.md). |
-| `/kit:start-review` | The other side of the workflow: a PR arrives and you have to judge it. Checks the branch out in its own worktree, runs the headless reviewer, and walks the app. Assess-only on a colleague's PR; a fix loop on your own. |
+| `kit:visual-review` | The other side of the workflow, and the way to review a PR: ask Claude to review PR `<n>`. Three independent votes give the advice; attended, it probes a code-only suspicion in a review worktree. On a colleague's PR it drafts questions for the author and posts nothing unasked; on your own, `/kit:review-copilot` is the fix loop. |
 | `/kit:resolve-conflict` | Unsticks a PR stalled on a merge conflict, attended only — a pass may not bring the base into its branch. Merges the base in, puts any resolution that changes behavior in front of you, checks only what the conflict touched, pushes, then runs the ship gate once on the pushed head. |
 | `/kit:walkthrough` | Verifies a branch in-app one step at a time, against a checklist derived from the issue's acceptance criteria and the diff. The position lives in a file, so a bug found mid-walk detours into triage and returns to the same step. |
 
