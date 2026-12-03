@@ -343,6 +343,11 @@ round's Claude review. What changes:
   exists to report on, and none of it moves the advice.
 - **Vote exactly as *Vote* says.** A headless session that ends before all three return
   posts no review at all.
+- **Then read `headRefOid` again.** Each agent resolves the head for itself, so a push
+  while they ran can leave the votes judging different revisions. If it moved since
+  Gather, the advice is requires investigation, its reason that the head moved from
+  `<gathered sha>` to `<new sha>` while the votes ran. The heading names the gathered SHA
+  either way.
 - **No probe, no file, no post, and no question.** Do not write the page, render it, or
   ask about screenshots. The script delivers.
 - **Your final message is the comment**, and nothing else — no preamble, no closing
