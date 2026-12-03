@@ -383,8 +383,15 @@ round's Claude review. What changes:
   either way.
 - **No probe, no file, no post, and no question.** Do not write the page, render it, or
   ask about screenshots. The script delivers.
+- **A contested finding goes out as a lead too, held or not.** Where the shape vote's
+  review carries a heading ending `— contested`, open the final message with that review
+  exactly as handed back, its `<!-- kit-shape-review -->` marker line included, then the
+  comment below. The script posts the block as its own marked comment and labels the PR
+  `kit-shape-lead`, so `kit:improve-codebase-architecture` finds the alternatives
+  whichever way the vote went and decides whether any is worth pursuing. Without a
+  contested finding, emit no block.
 - **Your final message is the comment**, and nothing else — no preamble, no closing
-  remark, no surrounding fence. It is *Template* from the **Advice** line through the
+  remark, no surrounding fence — except that block ahead of it. It is *Template* from the **Advice** line through the
   Shape section, without the details line under the table and without the Probe section,
   framed and extended like this:
 

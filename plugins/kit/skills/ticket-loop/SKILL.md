@@ -406,8 +406,10 @@ cannot lose a race with a green CI.
   pushes, and step 4 has to attest the head it leaves.
 - **Findings, unattended, holding** — where `kit:shape-review` says the
   comment holds the PR, hold as *Holding the PR* below says, with the review as
-  its comment, and add no `kit-shape-lead`: the person at the hold answers the
-  findings, so none is left over as a lead. `kit:visual-review`'s shape vote
+  its comment, then label it `kit-shape-lead` as the case below does. A
+  contested finding's alternatives are a lead whether or not they hold the PR,
+  and `kit:improve-codebase-architecture` decides whether any is worth
+  pursuing. `kit:visual-review`'s shape vote
   reads the same rule, so the pass here and the one at PR open reach the same
   hold decision on the same head.
 - **Findings, unattended, otherwise** — they do not hold the PR, for the reason

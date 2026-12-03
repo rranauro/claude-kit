@@ -337,6 +337,17 @@ run_review() {
   # marker contract /kit:review-copilot reads, and a fenced body posts as literal
   # code. Cut to the last marker — the real body is always the final one — and drop
   # a fence closing at EOF. The log above keeps the unedited output.
+  # A contested shape finding rides ahead of the review as its own marked block, so
+  # the alternatives reach the architecture scan as a lead whichever way the vote
+  # went. Take the last such block before the review's marker; the cut below drops it
+  # from the review itself.
+  local shape
+  shape="$(printf '%s\n' "$body" | awk '
+    /^<!-- kit-shape-review -->/ { buf = ""; on = 1 }
+    /<!-- claude-pr-review -->/  { if (on) keep = buf; on = 0 }
+    on { buf = buf $0 "\n" }
+    END { printf "%s", keep }')"
+
   local start
   start="$(printf '%s\n' "$body" | grep -n '<!-- claude-pr-review -->' | tail -1 | cut -d: -f1)"
   if [ -z "$start" ]; then
@@ -351,6 +362,22 @@ run_review() {
   else
     mkdir -p "$OUT_DIR" || { echo "FAILED: cannot create ${OUT_DIR}" >>"$LOG"; return 1; }
     printf '%s\n' "$body" >"$OUT_FILE" || return 1
+  fi
+  deliver_shape_lead "$shape"
+}
+
+# The review has landed, so a lead that fails to post is logged rather than failing
+# the run. The label follows the comment only when the comment landed: a label with
+# no marked review behind it is a lead the scan finds nothing in.
+deliver_shape_lead() {
+  [ -n "$1" ] || return 0
+  if [ "$POST" = "yes" ]; then
+    printf '%s' "$1" | gh pr comment "$PR_URL" --body-file - >>"$LOG" 2>&1 &&
+      gh pr edit "$PR_URL" --add-label kit-shape-lead >>"$LOG" 2>&1 ||
+      echo "FAILED: shape lead not posted or not labelled kit-shape-lead" >>"$LOG"
+  else
+    printf '%s' "$1" >"${OUT_DIR}/shape-review.md" ||
+      echo "FAILED: cannot write ${OUT_DIR}/shape-review.md" >>"$LOG"
   fi
 }
 
