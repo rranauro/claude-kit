@@ -43,7 +43,7 @@ from reading as "nothing found".
 Fetch both refs, and read only the base until every expectation is written:
 
 ```bash
-git fetch origin <baseRefOid> pull/<n>/head
+git fetch origin <baseRefOid> <headRefOid>    # the SHAs resolved above, not a moving ref
 ```
 
 From the ticket, write what must be true in the diff if the author was
@@ -66,7 +66,8 @@ git diff <base>...<head>
 
 For each expectation, find where the diff meets it — `path:line` at the head,
 from the hunk headers; widen with `-U<n> -- <path>` and read a whole file at
-the head only for a caller outside every hunk — or establish that it does not.
+the head only for code outside every hunk that an expectation or a trace
+needs — unchanged code included — or establish that it does not.
 Then read the diff for what the expectations did not foresee: a changed path a
 criterion depends on, a caller left behind.
 
