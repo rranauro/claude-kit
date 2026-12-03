@@ -40,6 +40,10 @@ rots as the repo drifts and becomes noise that has to be decluttered before real
 work can start. A short ticket that survives is worth more than an exhaustive
 one that misleads.
 
+A criterion about a new surface may name its address — a new page's path, a new
+command, a caller-facing route — because a consumer depends on that address
+itself. What is read there is still stated as the domain concept.
+
 This is the ticket-writing form of a rule `kit:asking-a-human` states in
 general — the register belongs to the reader, not to the pass that wrote it.
 There the reader is a person being asked to decide now; here it is a future
@@ -110,20 +114,25 @@ ticket stops describing anything.
 ## A criterion is a fence, not a route
 
 Write each criterion with a **consumer** as its subject — the caller, the user,
-the neighbouring system — and say what it must observe. A criterion whose
+the neighbouring system — and say what it must observe and where: what a user
+sees, what a caller receives, or what is left stored. A criterion whose
 subject is the code ("the section markers are answered by the HTML layer")
 describes the fix in the grammar of an outcome, and exactly one route satisfies
 it. That contradicts the rule above: a plan meeting the criteria another way has
 not violated the ticket, so a criterion only one plan can meet is not a
 criterion.
 
-Two tests, both cheap:
+Three tests, all cheap:
 
 - Could the implementer satisfy this and still have built the wrong thing? The
   fence is too low.
 - Could they satisfy it *only* by making the change already in your head? It is
   a route. Move it into the problem statement, where it is explicitly
   non-binding.
+- Could the person checking it find where to look without reading the code? If
+  not, it has not named its surface. Ask this of every criterion, however the
+  ticket will be planned — a criterion that names no surface is one nobody can
+  check without first rebuilding the author's intent.
 
 A ticket born from a diagnosis is where this goes wrong, because each finding
 looks like a criterion waiting to be written. It is not. For a refactor the
