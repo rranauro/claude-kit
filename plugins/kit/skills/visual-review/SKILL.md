@@ -12,15 +12,17 @@ license: MIT — Copyright (c) 2026 Matt Pocock (LICENSE); changes Copyright (c)
 The reviewer's side of `visual-pr`. It does not judge the PR itself: three agents do, each in
 a fresh context and each blind to something this skill reads, and the **advice** is theirs.
 Everything this skill reads that an author wrote — the body, the closed round, the
-screenshots — is context for the reader and never changes the advice.
+screenshots — is context for the reader.
 
-**The human reviewer owns Approve and Merge; the PR's author owns its quality.** The advice is advice only. It approves nothing, and an automated reviewer recommending "Approve" is not a reason either way.
+**The human reviewer owns Approve and Merge; the PR's author owns its quality.** The advice is advice only. It approves nothing.
 
 **You are not a fixer, and you do not post.** Every finding is a pointer for the reviewer to look at. Never edit the PR's code, push to its branch, comment, or submit a review. The one exception is the probe's screenshots, which *Post the probe* sends, and only after the reviewer says yes.
 
 ## Gather
 
-Read everything the non-voting context needs before writing anything:
+**Launch the votes first** — *Vote* below — as soon as `gh pr view` names the linked issue,
+and gather the rest while they run. Nothing gathered here reaches an agent, and it is read
+for the non-voting context alone. Read all of it before writing anything:
 
 - **The PR** — `gh pr view <n> --json number,title,author,headRefOid,baseRefName,additions,deletions,body,files,closingIssuesReferences`,
   then `gh pr diff <n>`.
@@ -60,14 +62,16 @@ Read everything the non-voting context needs before writing anything:
 ## Vote
 
 Launch the three through the **Agent tool**, all in one message so they run at once, and
-**wait for all three to return** before writing anything — the Agent tool returns when the
+**wait for all three to return** before writing the page — the Agent tool returns when the
 work is launched, not when it is done. **Pass none of them a model**; each pins its own.
 
-| Agent | Give it | Blind to |
-|---|---|---|
-| `kit:criteria-reviewer` | the PR number and its linked issue's number | the plan, the PR body, every review |
-| `kit:stakes-reviewer` | **the PR number alone** | the ticket, the body, every review — anything more in its message voids its vote |
-| `kit:shape-reviewer` | the PR number | — |
+| Agent | Give it |
+|---|---|
+| `kit:criteria-reviewer` | the PR number and its linked issue's number |
+| `kit:stakes-reviewer` | **the PR number alone** — anything more in its message voids its vote |
+| `kit:shape-reviewer` | the PR number |
+
+Each agent states what it must never read; that blindness is the point of asking it.
 
 Read each one's vote:
 
@@ -75,10 +79,9 @@ Read each one's vote:
   the reasons and where they point.
 - **`shape-reviewer`** — it hands back a review, not a vote, because `kit:ticket-loop` posts
   that review as written. **Investigate when it carries a contested finding or an accreted
-  interface finding**: each is a choice the axis could not make, so a person makes it. Every
-  other finding carries one After that automation applies, so it votes trust automation, and
-  so do `**No shape findings.**`, a `**Not judged:**` line and a question for the author —
-  code the axis does not reach is not a reason to look.
+  interface finding** — `kit:shape-review` says why neither has an After a pass may apply.
+  Anything else votes trust automation, `**Not judged:**` lines and questions for the
+  author included: code the axis does not reach is not a reason to look.
 - **An agent that failed, or handed back nothing a vote can be read from, votes
   investigate**, its reason that the pass failed and why. A missing judgment is never a
   silent pass.
@@ -120,9 +123,8 @@ uploads as it captures, so the probe does not use one. Each suspicion is then:
 - **Cleared** — a Probe row as cleared, its screenshot named.
 - **Inconclusive** — the capture cannot show it. It keeps its Walkthrough step.
 
-**The probe reports; it does not vote.** A reproduction is the strongest thing on the page
-and is written where the reader cannot miss it, but the advice is the three votes'. The
-probe runs only attended, where the person reading it is already looking.
+**The probe reports; it does not vote.** A reproduction is the strongest thing on the page,
+so write it where the reader cannot miss it.
 
 **If it does not answer**, decide once whose failure it is, because only one the PR causes
 is the author's:
@@ -233,7 +235,7 @@ included, when nothing was probed.
 ### Advice
 
 **The first line is the advice**, and every investigate reason sits in the votes table with
-the agent it came from — every one, not the worst. With trust automation, say in one line
+the agent it came from. With trust automation, say in one line
 what each agent judged, so a reviewer who reads only that line knows what the automation was
 trusted on. "Looks fine" is not a why.
 
@@ -279,8 +281,7 @@ declared reviewer's latest review saw HEAD.
 
 **HEAD moved since the closed round** when the head commit's `committedDate` is later than
 the round comment's `updatedAt` — not its creation, since an attended re-run edits it in
-place. Say so here. None of this section changes the advice: a missing review, a stale one,
-a `left for the person` line, Copilot's state.
+place. Say so here.
 
 ### Walkthrough
 

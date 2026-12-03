@@ -175,10 +175,9 @@ who gets a wrong result from a finding.
 _Avoid_: risk, impact, blast radius
 
 **Advice**:
-What `kit:visual-review` tells a pull request's reviewer, from three independent
-votes: **trust automation** when none of `criteria-reviewer`, `stakes-reviewer`
-and `shape-reviewer` votes investigate, **requires investigation** when any one
-does. Advice only — it approves nothing, and nothing else on the page moves it.
+What a review tells a pull request's reviewer, from independent votes: **trust
+automation** when none asks for a look, **requires investigation** when any one
+does. Advice only — it approves nothing, and nothing but the votes moves it.
 _Avoid_: HITL required, verdict (a reclaim pass's conclusion), approval
 
 **Belongs**:
