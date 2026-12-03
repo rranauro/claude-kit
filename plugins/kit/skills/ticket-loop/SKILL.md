@@ -392,24 +392,19 @@ cannot lose a race with a green CI.
   whether to post the review and hold the PR, or post it and let it merge
   unheld, or post it, hold it, and reshape now. Never hold without saying so,
   and hold as *Holding the PR* below says, with the review as its comment.
-  Say which an unattended run would do, by the two unattended cases below:
-  hold, or arm. The second answer posts it and adds `kit-shape-lead`, as the
-  unattended case that does not hold does. The third is the first followed by invoking
+  Say which an unattended run would do, by the two unattended cases below. The
+  second answer posts it and adds `kit-shape-lead`, as *Findings, unattended,
+  otherwise* does. The third is the first followed by invoking
   `kit:reshape <pr-number>` through the Skill tool, here, before step 4 — it
   pushes, and step 4 has to attest the head it leaves.
-- **Findings, unattended, holding** — the comment carries an accreted interface
-  finding, or a contested finding with a `**Strong candidate:**` line. Hold as
-  *Holding the PR* below says, with the review as its comment, and add no
-  `kit-shape-lead`: the person at the hold answers the findings, so nothing is
-  left over as a lead. This is the rule `kit:visual-review`'s shape vote
-  applies, so the shape pass here and the one at PR open reach the same hold
-  decision on the same head. `kit:shape-review` says when a contested finding
-  has a strong candidate, and why its pick is worth stopping the merge for.
-- **Findings, unattended, otherwise** — they do not hold the PR. A finding with
-  one clear fix is not a decision anyone has to make before the merge. A
-  contested one with no strong candidate costs the same to pick after the
-  merge, so a hold would only make a person pick it at a reshape that costs
-  another gate run. Post the review, label it `kit-shape-lead`, and let it
+- **Findings, unattended, holding** — where `kit:shape-review` says the
+  comment holds the PR, hold as *Holding the PR* below says, with the review as
+  its comment, and add no `kit-shape-lead`: the person at the hold answers the
+  findings, so none is left over as a lead. `kit:visual-review`'s shape vote
+  reads the same rule, so the pass here and the one at PR open reach the same
+  hold decision on the same head.
+- **Findings, unattended, otherwise** — they do not hold the PR, for the reason
+  `kit:shape-review` gives. Post the review, label it `kit-shape-lead`, and let it
   merge:
 
   ```
