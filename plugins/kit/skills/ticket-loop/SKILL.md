@@ -526,62 +526,61 @@ cannot lose a race with a green CI.
   A failed write follows `docs/labels.md`: report it and carry on to the derived-plan hold below,
   since nothing here was a hold.
 
-**Then check the freeze, if there is one.** Read the freeze state `freeze`
-step 5 wrote. Absent, skip this and hold below exactly as it says. Present,
-take its base, file list and criteria from the file, never from this session —
-a long run is compacted, and the file is what survives it. Check the head as it
-stands now, after the round's push and any reshape:
+**Then hold it if its plan was derived and its frozen tests, its kind or its
+migration need a look.** The plan `prepare` resolved opens with `/kit:design`'s
+`Designed unattended` line — or nothing below applies. It is the plan's line
+that decides, not whether this run designed it: a firing that resumes a stored
+derived plan owes the same hold.
+
+**Check the freeze first, where `freeze` left its state** (step 5). Take its
+base, file list and criteria from the file, never from this session — a long
+run is compacted, and the file is what survives it. No file, no check: go
+straight to the reasons below. Against the head as it stands now, after the
+round's push and any reshape:
 
 - **The base is still an ancestor** — `git -C <worktree> merge-base
-  --is-ancestor <base> HEAD`. Rewritten history makes the diff below
-  meaningless, so a failure here fails every frozen file.
+  --is-ancestor <base> HEAD`. Rewritten history makes the other two checks
+  meaningless, so a failure here skips them.
 - **No frozen file changed since it** — `git -C <worktree> diff --name-only
   <base> HEAD -- <files>` prints nothing. A deleted or renamed file is changed.
-- **Every frozen file ran, and is green** — one by-path run of the files, as
-  `freeze` step 3 runs them, read per file: more than 0 examples executed, none
-  pending or skipped, all passing. The diff cannot see a test switched off
-  from outside its file — an exclusion filter, a runner option, CI config —
-  and the run can.
+- **Every frozen file ran, and is green** — one by-path run of the files,
+  meeting `freeze` step 3's run checks, except that every file, change and keep
+  alike, must now pass. A pending or skipped example is a file not run. The
+  diff cannot see a test switched off from outside its file — an exclusion
+  filter, a runner option, CI config — and the run can.
 
-**A failed check reverts nothing.** Reverting would push red tests onto a head
-the round already pushed. Attended, stop: name each changed, unexecuted or
-failing frozen file, or say the base is no longer an ancestor, and skip to step
-6 — the PR stays in draft. Unattended, hold it below, with this line first in
-the comment and naming those same files:
+Three reasons then hold it, each on its own:
 
-```
-Held: the frozen acceptance tests did not pass the hand-off check — <file: changed | not run | failing>, … | <the freeze base is no longer an ancestor of the head>.
-```
-
-**Then hold it if its plan was derived and its kind or its migration needs a
-look.** The plan `prepare` resolved opens with `/kit:design`'s `Designed
-unattended` line — or nothing below applies. It is the plan's line that decides,
-not whether this run designed it: a firing that resumes a stored derived plan
-owes the same hold. A freeze check that failed above holds it whatever else
-is true, and two more reasons hold it, each on its own:
-
+- **Its frozen tests failed that check.** Nothing is reverted: that would push
+  red tests onto a head the round already pushed. Attended, this one is not
+  asked — show its line and skip to step 6, so the PR stays in draft.
 - **Its kind.** The issue carries no label the project spells for `bug`,
   `enhancement`, `improve-codebase` or `technical-debt`, so nobody has looked
   at a result whose acceptance is someone looking. `prepare` already has the
-  labels; do not look them up again. **Frozen tests that passed the check
-  above are that look, done mechanically**: where every criterion in the
-  freeze state names a file, this reason does not apply. Where any criterion
-  names none — one recorded *already green* — it applies, and its line names
-  each such criterion. A failed check lifts nothing, since the frozen tests are
-  then no evidence.
+  labels; do not look them up again. **Frozen tests that passed the check are
+  that look, done mechanically**: where every criterion in the freeze state
+  names a file, this reason does not apply. Where any names none — one
+  recorded *already green* — it applies, and its line names each such
+  criterion.
 - **A migration.** The PR's diff against the base adds a schema migration —
   the one its Gist names. Whatever the kind: a migration is the change that
   costs most to take back, and whether a column is needed at all turns on
   reading what the existing rows already answer, which is where a derived
   design is weakest. An edit to an existing migration is not this reason.
 
-Attended, ask, as the shape hold is asked. Unattended, hold it. Either way the
-comment is the line for each reason that applies, in one comment:
+Attended, ask about the kind and the migration, as the shape hold is asked.
+Unattended, hold it. Either way the comment is the line for each reason that
+applies, in one comment, in this order — one of the two frozen-test lines at
+most:
 
 ```
-Held: the plan was designed unattended and this ticket's kind (<kind, or none>) needs someone to look at the result before it merges. <C2, … has no frozen test.>
+Held: the frozen acceptance tests did not pass the hand-off check — <file> (changed | not run | failing), ….
+Held: the frozen acceptance tests did not pass the hand-off check — the freeze base is no longer an ancestor of the head.
+Held: the plan was designed unattended and this ticket's kind (<kind, or none>) needs someone to look at the result before it merges.< C2, C3: no frozen test.>
 Held: the plan was designed unattended and its change adds a migration, which needs someone to look at it before it merges.
 ```
+
+The kind line's trailing clause is dropped when every criterion names a file.
 
 Where a shape hold already applied `kit-hold`, post the comment and skip the
 label write.
