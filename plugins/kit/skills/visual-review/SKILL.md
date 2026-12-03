@@ -333,32 +333,28 @@ nothing and give the local paths, as that section says.
 
 `pr-review.sh` runs this skill in a session with nobody in it — the review that fires
 when a PR opens, and every other run of that script — and hands it an `## Arguments`
-block naming the PR, its repository, its author and a footer. That session's whole
-output is one comment, which the script posts or saves; `kit:review-copilot` then reads
-it as the round's Claude review. What changes:
+block naming the PR, its repository and a footer. That session's whole output is one
+comment, which the script posts or saves; `kit:review-copilot` then reads it as the
+round's Claude review. What changes:
 
 - **Gather only what the votes need**: `gh pr view <n> --repo <repo> --json number,title,headRefOid,closingIssuesReferences`,
   for the title, the head the votes judge, and the issue `criteria-reviewer` is given.
   The non-voting context is not written — at PR open no automated review or closed round
   exists to report on, and none of it moves the advice.
-- **Vote exactly as above**: the same three agents, launched together with what the table
-  gives them, and the advice taken by the same rule. Wait for all three; a headless session
-  that ends before they return posts no review at all.
+- **Vote exactly as *Vote* says.** A headless session that ends before all three return
+  posts no review at all.
 - **No probe, no file, no post, and no question.** Do not write the page, render it, or
   ask about screenshots. The script delivers.
 - **Your final message is the comment**, and nothing else — no preamble, no closing
-  remark, no surrounding fence:
+  remark, no surrounding fence. It is *Template* from the **Advice** line through the
+  Shape section, without the details line under the table and without the Probe section,
+  framed and extended like this:
 
 ```markdown
 <!-- claude-pr-review -->
 ## Automated review — three votes on `<head sha>`
 
-**Advice:** <trust automation | requires investigation> — #<pr> <title>
-<its one line, as *Advice* says>
-
-| Agent | Vote | Why | Where to look |
-|---|---|---|---|
-| <one row per agent, as the page's table> |
+<Template's Advice line, its one line, and the votes table>
 
 ### Inline findings
 - **`<path>:<line>`** — (<agent>) <`[confirmed]` | `[suspected-from-code]` | `investigate`> — <the finding or reason>
@@ -366,14 +362,7 @@ it as the round's Claude review. What changes:
 ### General notes
 - (<agent>) <a finding or investigate reason that names no line>
 
-## Criteria — criteria-reviewer
-<its comment, as handed back, without the marker line>
-
-## Stakes — stakes-reviewer
-<its report, as handed back>
-
-## Shape — shape-reviewer
-<its review, as handed back, without the marker line>
+<Template's three agent sections>
 
 <the Footer argument, verbatim, from its `---` line to its last>
 ```
@@ -382,13 +371,8 @@ it as the round's Claude review. What changes:
 every investigate reason, from all three agents, that names a `path:line` at the head —
 `kit:review-copilot` keys its buckets on exactly that bullet shape, and a finding written
 any other way reaches nobody. One with no line goes under `### General notes`. Drop
-either heading when nothing is under it. The agents' own sections follow as the reasoning
-behind those bullets, never restated or reconciled — the same rule as the page.
+either heading when nothing is under it.
 
-**The marker line comes first and nothing precedes it.** A PR comment carries no author a
-reader can filter on, so the marker is how the round finds this one. Drop every agent's own
+**The marker line comes first, and no other marker follows it.** Drop every agent's own
 marker line, `<!-- kit-shape-review -->` especially: a second marker in this comment would
 read as a shape review posted on its own.
-
-**A failed vote is still a vote**, investigate with its reason, as *Vote* says, so a
-headless run that lost an agent still posts a review whose advice says so.

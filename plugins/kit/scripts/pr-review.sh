@@ -274,7 +274,6 @@ PROMPT="Invoke the kit:visual-review skill through the Skill tool on the pull re
 - PR: ${PR_URL}
 - PR number: ${PR_NUM}
 - Repo: ${REPO}
-- Author: ${AUTHOR}
 - Footer:
 ${FOOTER}"
 
@@ -286,10 +285,11 @@ LOG="$LOGDIR/$(date +%Y%m%d-%H%M%S)-pr${PR_NUM}.log"
 CLAUDE_BIN="$(command -v claude || true)"
 [ -n "$CLAUDE_BIN" ] || CLAUDE_BIN="$HOME/.local/bin/claude"
 
-# A run out of turns dies mid-read and writes no artifact, and reading each changed
-# file is what spends them — the diff arrives in one call however long it is. So the
-# budget grows with the file count from a floor no PR gets less than, to a cap that
-# bounds what one review can cost. An explicit PR_REVIEW_MAX_TURNS wins.
+# A run out of turns dies before its comment and writes no artifact, and reading
+# each changed file is what the votes spend — the diff arrives in one call however
+# long it is. So the budget grows with the file count from a floor no PR gets less
+# than, to a cap that bounds what one review can cost. An explicit
+# PR_REVIEW_MAX_TURNS wins.
 case "$FILES_CHANGED" in ''|*[!0-9]*) FILES_CHANGED=0 ;; esac
 MAX_TURNS=$((60 + 2 * FILES_CHANGED))
 [ "$MAX_TURNS" -gt 150 ] && MAX_TURNS=150

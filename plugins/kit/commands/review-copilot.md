@@ -285,9 +285,7 @@ a merge makes costlier to answer, since the behaviour has then shipped.
 **Unattended, a third does**: the Claude review's advice is requires
 investigation. Three votes asked for a person, and with nobody watching the
 round is the last pass that reads them before the merge — fixing every finding
-answers none of the votes, since a vote is about the whole PR, not a line.
-Attended, the person is the one the votes asked for: the summary quotes the advice and Step 8's question
-carries it. A pass that posts the marker and then dies
+answers none of the votes, since a vote is about the whole PR, not a line. A pass that posts the marker and then dies
 leaves a PR reading as a clean closed round, which is this record inverted:
 
 ```
@@ -396,8 +394,8 @@ Otherwise, ask the user before enabling:
 
 > "Review findings addressed and pushed. Enable auto-merge (<method>) for PR #<N>? GitHub will merge once checks pass."
 
-Where the Claude review's advice is requires investigation, put it and each
-reason, with its agent, above the question — it is what the votes asked you to look at.
+Where the Claude review's advice is requires investigation, show Step 5's quote
+of it above the question — attended, the person is who the votes asked for.
 
 - On approval, run `gh pr merge <PR#> --auto --<method>` (use the PR number resolved in Step 1).
 - If the command errors because auto-merge is already enabled or the PR is already merged, that's fine — report and continue.

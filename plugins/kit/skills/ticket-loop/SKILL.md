@@ -342,10 +342,8 @@ has closed.
 **2 · Collate and address them.** Invoke `kit:review-copilot` via the Skill tool
 with the PR number, against the local branch, adding `unattended` when this pass
 is. It triages both sources and pushes what it fixes; that push is its own and
-this phase is built around it, not against it. The token is what lets the
-Claude review's requires-investigation advice hold the PR: attended, that advice
-is put to the person instead, and an unattended pass that left the token off
-would arm a PR three votes asked someone to look at.
+this phase is built around it, not against it. Without the token, the Claude
+review's requires-investigation advice cannot hold the PR.
 
 **Where it reports a hold it meant to write and could not, the PR stays in
 draft.** Skip to step 6 and say the hold is not in place. Step 5 reads the

@@ -7,8 +7,8 @@ skill's — three independent votes and the advice taken from them — and keepi
 one copy is what makes a second pass comparable to the first.
 
 The script's prompt only names the skill's *Headless* section. The facts only
-the script knows at run time — the PR, its number, the repo, the author, the
-footer — follow it as a `## Arguments` block, which that section refers to by
+the script knows at run time — the PR, its number, the repo, the footer —
+follow it as a `## Arguments` block, which that section refers to by
 name. A fact the section starts naming has to be added to that block in the
 script, or the session is told to use a value nobody gave it.
 
