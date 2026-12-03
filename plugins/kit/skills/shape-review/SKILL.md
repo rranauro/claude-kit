@@ -8,9 +8,8 @@ license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/cla
 
 Judge what one diff introduces, on `kit:rails-codebase-design` — a pull
 request's, or one between two refs before any PR exists.
-**Placement is in scope** — `kit:visual-review` leaves it to the author; this
-skill judges it, because the author it reviews is usually an unattended agent
-whose design nobody argued with.
+**Placement is in scope** — this skill judges it, because the author it reviews
+is usually an unattended agent whose design nobody argued with.
 
 **Change nothing.** No label, no commit, no push, no post, no file in the
 working tree. The comment is the whole output, and posting it is the reader's

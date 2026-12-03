@@ -174,6 +174,12 @@ decision touches; from cost, what a scan candidate burdens; and from affected,
 who gets a wrong result from a finding.
 _Avoid_: risk, impact, blast radius
 
+**Advice**:
+What a review tells a pull request's reviewer, from independent votes: **trust
+automation** when none asks for a look, **requires investigation** when any one
+does. Advice only — it approves nothing, and nothing but the votes moves it.
+_Avoid_: HITL required, verdict (a reclaim pass's conclusion), approval
+
 **Belongs**:
 A property of a review finding against the PR it was raised on: the defect would
 not be the same on the base branch without the diff. The diff introduced it, made
