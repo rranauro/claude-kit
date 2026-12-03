@@ -126,6 +126,13 @@ goes:
 protects this ticket from the sweep hides it from that listing.
 `gh issue list --label ready-for-human` is how a person finds one waiting.
 
+### 3b. Write each slice's criteria by `kit:writing-tickets`
+
+Step 3 drafts the slices; their acceptance criteria are written by
+`kit:writing-tickets` — invoke it through the Skill tool before writing the
+first one, so each names its consumer and its observable surface. A breakdown is where most unattended plans start, and the agent that
+picks a slice up reads its criteria and nothing that was said here.
+
 ### 5a. Make the edges machine-readable
 
 `/kit:ship-ticket` picks up these tickets as their blockers merge, so it has to read the edges without a human having named the issue. Prose cannot carry that: a bare `#123` appears in ordinary issue text all the time, and a wrong match starts work whose dependency has not landed.
@@ -202,6 +209,8 @@ A reference to the parent issue on the tracker (if the source was an existing is
 The end-to-end behaviour this ticket makes work, from the user's perspective — not layer-by-layer implementation.
 
 ## Acceptance criteria
+
+Each names its consumer and where that consumer observes the outcome. (Local addition — see 3b.)
 
 - [ ] Criterion 1
 - [ ] Criterion 2

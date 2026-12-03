@@ -138,6 +138,12 @@ a criterion at all: it belongs in the problem statement, where it is
 non-binding. Distinct from routing a ticket to an agent or a person.
 _Avoid_: prescription, implementation detail, how-to
 
+**Observable surface**:
+Where a criterion's consumer observes its outcome: what a user sees, what a
+caller receives, or what is left stored. `kit:writing-tickets` asks every
+criterion to name one.
+_Avoid_: endpoint, interface
+
 ### Asking a human
 
 **Entry point**:
