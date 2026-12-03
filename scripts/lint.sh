@@ -214,17 +214,19 @@ echo "==> kit names resolve"
 # resolve to a skill, command or agent the kit still ships. The other direction
 # is ruled out by name: the maintenance plugin installs separately, so a core
 # prompt naming one of its pieces reaches nothing wherever it is absent.
-# `kit:ship` opens the lease worktree-reclaim.sh writes, and is no piece.
+# Bare `kit:ship` opens the lease worktree-reclaim.sh writes, and is no piece;
+# written as `/kit:ship` it would be a command, so that form still resolves.
 this_failed=0
 k=plugins/kit
 while IFS=: read -r file line hit; do
   name="${hit#*:}"
   case "$hit" in
-    *maintenance:*) fail "$file:$line names maintenance:$name, a piece of a plugin core never names" ;;
-    *kit:ship) ;;
-    *) [ -d "$k/skills/$name" ] || [ -f "$k/commands/$name.md" ] || [ -f "$k/agents/$name.md" ] ||
-         fail "$file:$line names kit:$name, which the kit does not ship" ;;
+    *maintenance:*) fail "$file:$line names maintenance:$name, a piece of a plugin core never names"; continue ;;
+    */kit:ship) ;;
+    *kit:ship) continue ;;
   esac
+  [ -d "$k/skills/$name" ] || [ -f "$k/commands/$name.md" ] || [ -f "$k/agents/$name.md" ] ||
+    fail "$file:$line names kit:$name, which the kit does not ship"
 done < <(grep -rnoE --include='*.md' --include='*.sh' '(^|[^a-z0-9-])(kit|maintenance):[a-z0-9][a-z0-9-]*' "$k")
 [ "$this_failed" -eq 1 ] || echo "  ok   every kit: name resolves, and none names the maintenance plugin"
 
