@@ -17,6 +17,9 @@ decision.
 
 **Arguments:** a pull request number, or a base and a head — two git refs, for
 a diff no PR has been opened on. One token is a PR; two are the refs.
+The caller may also name the PR's repository and the git remote that holds
+it: `<remote>` below is that remote, else `origin`, and a named repository
+goes on every `gh` call as `--repo`.
 
 ## 1 — Gather
 
@@ -25,7 +28,7 @@ locally against them. A PR's SHAs come from GitHub, with its head fetched:
 
 ```bash
 gh pr view <n> --json headRefOid,baseRefOid
-git fetch origin pull/<n>/head        # lands in FETCH_HEAD; creates no branch
+git fetch <remote> pull/<n>/head      # lands in FETCH_HEAD; creates no branch
 ```
 
 Two refs are already local, so nothing is asked of GitHub and nothing fetched:

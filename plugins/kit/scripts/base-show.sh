@@ -16,7 +16,8 @@ set -uo pipefail
 # `symlink` for content follows a link the rule says to treat as missing.
 # `tests/base-show.sh` holds it to the bytes.
 #
-# <rev> is always `origin/<base>`. Links are resolved inside that tree alone, so
+# <rev> is always a remote's tracking ref of the base — `origin/<base>`, or a
+# fork checkout's `upstream/<base>`. Links are resolved inside that tree alone, so
 # a pass whose own branch retargets one, or edits the file it points to, still
 # reads the base's version.
 

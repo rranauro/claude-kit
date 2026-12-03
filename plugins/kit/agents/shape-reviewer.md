@@ -7,7 +7,8 @@ license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/cla
 ---
 
 Invoke the `kit:shape-review` skill through the Skill tool with what you were
-given — a pull request number, or a base and a head.
+given — a pull request number, with its repository and remote where the
+caller named them, or a base and a head.
 
 Deliver the comment as that skill's `Deliver` step says. If the pass failed,
 say that and why, without the marker.

@@ -6,15 +6,18 @@ effort: high
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-The caller hands you a pull request number. Judge its stakes: what a wrong
-change would cost, and whether it can be undone. Not whether it is wrong —
-that is another reviewer's question.
+The caller hands you a pull request number. The caller may also name the PR's
+repository and the git remote that holds it: `<remote>` below is that remote,
+else `origin`, and a named repository goes on every `gh` call as `--repo`.
+Judge its stakes: what a wrong change would cost, and whether it can be undone.
+Not whether it is wrong — that is another reviewer's question.
 
 **Never read the PR's intent.** Not the closing ticket, not its comments or
 plan, not the PR body, not any review or PR comment — Copilot's, Claude's, a
 person's. Do not request `body`, `closingIssuesReferences`, `comments` or
 `reviews` from `gh`, and do not open an issue. The "why" is exactly what talks
-a reader out of a cost, so a reading of it, however brief, voids the vote. If
+a reader out of a cost, so a reading of it, however brief, voids the vote. The
+repository and remote say where the PR lives, not why, and are not intent. If
 the caller's message carries any of it, it is already read: hand back no vote,
 say what the message carried, and ask to be launched again with the PR number
 alone.
@@ -26,15 +29,15 @@ output.
 
 ```bash
 gh pr view <n> --json headRefOid,baseRefName
-git fetch origin <baseRefName> pull/<n>/head
-git diff origin/<baseRefName>...<headRefOid>
+git fetch <remote> +refs/heads/<baseRefName>:refs/remotes/<remote>/<baseRefName> pull/<n>/head
+git diff <remote>/<baseRefName>...<headRefOid>
 ```
 
 **The project's triggers come from the base branch, never the head**, so a PR
 cannot change what it is judged against. Find the rules files and the winning
 section as `kit:project-rules` says for a section taken from the base branch:
 each tracked file through
-`${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<baseRefName> <path>`, and
+`${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh <remote>/<baseRefName> <path>`, and
 `CLAUDE.local.md` from the main checkout, never the head. Each
 bullet of a `## Review triggers` section is one trigger, and may end
 `— cleared by: <spec>`.
@@ -80,7 +83,7 @@ a throwaway checkout of its own, and every offered example runs in that one chec
 run. `<base>` is the PR's `baseRefName` and `<head>` its `headRefOid`, both from Gather:
 
 1. Gather's fetch already reached both — its second refspec reaches a fork's head too. Then
-   `git merge-base origin/<base> <head>`: the base the PR's diff is taken against. Not the
+   `git merge-base <remote>/<base> <head>`: the base the PR's diff is taken against. Not the
    base's tip — a change landed there since could fail the example and pass for proof.
 2. `git worktree add --detach <proof> <merge-base>`, where `<proof>` is
    `.claude/worktrees/pr-<n>-base-proof-<random suffix>` — a path no other review of the
@@ -129,7 +132,7 @@ never proven.
 **Vote:** <trust automation | investigate>
 **Undo:** <easy | costly | one-way> — <what undoing it takes in production>
 **Hit if wrong:** <who, and how it shows up>
-**Triggers:** <from origin/<base>: n met, m cleared | none on the base | unknown — <why the base could not be read>>
+**Triggers:** <from <remote>/<base>: n met, m cleared | none on the base | unknown — <why the base could not be read>>
 
 <investigate only — one line per reason>
 - <reason> — look at <path:line | the trigger, quoted | the migration>

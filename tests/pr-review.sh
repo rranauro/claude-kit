@@ -69,7 +69,7 @@ new_sandbox() {
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7" ;;
+  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7"; echo "main" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
   *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
 esac
@@ -84,7 +84,20 @@ while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shif
 for v in $KIT_BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
-  chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude"
+  # A fetch reaches no network here: it records the remote it was sent to, and
+  # fails when the case says the PR cannot be fetched. Everything else is git.
+  cat > "$SANDBOX/bin/git" <<GIT
+#!/usr/bin/env bash
+for arg; do
+  [ "\$arg" = fetch ] || continue
+  printf '%s\n' "\$*" >> "\$FETCH_SEEN"
+  [ -n "\${GIT_FETCH_FAIL:-}" ] && exit 128
+  exit 0
+done
+exec "$(command -v git)" "\$@"
+GIT
+  chmod +x "$SANDBOX/bin/gh" "$SANDBOX/bin/claude" "$SANDBOX/bin/git"
+  export FETCH_SEEN="$SANDBOX/fetch-seen"
   export PR_FILES="$SANDBOX/pr-files"
   export PROMPT_SEEN="$SANDBOX/prompt-seen"
   export TURNS_SEEN="$SANDBOX/turns-seen"
@@ -106,7 +119,7 @@ review() { OUT="$(cd "${RUN_FROM:-$MAIN}" && "$SCRIPT" "$@" 7 2>&1)"; }
 end_sandbox() {
   PATH="$ORIG_PATH"
   HOME="$ORIG_HOME"
-  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL
+  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL GIT_FETCH_FAIL
   rm -rf "$SANDBOX"
 }
 
@@ -336,6 +349,34 @@ git -C "$MAIN" remote set-url origin https://github.com/me/repo.git
 git -C "$MAIN" remote add upstream https://github.com/owner/repo.git
 review --repo owner/repo --if-opted-in
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "a fork's votes are fetched from its upstream, never its origin"
+rails_project
+git -C "$MAIN" remote set-url origin https://github.com/me/repo.git
+git -C "$MAIN" remote add upstream https://github.com/owner/repo.git
+review --repo owner/repo
+fetched="$(cat "$FETCH_SEEN" 2>/dev/null)"
+assert_has "$fetched" "upstream +refs/heads/main:refs/remotes/upstream/main pull/7/head" "the base and the PR's head come from upstream"
+assert_lacks "$fetched" "origin" "nothing is fetched from the fork"
+assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" '- Remote: upstream' "the session is told which remote holds the PR"
+end_sandbox
+
+new_sandbox "a direct checkout fetches from origin, as before"
+rails_project
+git -C "$MAIN" remote add mirror https://github.com/owner/repo.git
+review
+assert_has "$(cat "$FETCH_SEEN" 2>/dev/null)" "origin +refs/heads/main:refs/remotes/origin/main pull/7/head" "origin wins where it names the repository"
+assert_has "$(cat "$PROMPT_SEEN" 2>/dev/null)" '- Remote: origin' "the session is told origin"
+end_sandbox
+
+new_sandbox "a PR the checkout cannot fetch gets a reason, not advice"
+rails_project
+GIT_FETCH_FAIL=1 review
+[ -e "$PROMPT_SEEN" ] && bad "a session voted on refs it could not fetch" || ok "no session ran"
+assert_has "$OUT" "not reviewed" "says it did not review"
+assert_has "$OUT" "origin" "names the remote it tried"
+assert_lacks "$(ls "$MAIN"/tmp/reviews/pr-7 2>/dev/null)" "claude-review.md" "no review was written"
 end_sandbox
 
 new_sandbox "an ssh remote matches whatever its case"

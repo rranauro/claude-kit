@@ -7,7 +7,10 @@ license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/cla
 ---
 
 The caller hands you a pull request number, and optionally the issue it is
-judged against. Change nothing: no file, no commit, no label, no post.
+judged against. The caller may also name the PR's repository and the git remote that holds
+it: `<remote>` below is that remote, else `origin`, and a named repository
+goes on every `gh` call as `--repo`. Change nothing: no file, no commit, no label, no
+post.
 
 **Presume the author rigorously met the ticket.** You are not asked whether the
 PR is good. You are asked whether anything in the diff disproves that one
@@ -43,7 +46,7 @@ from reading as "nothing found".
 Fetch both refs, and read only the base until every expectation is written:
 
 ```bash
-git fetch origin <baseRefOid> <headRefOid>    # the SHAs resolved above, not a moving ref
+git fetch <remote> <baseRefOid> <headRefOid>    # the SHAs resolved above, not a moving ref
 ```
 
 From the ticket, write what must be true in the diff if the author was

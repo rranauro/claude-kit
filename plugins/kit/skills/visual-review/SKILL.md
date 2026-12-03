@@ -68,8 +68,11 @@ work is launched, not when it is done. **Pass none of them a model**; each pins 
 | Agent | Give it |
 |---|---|
 | `kit:criteria-reviewer` | the PR number and its linked issue's number |
-| `kit:stakes-reviewer` | **the PR number alone** — anything more in its message voids its vote |
+| `kit:stakes-reviewer` | **the PR number alone**, with the repository and remote below — anything more in its message voids its vote |
 | `kit:shape-reviewer` | the PR number |
+
+**Where the caller named the PR's repository and the remote that holds it, give both to
+every agent as well**, as `repo <owner/name>, remote <name>` — headless always does.
 
 Each agent states what it must never read; that blindness is the point of asking it.
 
@@ -362,7 +365,8 @@ nothing and give the local paths, as that section says.
 
 `pr-review.sh` runs this skill in a session with nobody in it — the review that fires
 when a PR opens, and every other run of that script — and hands it an `## Arguments`
-block naming the PR, its repository and a footer. That session's whole output is one
+block naming the PR, its repository, the remote it fetched the PR's base and head from, and
+a footer. That session's whole output is one
 comment, which the script posts or saves; `kit:review-copilot` then reads it as the
 round's Claude review. What changes:
 
