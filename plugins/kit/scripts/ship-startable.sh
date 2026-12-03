@@ -111,6 +111,8 @@ if project_path:
             if item not in combined:
                 combined.append(item)
         perms[key] = combined
+merged.setdefault("env", {}).update(
+    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
 json.dump(merged, sys.stdout, indent=2)
 PY
 
@@ -162,6 +164,8 @@ for path in dict.fromkeys([reply, os.path.realpath(reply)]):
     perms["allow"].append(f"Edit(/{path}/**)")
 for path in dict.fromkeys([repo, os.path.realpath(repo)]):
     perms["deny"].append(f"Edit(/{path}/**)")
+grant.setdefault("env", {}).update(
+    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
 json.dump(grant, sys.stdout, indent=2)
 PY
 
@@ -176,6 +180,21 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 # slept — leaves an operator with no way to find what it wrote.
 log "log: $LOG"
 log "follow it with: tail -f $LOG"
+
+# An exported key always beats the subscription login, so a key in the
+# operator's profile or on a CI runner would bill every session to the API
+# account without a word. Unsetting it here reaches a print-mode session and
+# nothing else: a --bg session is forked by the long-lived Claude daemon and
+# never sees this shell's environment. The guarantee is therefore the blank
+# `env` block written into both settings files above, which every session
+# loads whichever way it starts. This loop keeps the print-mode cover and the
+# log line. Names only: the log is local, and a value has no business in it.
+CLEARED=""
+for var in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
+  [ -n "${!var:-}" ] && CLEARED="${CLEARED:+$CLEARED }$var"
+  unset "$var"
+done
+[ -n "$CLEARED" ] && log "cleared ${CLEARED} — every session runs on the subscription login"
 
 log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECONDS} model=${MODEL} bg=${BG} observations=${OBS}"
 

@@ -117,7 +117,20 @@ deny = json.load(open(sys.argv[1]))["permissions"].get("deny", [])
 print("yes" if "Edit" in deny or "Write" in deny else "no")
 ' "$settings")"
 fi
-echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told $prompt" >> "$CALLS"
+# Which billing variables reached this call, by name: the runner must start
+# every session on the subscription login, whatever its caller exported.
+auth="$(for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
+  [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
+# A --bg session never sees the launcher's environment, so the settings file
+# is what has to blank all three; this stub cannot prove the inheritance.
+blanks=no
+[ -n "$settings" ] && python3 -c '
+import json, sys
+env = json.load(open(sys.argv[1])).get("env", {})
+names = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
+sys.exit(0 if all(env.get(n) == "" for n in names) else 1)
+' "$settings" && blanks=yes
+echo "$mode files-issues=$files write=$write denies-all-writes=${denies_writes:-no} told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
 
 after() { printf '%s\n' "$prompt" | sed -n "s/.*$1 \([^ ]*\).*/\1/p"; }
 case "$prompt" in
@@ -601,6 +614,60 @@ assert_has "$(cat "$CALLS")" "p files-issues" "the list call is a -p call"
 assert_lacks "$(grep '/kit:list' "$CALLS")" "bg " "no list call is a background session"
 assert_has "$(grep 'ship-ticket 52' "$CALLS")" "bg " "the ship call is a background session"
 assert_lacks "$(cat "$SESSIONS" 2>/dev/null)" "list-" "no list session is left to stop"
+end_sandbox
+
+# ========================================================================
+# AC · Every session runs on the subscription login, whatever the caller
+#      exported, and the log says a key was cleared.
+# ========================================================================
+
+with_billing_env() { # args... -> runs the script with all three exported
+  ANTHROPIC_API_KEY=sk-test-not-a-key ANTHROPIC_AUTH_TOKEN=token-test \
+    ANTHROPIC_BASE_URL=https://proxy.invalid run "$@"
+}
+
+new_sandbox "an exported API key reaches no print-mode session"
+reply <<'R'
+<!-- kit-startable: begin -->
+bug: 52
+<!-- kit-startable: end -->
+R
+out="$(with_billing_env bug)"
+assert_has "$(grep '/kit:list' "$CALLS")" "auth=none" "the list call does not inherit the key"
+assert_has "$(grep 'ship-ticket 52' "$CALLS")" "auth=none" "the ship call does not inherit the key"
+assert_has "$out" "cleared ANTHROPIC_API_KEY" "the log says the key was cleared"
+assert_lacks "$out" "sk-test-not-a-key" "and never prints its value"
+end_sandbox
+
+new_sandbox "an exported API key reaches no background session"
+seed_store
+reply <<'R'
+<!-- kit-startable: begin -->
+bug:
+<!-- kit-startable: end -->
+R
+file_reply <<'F'
+filed: 90
+F
+pr_list <<'J'
+[{"number":91,"state":"OPEN","closingIssuesReferences":[{"number":90}]}]
+J
+out="$(with_billing_env bug --observations)"
+assert_lacks "$(cat "$CALLS")" "auth=ANTHROPIC" "no session inherits any billing variable"
+assert_has "$(grep '/kit:observe file' "$CALLS")" "auth=none" "the filing session included"
+assert_lacks "$(cat "$CALLS")" "blanks-auth=no" "every session's settings blank all three"
+assert_has "$(grep 'ship-ticket\|/kit:list' "$CALLS")" "blanks-auth=yes" "the ship grant blanks them"
+assert_has "$(grep '/kit:observe file' "$CALLS")" "blanks-auth=yes" "the filing grant blanks them"
+end_sandbox
+
+new_sandbox "an unset key is not reported as cleared"
+reply <<'R'
+<!-- kit-startable: begin -->
+bug:
+<!-- kit-startable: end -->
+R
+out="$(unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; run bug)"
+assert_lacks "$out" "cleared" "nothing is said when nothing was exported"
 end_sandbox
 
 # ------------------------------------------------------------------------
