@@ -4,7 +4,7 @@ set -uo pipefail
 # Where a review lands, asserted against throwaway repositories with `gh` and
 # `claude` stubbed on PATH. What the review says is not under test.
 #
-# Every case runs from the main checkout, as /kit:start-review does. That is the
+# Every case runs from the main checkout, as a manual run does. That is the
 # trap: the local diff there is empty, so a script that places the review from it
 # puts every monorepo review at the root — and only a run from main shows it.
 

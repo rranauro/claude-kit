@@ -1,8 +1,8 @@
 # The reviewer script
 
-`plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and three
-entry points share it: the [`pr-review-on-create` hook](hooks.md),
-`/kit:start-review`, and a manual re-run after you push fixes. The review is the
+`plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and two
+entry points share it: the [`pr-review-on-create` hook](hooks.md), and a manual
+run — a colleague's PR, or a re-run after you push fixes. The review is the
 skill's — three independent votes and the advice taken from them — and keeping
 one copy is what makes a second pass comparable to the first.
 
@@ -33,8 +33,8 @@ review sources — see
 The on-create hook passes `--if-opted-in`, and with it the script starts no
 session unless `## Review sources` names `claude-review`. It reads that section
 from the same files, in the same order, that it reads `Location:` from below.
-`/kit:start-review` and a manual run pass no such flag. A person asked for those
-reviews, so the opt-in does not gate them.
+A manual run passes no such flag: a person asked for it, so the
+opt-in does not gate it.
 
 Every run, gated or not, first checks that the folder it runs in is a checkout
 of the PR's repository: one of its git remotes names that repository, so a fork
@@ -60,8 +60,8 @@ worktree they were produced in. There is no config file to write. Run it by hand
 with `pr-review.sh --help`.
 
 The file lands in the main checkout, under the project the PR changes — found
-from the PR's own file list, not the local diff, because `/kit:start-review`
-runs it from the main checkout where that diff is empty. A project that declares
+from the PR's own file list, not the local diff, because a manual run starts
+from the main checkout where that diff is empty. A project that declares
 a `Location:` under `## Visual PR and review output`, in the files and order
 `kit:project-rules` gives, gets it there — the setting `kit:visual-pr` and
 `kit:visual-review` read, though a relative one resolves inside the project

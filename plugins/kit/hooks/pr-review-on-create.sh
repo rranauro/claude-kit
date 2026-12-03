@@ -5,8 +5,8 @@
 #
 # Detects and delegates only — auth handling, delivery rules, and the
 # provenance footer live in scripts/pr-review.sh, and the review itself in
-# kit:visual-review's headless form, so this hook, /kit:start-review, and
-# manual re-runs all produce the same review.
+# kit:visual-review's headless form, so this hook and a manual re-run
+# produce the same review.
 #
 # Not auto-registered: register it in a project's .claude/settings.json, per
 # docs/hooks.md. Registered, it still reviews only where the project names
