@@ -48,8 +48,9 @@ The remote that matched is the one the votes read the PR from — `origin` where
 names the repository, else the first remote that does — and the script fetches
 the PR's base and head from it before any session starts. A fork's `origin` is
 the fork, so a vote left on `origin` would judge another repository's refs. A
-PR that remote cannot serve gets a `not reviewed:` line and no session: a vote
-on refs it could not fetch would be advice taken on other refs.
+PR that remote cannot serve gets a `not reviewed:` line — in the log, for a
+detached run — and no session: a vote on refs it could not fetch would be
+advice taken on other refs.
 
 The turn budget grows with the PR's changed-file count, between a floor and a
 cap the script sets. `PR_REVIEW_MAX_TURNS` overrides it, and the log line

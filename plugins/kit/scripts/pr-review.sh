@@ -82,13 +82,13 @@ PR_URL="https://github.com/${REPO}/pull/${PR_NUM}"
 # the rule; any remote counts, so a fork whose upstream is the PR's repository does.
 # The remote that matched is the one the votes fetch from — origin where it names
 # the repository, so a direct checkout fetches exactly as it always did.
-REMOTE="$(git remote -v 2>/dev/null | awk '$3 == "(fetch)" { print $1, $2 }' |
-  sed -E 's# .*github\.com[:/]# #; s#(\.git)?/?$##' |
-  awk -v repo="$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')" '
-    tolower($2) != repo { next }
-    $1 == "origin"      { print $1; found = 1; exit }
-    !first              { first = $1 }
-    END                 { if (!found && first) print first }')"
+REMOTE="$(git remote -v 2>/dev/null | awk -v repo="$REPO" '
+  $3 != "(fetch)" { next }
+  { url = $2; sub(/^.*github\.com[:\/]/, "", url); sub(/\/$/, "", url); sub(/\.git$/, "", url) }
+  tolower(url) != tolower(repo) { next }
+  $1 == "origin" { r = $1; exit }
+  !r             { r = $1 }
+  END            { if (r) print r }')"
 if [ -z "$REMOTE" ]; then
   echo "not reviewed: this folder is not a checkout of ${REPO}, so its rules would decide for the wrong project; no review of PR #${PR_NUM}"
   exit 0
@@ -196,16 +196,6 @@ CHANGED="$(printf '%s\n' "$PR_INFO" | sed -n 3p)"
 BRANCH="$(printf '%s\n' "$PR_INFO" | sed -n 4p)"
 BASE="$(printf '%s\n' "$PR_INFO" | sed -n 5p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
-
-# The votes read the PR's base and head from $REMOTE. One that cannot reach them
-# would judge whatever refs the checkout does hold, and advice taken on other refs
-# is worse than none — so an unfetchable PR stops here, before a session is spent.
-# Fetching the base by name also refreshes $REMOTE/$BASE, the ref the stakes vote
-# reads the project's review triggers from.
-if ! git fetch --quiet "$REMOTE" "$BASE" "pull/${PR_NUM}/head" >/dev/null 2>&1; then
-  echo "not reviewed: PR #${PR_NUM}'s base and head could not be fetched from the ${REMOTE} remote, so no vote could judge them; no review of PR #${PR_NUM}"
-  exit 0
-fi
 
 ME="$(gh api user -q .login 2>/dev/null)"
 
@@ -321,8 +311,20 @@ echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${
 # Capture, then deliver. A review that reaches stdout and fails to land is still
 # in the log; one the agent failed to write is not — the agent's own report of the
 # failure becomes the only trace, and nothing reads it.
+# The votes read the PR's base and head from $REMOTE. One that cannot reach them
+# would judge whatever refs the checkout does hold, and advice taken on other refs
+# is worse than none — so an unfetchable PR stops before a session is spent. It runs
+# here rather than up front so a detached launch, the on-create hook's, never holds
+# the caller's session on a network round trip. Fetching the base by name also
+# refreshes $REMOTE/$BASE, the ref the stakes vote reads the project's triggers from.
+NOT_FETCHED="not reviewed: PR #${PR_NUM}'s base and head could not be fetched from the ${REMOTE} remote, so no vote could judge them; no review of PR #${PR_NUM}"
+
 run_review() {
   local body status
+  if ! git fetch --quiet "$REMOTE" "$BASE" "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
+    echo "$NOT_FETCHED" | tee -a "$LOG"
+    return 2
+  fi
   body="$("$CLAUDE_BIN" -p --model "$MODEL" --max-turns "$MAX_TURNS" \
     --dangerously-skip-permissions "$PROMPT" 2>>"$LOG" </dev/null)"
   status=$?
@@ -362,10 +364,11 @@ if [ "$DETACH" = "1" ]; then
   exit 0
 fi
 
-if run_review; then
-  [ "$POST" = "no" ] && echo "review written to: $OUT_FILE"
-  exit 0
-fi
+run_review
+case $? in
+  0) [ "$POST" = "no" ] && echo "review written to: $OUT_FILE"; exit 0 ;;
+  2) exit 0 ;;
+esac
 
 # The one thing the old version could not do: say that it failed.
 echo "error: review of PR #${PR_NUM} failed; see $LOG" >&2
