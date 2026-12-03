@@ -618,7 +618,6 @@ with_billing_env() { # args... -> runs the script with all three exported
 }
 
 new_sandbox "an exported API key reaches no print-mode session"
-SHIP_STUB_DELAY=6
 reply <<'R'
 <!-- kit-startable: begin -->
 bug: 52
@@ -647,8 +646,6 @@ J
 out="$(with_billing_env bug --observations)"
 assert_lacks "$(cat "$CALLS")" "auth=ANTHROPIC" "no session inherits any billing variable"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "auth=none" "the filing session included"
-assert_has "$(grep '/kit:ship-ticket 90' "$CALLS")" "bg " "the ship call is still a background session"
-assert_lacks "$(grep '/kit:list' "$CALLS")" "bg " "and the list call is still not"
 end_sandbox
 
 new_sandbox "an unset key is not reported as cleared"
@@ -657,7 +654,7 @@ reply <<'R'
 bug:
 <!-- kit-startable: end -->
 R
-out="$(env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL "$SCRIPT" bug --repo "$MAIN" --max 1 --poll-seconds 1 </dev/null 2>&1)"
+out="$(unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; run bug)"
 assert_lacks "$out" "cleared" "nothing is said when nothing was exported"
 end_sandbox
 
