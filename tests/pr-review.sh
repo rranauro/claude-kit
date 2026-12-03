@@ -59,7 +59,7 @@ new_sandbox() {
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1" ;;
+  *"--json author"*)    echo "colleague"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
   *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
 esac
@@ -83,6 +83,8 @@ CLAUDE
   git -C "$MAIN" init -q -b main
   git -C "$MAIN" config user.email t@example.com
   git -C "$MAIN" config user.name test
+  # The PR is owner/repo's, and this is its checkout.
+  git -C "$MAIN" remote add origin https://github.com/owner/repo.git
 }
 
 commit() { git -C "$MAIN" add -A && git -C "$MAIN" commit -qm fixture; }
@@ -317,6 +319,60 @@ printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create --draft"},"too
   (unset SKIP_PR_REVIEW; bash "$HOOKKIT/hooks/pr-review-on-create.sh")
 for _ in $(seq 1 50); do [ -s "$SANDBOX/reviewer-args" ] && break; sleep 0.1; done
 assert_has "$(cat "$SANDBOX/reviewer-args" 2>/dev/null)" "--if-opted-in" "the hook passes --if-opted-in"
+end_sandbox
+
+# --- whose checkout -----------------------------------------------------
+
+# The project is read from the folder the review runs in, so a folder that is
+# not the PR's repository's checkout answers for the wrong project: its opt-in,
+# its rules, its CLAUDE.md. The hook runs the review from the session's folder,
+# which need not be the PR's repository.
+
+new_sandbox "a PR in another repository is not reviewed from this folder"
+rails_project copilot claude-review
+review --repo other/elsewhere --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran on this folder's opt-in" || ok "no session ran"
+assert_has "$OUT" "not reviewed" "says it did not review"
+assert_has "$OUT" "other/elsewhere" "names the PR's repository"
+end_sandbox
+
+new_sandbox "a review asked for by hand is refused from another repository's folder too"
+rails_project
+review --repo other/elsewhere
+[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
+end_sandbox
+
+new_sandbox "a fork whose upstream is the PR's repository is its checkout"
+rails_project copilot claude-review
+git -C "$MAIN" remote set-url origin https://github.com/me/repo.git
+git -C "$MAIN" remote add upstream https://github.com/owner/repo.git
+review --repo owner/repo --if-opted-in
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "an ssh remote matches whatever its case"
+rails_project copilot claude-review
+git -C "$MAIN" remote set-url origin git@github.com:Owner/Repo.git
+review --repo owner/repo --if-opted-in
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+end_sandbox
+
+new_sandbox "a folder that is no repository reviews nothing"
+rails_project copilot claude-review
+RUN_FROM="$SANDBOX/home" review --repo owner/repo --if-opted-in
+[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
+assert_has "$OUT" "not reviewed" "says it did not review"
+end_sandbox
+
+# --- footer -------------------------------------------------------------
+
+new_sandbox "the footer names the PR's branch, and no local path or host"
+rails_project
+review
+footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
+assert_has "$footer" "feature-7" "names the PR's head branch"
+assert_lacks "$footer" "$SANDBOX" "carries no local path"
+assert_lacks "$footer" "$(hostname -s)" "carries no hostname"
 end_sandbox
 
 # --- turn budget --------------------------------------------------------

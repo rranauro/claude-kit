@@ -22,7 +22,15 @@ The on-create hook passes `--if-opted-in`, and with it the script starts no
 session unless `## Review sources` names `claude-review`. It reads that section
 from the same files, in the same order, that it reads `Location:` from below.
 `/kit:start-review` and a manual run pass no such flag. A person asked for those
-reviews, so nothing gates them.
+reviews, so the opt-in does not gate them.
+
+Every run, gated or not, first checks that the folder it runs in is a checkout
+of the PR's repository: one of its git remotes names that repository, so a fork
+whose `upstream` does is one. Elsewhere it reviews nothing and says why. The
+opt-in, the rules, where a review lands and the CLAUDE.md the session loads are
+all read from that folder. The hook runs from the session's folder, which need
+not be the PR's repository, and there every one of them would answer for the
+wrong project.
 
 The turn budget grows with the PR's changed-file count, between a floor and a
 cap the script sets. `PR_REVIEW_MAX_TURNS` overrides it, and the log line
