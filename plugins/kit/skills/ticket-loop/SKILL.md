@@ -540,14 +540,19 @@ round's push and any reshape:
 
 - **The base is still an ancestor** — `git -C <worktree> merge-base
   --is-ancestor <base> HEAD`. Rewritten history makes the other two checks
-  meaningless, so a failure here skips them.
+  meaningless, so a failure here skips them. **An empty file list skips them
+  too** — every criterion came back already green — since a diff with no
+  paths compares the whole tree, and the run has nothing to name.
 - **No frozen file changed since it** — `git -C <worktree> diff --name-only
   <base> HEAD -- <files>` prints nothing. A deleted or renamed file is changed.
-- **Every frozen file ran, and is green** — one by-path run of the files,
-  meeting `freeze` step 3's run checks, except that every file, change and keep
-  alike, must now pass. A pending or skipped example is a file not run. The
-  diff cannot see a test switched off from outside its file — an exclusion
-  filter, a runner option, CI config — and the run can.
+- **Every frozen file ran, and is green** — one by-path run of the files, read
+  per file: every example executed, none skipped or pending, at least one per
+  file, nothing errored outside an example, and — change and keep alike —
+  every example passing. These are `freeze` step 3's run checks, not its
+  untracked-file check: the files are committed now. A pending or skipped
+  example is a file not run. The diff cannot see a test switched off from
+  outside its file — an exclusion filter, a runner option, CI config — and the
+  run can.
 
 Three reasons then hold it, each on its own:
 
