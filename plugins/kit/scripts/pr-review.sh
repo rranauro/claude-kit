@@ -35,6 +35,7 @@
 set -uo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
 MODEL="$KIT_DEFAULT_MODEL"
 SOURCE="manual"
 REPO=""
@@ -198,21 +199,16 @@ if [ "$POST" = "auto" ]; then
 fi
 
 # --- Force subscription auth --------------------------------------------------
-# Hooks and shells inherit whatever is exported. If ANTHROPIC_API_KEY is set
-# (e.g. from ~/.zshrc) the headless `claude -p` below silently bills to the API
-# account instead of the subscription. Unset it so the CLI falls back to the
-# OAuth login in ~/.claude/.
+# Hooks and shells inherit whatever is exported, and a key or a provider switch
+# from ~/.zshrc would bill the headless `claude -p` below to another account.
+# Clearing the set leaves the CLI on the OAuth login in ~/.claude/.
 #
 # The footer always reads plain "subscription" — the rail is what matters, and
-# the PR comment is public. Whether a key happened to be exported is local
-# environment trivia; that goes to the log only.
+# the PR comment is public. What happened to be exported is local environment
+# trivia; that goes to the log only.
 AUTH="subscription"
-AUTH_NOTE=""
-if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
-  AUTH_NOTE=" (ANTHROPIC_API_KEY was set and unset)"
-  unset ANTHROPIC_API_KEY
-fi
-unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL
+kit_clear_billing_env
+AUTH_NOTE="${KIT_BILLING_CLEARED:+ (cleared ${KIT_BILLING_CLEARED})}"
 
 # --- Provenance footer --------------------------------------------------------
 # Computed here because the shell knows the invocation context and the headless

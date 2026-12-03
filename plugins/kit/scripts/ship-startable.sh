@@ -36,6 +36,9 @@
 set -uo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
+# Read by the settings writers below, which blank the same set.
+export KIT_BILLING_NAMES="${KIT_BILLING_VARS[*]}"
 
 LABEL=""
 REPO="$PWD"
@@ -95,7 +98,7 @@ BASE_SETTINGS="$SCRIPT_DIR/ship-settings.json"
 SETTINGS_FILE="$(mktemp -t ship-startable-settings.XXXXXX)"
 
 python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" >"$SETTINGS_FILE" <<'PY'
-import json, sys
+import json, os, sys
 base_path = sys.argv[1]
 project_path = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ""
 with open(base_path) as f:
@@ -112,7 +115,7 @@ if project_path:
                 combined.append(item)
         perms[key] = combined
 merged.setdefault("env", {}).update(
-    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
+    {v: "" for v in os.environ["KIT_BILLING_NAMES"].split()})
 json.dump(merged, sys.stdout, indent=2)
 PY
 
@@ -165,7 +168,7 @@ for path in dict.fromkeys([reply, os.path.realpath(reply)]):
 for path in dict.fromkeys([repo, os.path.realpath(repo)]):
     perms["deny"].append(f"Edit(/{path}/**)")
 grant.setdefault("env", {}).update(
-    {v: "" for v in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")})
+    {v: "" for v in os.environ["KIT_BILLING_NAMES"].split()})
 json.dump(grant, sys.stdout, indent=2)
 PY
 
@@ -181,20 +184,16 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a "$LOG"; }
 log "log: $LOG"
 log "follow it with: tail -f $LOG"
 
-# An exported key always beats the subscription login, so a key in the
-# operator's profile or on a CI runner would bill every session to the API
-# account without a word. Unsetting it here reaches a print-mode session and
-# nothing else: a --bg session is forked by the long-lived Claude daemon and
+# An exported key or provider switch always beats the subscription login, so
+# one in the operator's profile or on a CI runner would bill every session to
+# another account without a word. Unsetting the set here reaches a print-mode
+# session and nothing else: a --bg session is forked by the long-lived Claude daemon and
 # never sees this shell's environment. The guarantee is therefore the blank
 # `env` block written into both settings files above, which every session
-# loads whichever way it starts. This loop keeps the print-mode cover and the
-# log line. Names only: the log is local, and a value has no business in it.
-CLEARED=""
-for var in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL; do
-  [ -n "${!var:-}" ] && CLEARED="${CLEARED:+$CLEARED }$var"
-  unset "$var"
-done
-[ -n "$CLEARED" ] && log "cleared ${CLEARED} — every session runs on the subscription login"
+# loads whichever way it starts. This keeps the print-mode cover and the log
+# line.
+kit_clear_billing_env
+[ -n "$KIT_BILLING_CLEARED" ] && log "cleared ${KIT_BILLING_CLEARED} — every session runs on the subscription login"
 
 log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECONDS} model=${MODEL} bg=${BG} observations=${OBS}"
 
