@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # PostToolUse hook: when `gh pr create` succeeds in a Claude Code Bash call,
-# fire a headless review of the new PR and post it as a GitHub PR comment.
-# Non-blocking; exits 0 immediately.
+# fire a headless three-vote review of the new PR and post it as a GitHub PR
+# comment. Non-blocking; exits 0 immediately.
 #
 # Detects and delegates only — auth handling, delivery rules, and the
-# provenance footer live in scripts/pr-review.sh, and the prompt in
-# scripts/pr-review-prompt.md beside it, so this hook, /kit:start-review, and
+# provenance footer live in scripts/pr-review.sh, and the review itself in
+# kit:visual-review's headless form, so this hook, /kit:start-review, and
 # manual re-runs all produce the same review.
 #
 # Not auto-registered: register it in a project's .claude/settings.json, per

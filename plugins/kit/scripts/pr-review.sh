@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Review a GitHub PR with a headless `claude -p` session.
 #
-# The prompt it runs is pr-review-prompt.md beside it — the one copy. Three
+# The session runs kit:visual-review's headless form, which takes the advice from
+# three independent votes and owns the comment's shape — the one copy. Three
 # entry points:
 #   1. a PostToolUse hook on `gh pr create` — your own PRs, posts a PR comment
 #   2. /kit:start-review                    — colleague PRs, file output only
@@ -196,12 +197,6 @@ if [ "$POST" = "auto" ]; then
   if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then POST="yes"; else POST="no"; fi
 fi
 
-if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then
-  SCOPE="full — bug, security, perf, standards, nit"
-else
-  SCOPE="bugs and security only — omit perf/standards/nit sections entirely"
-fi
-
 # --- Force subscription auth --------------------------------------------------
 # Hooks and shells inherit whatever is exported. If ANTHROPIC_API_KEY is set
 # (e.g. from ~/.zshrc) the headless `claude -p` below silently bills to the API
@@ -267,25 +262,18 @@ OUT_FILE="${OUT_DIR}/claude-review.md"
 # posts or saves it.
 
 # --- Prompt -------------------------------------------------------------------
-# The prose lives in pr-review-prompt.md and is passed as written. The facts only
-# this shell knows follow it as an arguments block, which the prose names — so the
-# file reads as a prompt, with no template to fill. The footer comes last because
-# the session copies it verbatim, to the end.
-PROMPT_FILE="$(dirname "${BASH_SOURCE[0]}")/pr-review-prompt.md"
-# A review run on an empty prompt still posts something; failing here is the
-# only point at which a missing file is still visible.
-[ -r "$PROMPT_FILE" ] && PROMPT="$(< "$PROMPT_FILE")"
-[ -n "${PROMPT:-}" ] || { echo "error: no review prompt at ${PROMPT_FILE}" >&2; exit 1; }
-PROMPT="${PROMPT}
+# The review's prose is kit:visual-review's, and its *Headless* section says what
+# changes when nobody is there — so the prompt only names it. A second copy of
+# the orchestration here is the drift that skill exists to end. The facts only
+# this shell knows follow as an arguments block, which that section names; the
+# footer comes last because the session copies it verbatim, to the end.
+PROMPT="Invoke the kit:visual-review skill through the Skill tool on the pull request named below, in the form its *Headless* section describes, and follow that section exactly.
 
 ## Arguments
 
 - PR: ${PR_URL}
 - PR number: ${PR_NUM}
 - Repo: ${REPO}
-- Author: ${AUTHOR}
-- Scope: ${SCOPE}
-- Model: ${MODEL}
 - Footer:
 ${FOOTER}"
 
@@ -297,10 +285,11 @@ LOG="$LOGDIR/$(date +%Y%m%d-%H%M%S)-pr${PR_NUM}.log"
 CLAUDE_BIN="$(command -v claude || true)"
 [ -n "$CLAUDE_BIN" ] || CLAUDE_BIN="$HOME/.local/bin/claude"
 
-# A run out of turns dies mid-read and writes no artifact, and reading each changed
-# file is what spends them — the diff arrives in one call however long it is. So the
-# budget grows with the file count from a floor no PR gets less than, to a cap that
-# bounds what one review can cost. An explicit PR_REVIEW_MAX_TURNS wins.
+# A run out of turns dies before its comment and writes no artifact, and reading
+# each changed file is what the votes spend — the diff arrives in one call however
+# long it is. So the budget grows with the file count from a floor no PR gets less
+# than, to a cap that bounds what one review can cost. An explicit
+# PR_REVIEW_MAX_TURNS wins.
 case "$FILES_CHANGED" in ''|*[!0-9]*) FILES_CHANGED=0 ;; esac
 MAX_TURNS=$((60 + 2 * FILES_CHANGED))
 [ "$MAX_TURNS" -gt 150 ] && MAX_TURNS=150

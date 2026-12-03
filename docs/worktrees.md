@@ -66,7 +66,7 @@ hand still holds until you unlock it.
 
 **Twelve hours of the machine being awake, though, not twelve hours on the
 wall.** A pass's own waits are bounded in process time — `await-reviews.sh` caps
-its review round at 900 seconds — so a live pass is never more than minutes from
+its review round at 1800 seconds — so a live pass is never more than minutes from
 its next act. Wall-clock age therefore measures how long the machine slept,
 which is not a fact about the pass at all, and a pass that waited out a night
 would be reclaimed mid-round: no checkout to fix the review in, no signoff, and

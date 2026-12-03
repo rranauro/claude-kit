@@ -1,17 +1,29 @@
 # The reviewer script
 
-`plugins/kit/scripts/pr-review.sh` runs the review prompt kept beside it in
-`pr-review-prompt.md`, and three entry points share it: the
-[`pr-review-on-create` hook](hooks.md), `/kit:start-review`, and a manual re-run
-after you push fixes. Keeping one copy is what makes a second pass comparable to
-the first.
+`plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and three
+entry points share it: the [`pr-review-on-create` hook](hooks.md),
+`/kit:start-review`, and a manual re-run after you push fixes. The review is the
+skill's — three independent votes and the advice taken from them — and keeping
+one copy is what makes a second pass comparable to the first.
 
-The prompt file is static prose, passed as written. The facts only the script
-knows at run time — the PR, its number, the repo, the author, the scope, the
-model, the footer — follow it as a `## Arguments` block, which the prose refers
-to by name. A fact the prose starts naming has to be added to that block in the
-script, or the session is told to use a value nobody gave it. A missing prompt
-file stops the script before any session starts.
+The script's prompt only names the skill's *Headless* section. The facts only
+the script knows at run time — the PR, its number, the repo, the footer —
+follow it as a `## Arguments` block, which that section refers to by
+name. A fact the section starts naming has to be added to that block in the
+script, or the session is told to use a value nobody gave it.
+
+**Nothing re-runs the votes automatically.** The hook fires on `gh pr create`
+alone, so the advice describes the head the PR opened with. A fix pushed by the
+review round moves the head without a second review: `/kit:review-copilot`
+verifies each fix against the code and records it, and an investigate advice has
+already held the PR for a person. A re-run is the manual entry point, and it runs
+all three agents — the advice is only ever taken from three votes on one head, so
+re-running one of them would put two heads under one advice line.
+
+**Every opted-in PR pays for three agents**, where the single prompt this
+replaced was one session. The opt-in below is the narrowing, and the only one: a
+review that ran on some opted-in PRs and not others would leave a missing one
+meaning either skipped or failed, and nothing that waits on it could tell which.
 
 A PR gets Copilot's review always, and a second, independent Claude review
 wherever a project has registered the hook and named `claude-review` among its
@@ -40,8 +52,7 @@ It decides delivery by authorship. Your own PR gets the review posted as a
 comment; a colleague's gets a file, and posting to it requires an explicit
 `--post`. An unresolved login falls to the
 file side — the failure mode should be a review you have to go read, not an
-uninvited comment on someone else's work. Scope narrows the same way: full
-categories on your own PRs, bugs and security only on everyone else's.
+uninvited comment on someone else's work.
 
 Everything is detected at runtime — repo via `gh`, your login via `gh api user`,
 the main checkout via `git rev-parse --git-common-dir` so artifacts survive the

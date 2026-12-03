@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved."
+description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
 metadata:
   credits:
     - skill: pr
@@ -328,3 +328,56 @@ gh pr comment <n> --body-file <the comment>
 
 Leave out unavailable probes and author comments. With nothing to upload through, post
 nothing and give the local paths, as that section says.
+
+## Headless
+
+`pr-review.sh` runs this skill in a session with nobody in it — the review that fires
+when a PR opens, and every other run of that script — and hands it an `## Arguments`
+block naming the PR, its repository and a footer. That session's whole output is one
+comment, which the script posts or saves; `kit:review-copilot` then reads it as the
+round's Claude review. What changes:
+
+- **Gather only what the votes need**: `gh pr view <n> --repo <repo> --json number,title,headRefOid,closingIssuesReferences`,
+  for the title, the head the votes judge, and the issue `criteria-reviewer` is given.
+  The non-voting context is not written — at PR open no automated review or closed round
+  exists to report on, and none of it moves the advice.
+- **Vote exactly as *Vote* says.** A headless session that ends before all three return
+  posts no review at all.
+- **Then read `headRefOid` again.** Each agent resolves the head for itself, so a push
+  while they ran can leave the votes judging different revisions. If it moved since
+  Gather, the advice is requires investigation, its reason that the head moved from
+  `<gathered sha>` to `<new sha>` while the votes ran. The heading names the gathered SHA
+  either way.
+- **No probe, no file, no post, and no question.** Do not write the page, render it, or
+  ask about screenshots. The script delivers.
+- **Your final message is the comment**, and nothing else — no preamble, no closing
+  remark, no surrounding fence. It is *Template* from the **Advice** line through the
+  Shape section, without the details line under the table and without the Probe section,
+  framed and extended like this:
+
+```markdown
+<!-- claude-pr-review -->
+## Automated review — three votes on `<head sha>`
+
+<Template's Advice line, its one line, and the votes table>
+
+### Inline findings
+- **`<path>:<line>`** — (<agent>) <`[confirmed]` | `[suspected-from-code]` | `investigate`> — <the finding or reason>
+
+### General notes
+- (<agent>) <a finding or investigate reason that names no line>
+
+<Template's three agent sections>
+
+<the Footer argument, verbatim, from its `---` line to its last>
+```
+
+**`### Inline findings` is what the author's round addresses.** Put there every finding and
+every investigate reason, from all three agents, that names a `path:line` at the head —
+`kit:review-copilot` keys its buckets on exactly that bullet shape, and a finding written
+any other way reaches nobody. One with no line goes under `### General notes`. Drop
+either heading when nothing is under it.
+
+**The marker line comes first, and no other marker follows it.** Drop every agent's own
+marker line, `<!-- kit-shape-review -->` especially: a second marker in this comment would
+read as a shape review posted on its own.

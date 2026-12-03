@@ -440,7 +440,7 @@ end_sandbox
 
 # ========================================================================
 # The lease window is twelve hours of the machine being awake, not twelve
-# hours on the wall. A pass blocked in a 900s review wait while the machine
+# hours on the wall. A pass blocked in a 1800s review wait while the machine
 # sleeps is alive, and the wall clock is the only thing that says otherwise.
 # ========================================================================
 
@@ -449,7 +449,7 @@ add_worktree alpha
 push_branch alpha
 pr_fixture "$(tip alpha)" 11 open null
 # The lease was taken thirteen hours ago by the wall and six minutes ago by the
-# only clock that was running. The pass is inside a 900s review wait.
+# only clock that was running. The pass is inside a 1800s review wait.
 ship_lock alpha 13 0.1
 out="$(run --act)"
 assert_present_path "$MAIN/.claude/worktrees/alpha" \

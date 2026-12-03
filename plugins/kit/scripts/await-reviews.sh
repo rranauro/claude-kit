@@ -45,11 +45,13 @@ set -uo pipefail
 
 # One ceiling covers all three stages, because they are one wait from the
 # caller's side and splitting it would ask the caller to reason about a budget
-# it cannot influence. Fifteen minutes covers a CI cycle of several minutes
-# plus the two-and-a-half a review takes after it, with margin. The flags exist
-# so tests/ can drive the timeout path without sleeping that long — not for
-# tuning.
-CEILING=900
+# it cannot influence. Thirty minutes covers a CI cycle of several minutes and
+# the Claude review's three votes, which run from the PR's opening and take far
+# longer than a single prompt did. A review landing after the ceiling is
+# collated as missing, and unattended that loses the hold its advice would
+# have placed — so the ceiling errs long. The flags exist so tests/ can drive
+# the timeout path without sleeping that long — not for tuning.
+CEILING=1800
 POLL=15
 REQUEST=1
 SOURCES="copilot,claude-review"
