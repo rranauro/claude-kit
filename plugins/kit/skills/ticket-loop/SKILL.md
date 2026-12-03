@@ -1,6 +1,6 @@
 ---
 name: ticket-loop
-description: Carry one named ticket from a wired worktree to an open PR — prepare, TDD, simplify, push — attended with gates you answer, or unattended with each gate replaced by a rule and a park where no rule decides. Use when a command has chosen a ticket and needs it implemented.
+description: Carry one named ticket from a wired worktree to an open PR — prepare, frozen acceptance tests, TDD, simplify, push — attended with gates you answer, or unattended with each gate replaced by a rule and a park where no rule decides. Use when a command has chosen a ticket and needs it implemented.
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
@@ -12,14 +12,14 @@ CI gate the consuming project runs on `workflow_run`.
 
 **This is shared mechanism, not an entry point.** It takes a ticket someone else
 selected and it stops at an open PR — strictly less than the command that invokes
-it. Its phase ids (`prepare`, `tdd`, `simplify`, `open-pr`, `hand-off`) are the
+it. Its phase ids (`prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off`) are the
 handle other commands reference when they re-enter partway.
 
 **Arguments:** an issue number, and a mode — `attended` or `unattended`.
 
 ## The mode is the whole difference
 
-Attended and unattended run the same five phases in the same order. One
+Attended and unattended run the same six phases in the same order. One
 substitution separates them, and it is stated here once rather than in each
 phase:
 
@@ -68,6 +68,9 @@ this one does not restate it.
   No phase is exempt: CI is the merge gate, so nothing here runs the suite to
   decide whether a PR may leave draft either. The one carve-out is the
   project's declared ship gate, `hand-off` step 4.
+- **Frozen files are read-only in every phase.** Once `freeze` commits them,
+  nothing after it edits, moves or deletes one — not `tdd`, not a `/simplify`
+  or shape finding, not a fix in the review round.
 - **Apply the project's own rules.** Invoke `kit:project-rules` once, in
   `prepare`, and take every section a phase below reads from that one read. This
   skill does not restate them.
@@ -136,7 +139,92 @@ reading.
 
 ---
 
-## Phase 2 · `tdd` — Test-first implementation
+## Phase 2 · `freeze` — Failing acceptance tests from the criteria alone
+
+**Only for a derived plan.** This phase runs when the plan `prepare` resolved
+opens with `/kit:design`'s `Designed unattended` line. On any other plan it does
+nothing: go to `tdd`. A plan a person settled already had a second reading of
+the criteria before any code existed; a derived one did not, and an implementer
+writing its own acceptance tests only describes what it already means to build.
+
+**A resumed run checks for a freeze first.** Read the freeze state (step 5). If
+it exists and its base is an ancestor of HEAD — `git -C <worktree> merge-base
+--is-ancestor <base> HEAD` — the frozen files are already committed: carry its
+file list to `tdd` and write nothing. Writing them again would freeze a second
+reading over the first.
+
+**1 · Launch the test writer.** Launch the `kit:test-writer` subagent through
+the **Agent tool**, passing no model, and give it exactly these:
+
+- the worktree path and its HEAD **SHA**, since the subagent does not stand in
+  the worktree;
+- the issue number, which it uses only to name files;
+- the issue's acceptance criteria, numbered `C1…Cn` in body order — the
+  criterion lines alone, copied from the body `prepare` fetched.
+
+Never the problem section, the direction, the out-of-scope list, the plan or any
+comment, and say in the prompt that it must not fetch the issue. The writer's
+value is that the plan never reached it. **Wait for its hand-back**: the launch
+call comes back before the writer finishes, and the hand-back is the input to
+every step below.
+
+**2 · Stop on an untestable criterion.** If any line of the hand-back reads
+*untestable*, commit nothing and write no state. Attended, stop and name each
+one with its reason. Unattended, `kit:park` once, naming every untestable
+criterion and its reason — the bin is **waiting on the brief**, because
+rewording the criterion is what clears it.
+
+A criterion handed back *already green* is not a stop. It has no file to
+freeze, and the state records it as such. **If no criterion left a file** —
+every one came back already green — confirm the worktree is clean, skip steps
+3 and 4, and write the state with the current HEAD as its base and an empty
+file list.
+
+**3 · Re-run the frozen files by path, once.** The hand-back is a summary; this
+run is the check. Run every file the hand-back names, by path in one command, and
+confirm all of:
+
+- `git -C <worktree> status --porcelain --untracked-files=all` lists only those
+  files, each untracked — `all`, or a new directory shows as one entry
+  — the writer created files and changed nothing else;
+- every example executed — none skipped or pending, and at least one per file;
+- nothing errored outside an example;
+- each change criterion's file has at least one failing example, and each keep
+  criterion's file has none.
+
+A file that fails a check makes its criterion untestable: go to step 2 with the
+check that failed as the reason.
+
+**4 · Commit them** through `kit:commit`, the frozen files and nothing else,
+before `tdd` begins, and hold the commit's SHA. Tell it that this is one
+tests-only commit by design and that the change criteria's files are red on
+purpose: its test gate's red on them is the expected result, never a thing to
+fix, and its rule that code lands with its tests does not split or hold this
+commit. **A commit-time gate hook that refuses the red files is a stop, never a
+thing to route around** — attended, surface it; unattended, park, naming the
+hook, since whether the project's gate admits a frozen red commit is its
+owner's call.
+
+**5 · Write the freeze state** at that commit, as
+`<git-dir>/kit-freeze.json`, where `<git-dir>` is `git -C <worktree> rev-parse
+--absolute-git-dir` — the worktree's own git dir, so the state survives with the
+worktree and is never committed:
+
+```json
+{
+  "base": "<the commit's SHA>",
+  "files": ["<path>", "…"],
+  "criteria": {
+    "C1": { "tag": "change", "file": "<path>" },
+    "C2": { "tag": "keep", "file": "<path>" },
+    "C3": { "tag": "change", "state": "already green" }
+  }
+}
+```
+
+---
+
+## Phase 3 · `tdd` — Test-first implementation
 
 Not delegated — this is the work itself. Identical in both modes; there is no
 gate here, only the convergence rule at the end.
@@ -144,6 +232,12 @@ gate here, only the convergence rule at the end.
 Use the project's own test framework and layout — read them from the project's
 rules, the manifest, or CI config rather than assuming. The Rails/RSpec form below is the
 worked example; substitute the equivalent for your stack.
+
+**Frozen tests are not yours to edit.** Where `freeze` froze files, the
+implementation has to make them pass as written: never edit, move or delete one.
+Your own specs go beside them. For a bug, the frozen failing-case file is the
+test that would have caught it — write no second one. A frozen test that will
+not go green is the convergence rule at the end of this phase, not a test to fix.
 
 **Test placement — extend before adding.** For each requirement in the plan, find
 the existing test covering the surface you are touching:
@@ -156,6 +250,8 @@ the existing test covering the surface you are touching:
   The new file is justified by the new production unit, not by new behavior.
 - Cross-cutting, with no obvious owner → attended, ask where the test belongs.
   Unattended, put it with the surface the plan names first.
+- A frozen file is never the one to extend, even where it covers the surface —
+  add beside it.
 
 Then, per requirement:
 
@@ -187,7 +283,7 @@ settle.
 
 ---
 
-## Phase 3 · `simplify` — Before the PR exists
+## Phase 4 · `simplify` — Before the PR exists
 
 Specs are green; the PR is not open yet. Invoke `/simplify` via the Skill tool on
 the working diff and commit what it applies.
@@ -247,7 +343,7 @@ the round's — so nothing lands between the two passes unjudged.
 
 ---
 
-## Phase 4 · `open-pr` — Push and open the PR
+## Phase 5 · `open-pr` — Push and open the PR
 
 **The gate is the push.** Attended, ask:
 
@@ -289,7 +385,7 @@ the PR it was written on* says, using the slugs their appends printed. None
 written, nothing pinned.
 ---
 
-## Phase 5 · `hand-off` — Close the review round, then leave the PR to CI
+## Phase 6 · `hand-off` — Close the review round, then leave the PR to CI
 
 The PR is open as a draft. Both automated reviews are addressed here, in the
 worktree that already holds the plan and the implementing context, so the PR

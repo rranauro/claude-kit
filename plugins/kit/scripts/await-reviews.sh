@@ -5,7 +5,7 @@
 #                         [--poll-seconds N] [--no-request]
 #                         [--sources copilot,claude-review]
 #
-# Called once from kit:ticket-loop Phase 5, which opens the PR as a draft and
+# Called once from kit:ticket-loop hand-off, which opens the PR as a draft and
 # closes the review round locally before marking it ready. The alternative it
 # replaces was collating on a runner after a second CI round — a round spent
 # re-verifying fixes a machine with the implementing context could have made
