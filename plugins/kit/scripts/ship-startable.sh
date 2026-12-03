@@ -202,11 +202,13 @@ log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECOND
 # show is the failure docs/tending-on-a-runner.md calls the worst kind: the
 # process exited fast having done nothing, which looks identical to a clean
 # "nothing startable" unless something asserts on the duration.
-MIN_SECONDS=5
+MIN_SECONDS="${SHIP_STARTABLE_MIN_SECONDS:-5}"
 
-# How often a background session is asked whether it is still working. Read
-# from the environment only so tests/ship-startable.sh need not wait 15s a call.
+# How often a background session is asked whether it is still working.
 BG_POLL="${SHIP_STARTABLE_BG_POLL:-15}"
+
+# Both are read from the environment only so tests/ship-startable.sh need not
+# sleep past them; neither is an operator setting, which is why neither is a flag.
 
 # --- state ---------------------------------------------------------------
 SHIPPED=()
