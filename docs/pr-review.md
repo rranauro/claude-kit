@@ -16,8 +16,8 @@ script, or the session is told to use a value nobody gave it.
 **Nothing re-runs the votes automatically.** The hook fires on `gh pr create`
 alone, so the advice describes the head the PR opened with. A fix pushed by the
 review round moves the head without a second review: `/kit:review-copilot`
-verifies each fix against the code and records it, and an investigate advice has
-already held the PR for a person. A re-run is the manual entry point, and it runs
+verifies each fix against the code and records it. A re-run is the manual entry
+point, and it runs
 all three agents — the advice is only ever taken from three votes on one head, so
 re-running one of them would put two heads under one advice line.
 

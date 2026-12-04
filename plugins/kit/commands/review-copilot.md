@@ -22,7 +22,7 @@ Pull from these sources in parallel:
 
 - **Copilot inline:** `gh api repos/{owner}/{repo}/pulls/{number}/comments --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-inline", id, path, line, body, diff_hunk}'`
 - **Copilot top-level review:** `gh api repos/{owner}/{repo}/pulls/{number}/reviews --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-review", id, state, body}'`
-- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not reach Step 7.5's hold. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted automatically by the `pr-review-on-create` hook wherever a project has registered it and named `claude-review` under `## Review sources`, or by a manual `pr-review.sh` run; absent either, treat that like any empty source.
+- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not be the one Step 5 quotes. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted automatically by the `pr-review-on-create` hook wherever a project has registered it and named `claude-review` under `## Review sources`, or by a manual `pr-review.sh` run; absent either, treat that like any empty source.
 - **Shape review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- kit-shape-review -->")) | {source: "shape-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the same endpoint as the Claude review. `--paginate` applies `--jq` page by page, so the latest is picked by the second `jq` over every page's matches; picking it inside `--jq` sees only one page of thirty. **Find it by the marker, never by author**: the common case is a reviewer who edited what `kit:shape-review` printed and posted it from their own account. Address the body as GitHub returns it, edits included, and never re-run the shape pass to regenerate it. **Where several marked comments exist, the most recently updated is the review** — a reviewer who reposts rather than edits means the new one, and addressing both applies the wording they replaced.
 
 > **Match logins case-insensitively** (the `"i"` flag is required). Copilot's *inline* comments are authored by login `Copilot` (capital C), while its top-level review bot is `copilot-pull-request-reviewer[bot]` (lowercase). Without `"i"` the inline pass silently returns nothing — the most important findings get missed.
@@ -141,7 +141,7 @@ All items are processed without stopping for approval. The summary in Step 5 is 
 **Step 5 · `summarize` — After all items are processed:**
 - Summarize for the user: how many ended in each outcome Step 3 names, and why. Break the count out by source (copilot-inline / copilot-review / claude-review / shape-review / overlap) so the user can see whether one reviewer is consistently noisy or consistently right.
 - Name each automated source that posted nothing as **not run** or **missing**, by the declaration Step 2 read. This summary is what Step 7.5 records, so the distinction reaches the PR.
-- **Quote the Claude review's advice**, where one landed, and under requires investigation each reason with the agent it came from. Unattended it is a hold reason (Step 7.5), and this summary is the record the hold stands for.
+- **Quote the Claude review's advice**, where one landed, and under requires investigation each reason with the agent it came from. Write it in both modes: the advice reaches the person who owns the PR through this summary, and it is theirs to hold on — the round never holds for it.
 - If any fixes were made, the commit message must capture the per-item evaluation so it's durable in git history (not just the conversation). Format:
 
   ```
@@ -282,10 +282,8 @@ trusts — which is the duplicate this step exists to prevent.
 summary**, never a later comment. Two reasons hold it: the round escalated, or
 it left a finding for the person, which is a decision nobody has made and which
 a merge makes costlier to answer, since the behaviour has then shipped.
-**Unattended, a third does**: the Claude review's advice is requires
-investigation. Three votes asked for a person, and with nobody watching the
-round is the last pass that reads them before the merge — fixing every finding
-answers none of the votes, since a vote is about the whole PR, not a line. A pass that posts the marker and then dies
+The Claude review's advice is not a third, in either mode: it is advisory, and
+the person who owns the PR decides on it after reading Step 5's quote. A pass that posts the marker and then dies
 leaves a PR reading as a clean closed round, which is this record inverted:
 
 ```
