@@ -93,8 +93,7 @@ because it must be walked in the running app first; also because someone decline
 auto-merge and means to merge it themselves; also because the review pass
 escalated a finding it may not settle alone, or left one for the person, or a person at an attended hand-off
 held it on the shape review, or
-the plan was designed unattended for a kind whose acceptance is a look, or
-designed unattended and its change adds a migration. A question the review pass
+the plan was designed unattended for a kind whose acceptance is a look. A question the review pass
 left for the person sits at the top of the PR body, above the Gist. Set at
 triage on the issue and transcribed onto the PR, or written straight onto the PR
 when the decision is made after it exists — by a person, the review pass, or `kit:ticket-loop`.
