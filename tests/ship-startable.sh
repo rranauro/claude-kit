@@ -117,7 +117,9 @@ env = grant.get("env", {})
 yn = lambda b: "yes" if b else "no"
 w = [a for a in allow if a in ("Write", "Edit") or a.startswith(("Write(", "Edit("))]
 print(
-    yn(any("gh issue create" in a for a in allow)),
+    # Deny beats allow, so a grant files only with the allow and no deny.
+    yn(any("gh issue create" in a for a in allow)
+       and not any("gh issue create" in d for d in deny)),
     # A bare Edit deny covers Write as well, and deny beats allow, so it
     # cancels every scoped write rule the grant carries.
     yn("Edit" in deny or "Write" in deny),
@@ -403,6 +405,7 @@ J
 out="$(drain)"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "files-issues=yes" "filing runs under a grant that files"
 assert_has "$(grep '/kit:ship-ticket' "$CALLS")" "files-issues=yes" "shipping may file too, for its review round"
+assert_has "$(grep '/kit:list' "$CALLS")" "files-issues=no" "but listing may not"
 assert_lacks "$(grep '/kit:observe file' "$CALLS")" "write=bare" "the filing grant cannot write anywhere it likes"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "write=Edit(//" "only under the run's reply directory"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "denies-all-writes=no" "and no deny cancels that rule"

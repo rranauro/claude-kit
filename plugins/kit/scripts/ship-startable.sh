@@ -116,6 +116,20 @@ if project_path:
 json.dump(merged, sys.stdout, indent=2)
 PY
 
+# The list reads issue bodies anyone can write and promises to create nothing,
+# so it runs under the ship grant with issue creation denied: the review round
+# is why that grant files, and the list has no round.
+LIST_SETTINGS="$(mktemp -t ship-startable-list-settings.XXXXXX)"
+python3 - "$SETTINGS_FILE" <<'PY' >"$LIST_SETTINGS"
+import json, sys
+with open(sys.argv[1]) as f:
+    grant = json.load(f)
+perms = grant.setdefault("permissions", {})
+perms["allow"] = [a for a in perms.get("allow", []) if not a.startswith("Bash(gh issue create")]
+perms.setdefault("deny", []).append("Bash(gh issue create:*)")
+json.dump(grant, sys.stdout, indent=2)
+PY
+
 # Filing a record runs under file-settings.json, whose comment says why it is
 # its own grant; a project's test and lint commands have nothing to do there.
 OBSERVE="$SCRIPT_DIR/observe.sh"
@@ -245,7 +259,7 @@ report_and_exit() {
 }
 
 on_exit() {
-  rm -f "$SETTINGS_FILE" "$FILE_SETTINGS"
+  rm -f "$SETTINGS_FILE" "$LIST_SETTINGS" "$FILE_SETTINGS"
   rm -rf "$REPLY_DIR"
   [ -n "$STOP_REASON" ] || STOP_REASON="interrupted"
   report_and_exit
@@ -258,11 +272,11 @@ trap on_exit EXIT INT TERM
 # Sets TIMED_OUT and TIMED_ELAPSED; what counts as too-fast-to-be-real differs
 # per caller (list_lowest_startable tolerates an empty result if it took real
 # time, ship_one never should), so the floor check stays with the caller.
-run_claude_timed() { # prompt
+run_claude_timed() { # prompt [settings]
   local start end
   start=$(date +%s)
   TIMED_OUT="$("$CLAUDE_BIN" -p "$1" --model "$MODEL" \
-    --plugin-dir "$PLUGIN_DIR" --settings "$SETTINGS_FILE" \
+    --plugin-dir "$PLUGIN_DIR" --settings "${2:-$SETTINGS_FILE}" \
     --append-system-prompt "$UNATTENDED_PROMPT" 2>>"$LOG" </dev/null)"
   end=$(date +%s)
   TIMED_ELAPSED=$((end - start))
@@ -353,7 +367,7 @@ offer_line() { # reply label
 # the first is a drained label, the second is a reply this run cannot act on,
 # and collapsing them is what let a mistyped label report a drained backlog.
 list_lowest_startable() {
-  run_claude_timed "/kit:list ${LABEL}"
+  run_claude_timed "/kit:list ${LABEL}" "$LIST_SETTINGS"
   LIST_ANOMALY=0
   LIST_UNREADABLE=0
   LIST_RESULT=""
