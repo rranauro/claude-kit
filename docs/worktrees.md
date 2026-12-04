@@ -59,11 +59,9 @@ address on its first line:
 - stop: `bin/dev-stop <path>`
 ```
 
-The kit still derives no port or hostname; it asks your command, every time it
-needs the address, and uses what it prints. A command that fails or prints
-nothing boots nothing, and a PR it would have captured for says "Not captured",
-naming the command. Declare one or the other — where both are there, `url`
-wins.
+The kit still derives no port or hostname: the address is what your command
+prints. Declare one or the other — where both are there, `url` wins.
+`kit:worktree-conventions` Step 1 says how the line is called.
 
 An unattended pass boots the server only to take a screenshot, and leaves none
 running, so it needs `stop` — a line that stops the server and leaves the

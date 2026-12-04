@@ -11,8 +11,8 @@
 #
 # --url-command is the project's `url-command` line, for an address it computes
 # rather than writes down: run in the worktree, called as `server` is, and the
-# first non-empty line it prints is the address, taken as printed. The kit still
-# derives nothing; the project's command does.
+# first non-empty line it prints is the address. --url wins where both are given.
+# A pass's boot records the address in its mark, so its stop asks no command.
 #
 # --remove is the project's `remove` line, passed so an empty one refuses here:
 # remove is the only teardown the kit runs for a server that lives as long as
@@ -39,8 +39,7 @@
 #   stopped<TAB>url                0  stop: ran the stop line; nothing answers
 #   none<TAB>url                   0  stop: this pass started no server here
 #   still-answering<TAB>url<TAB>log 8 stop: ran the stop line; the URL still answers
-#   stop-failed<TAB>reason         9  stop: the stop line did not parse or run,
-#                                     or no address was left to confirm it by
+#   stop-failed<TAB>reason         9  stop: the stop line did not parse or run
 #   no-url<TAB>reason             10  the url-command gave no address; nothing booted
 #   (usage on stderr)              2
 #
@@ -70,7 +69,7 @@ done
 
 usage() { echo "worktree-server: $1" >&2; exit 2; }
 [ -n "$url" ] || [ -n "$url_command" ] || usage "--url or --url-command is required"
-[ -z "$url" ] || [ -z "$url_command" ] || usage "give --url or --url-command, not both"
+[ -z "$url" ] || url_command=""
 for required in branch path; do
   [ -n "${!required}" ] || usage "--$required is required"
 done
@@ -100,20 +99,24 @@ log="$gitdir/kit-server.log"
 lock="$gitdir/kit-server.lock"
 mark="$gitdir/kit-server.pass"
 
-# The address, written down or computed. A failure is held rather than reported
-# here: a pass's stop still has a server of its own to stop without one.
-unresolved=""
-if [ -n "$url_command" ]; then
-  if ! declared_argv "$url_command" "$branch" "$path"; then
-    unresolved="url-command line could not be parsed: $url_command"
-  elif ! printed="$(cd "$path" && "${DECLARED_ARGV[@]}" 2>>"$log" </dev/null)"; then
-    unresolved="${DECLARED_ARGV[*]} exited non-zero; its output is in $log"
-  else
-    url="$(printf '%s\n' "$printed" | awk 'NF { gsub(/^[ \t\r]+|[ \t\r]+$/, ""); print; exit }')"
-    [ -n "$url" ] || unresolved="${DECLARED_ARGV[*]} printed no address"
-  fi
-else
+# The address, written down or computed. Only a boot asks the command: a pass's
+# stop reads the address its boot recorded.
+if [ -z "$url_command" ]; then
   url="$(declared_text "$url" "$branch" "$path")"
+elif [ "$mode" = boot ]; then
+  if ! declared_argv "$url_command" "$branch" "$path"; then
+    printf 'no-url\turl-command line could not be parsed: %s\n' "$url_command"
+    exit 10
+  fi
+  if ! printed="$(cd "$path" && "${DECLARED_ARGV[@]}" 2>>"$log" </dev/null)"; then
+    printf 'no-url\t%s exited non-zero; its output is in %s\n' "${DECLARED_ARGV[*]}" "$log"
+    exit 10
+  fi
+  url="$(printf '%s\n' "$printed" | awk 'NF { gsub(/^[ \t\r]+|[ \t\r]+$/, ""); print; exit }')"
+  if [ -z "$url" ]; then
+    printf 'no-url\t%s printed no address\n' "${DECLARED_ARGV[*]}"
+    exit 10
+  fi
 fi
 
 # The lock reason git holds for this worktree: the lease of the pass in it, or
@@ -153,7 +156,9 @@ wait_for() {
 }
 
 if [ "$mode" = stop ]; then
-  [ -e "$mark" ] && [ "$(cat "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  [ -e "$mark" ] && [ "$(sed -n 1p "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  recorded="$(sed -n 2p "$mark")"
+  url="${recorded:-$url}"
   [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
   if ! declared_argv "$stop" "$branch" "$path"; then
     printf 'stop-failed\tstop line could not be parsed: %s\n' "$stop"
@@ -163,10 +168,6 @@ if [ "$mode" = stop ]; then
     printf 'stop-failed\t%s exited non-zero; its output is in %s\n' "${DECLARED_ARGV[0]}" "$log"
     exit 9
   fi
-  if [ -z "$url" ]; then
-    printf 'stop-failed\tran the stop line, but nothing confirms it took: %s\n' "$unresolved"
-    exit 9
-  fi
   if wait_for down; then
     rm -f "$mark"
     printf 'stopped\t%s\n' "$url"
@@ -174,11 +175,6 @@ if [ "$mode" = stop ]; then
   fi
   printf 'still-answering\t%s\t%s\n' "$url" "$log"
   exit 8
-fi
-
-if [ -n "$unresolved" ]; then
-  printf 'no-url\t%s\n' "$unresolved"
-  exit 10
 fi
 
 if answers; then
@@ -210,7 +206,7 @@ except OSError as e:
   printf 'not-started\t%s: %s\n' "${DECLARED_ARGV[0]}" "$reason"
   exit 5
 fi
-[ -z "$stop_given" ] || printf '%s' "$lease" > "$mark"
+[ -z "$stop_given" ] || printf '%s\n%s\n' "$lease" "$url" > "$mark"
 
 if wait_for up; then
   printf 'booted\t%s\n' "$url"

@@ -191,11 +191,11 @@ A project declaring `server` with neither `url` nor `url-command` gets nothing
 booted either, and is told it needs one: with no URL there is nothing to ask
 whether it already answers. Declaring none of them changes nothing anywhere.
 
-**A computed address is asked of the project's command on every call.** Pass
-`--url-command '<url-command line>'` in place of `--url` in each call below;
-the script runs the command in the worktree, and asks, boots and stops at the
-address the command gives. A pass never remembers the address between calls,
-for the reason it never remembers what was running.
+**A computed address is asked of the project's command on every boot.** Pass
+`--url-command '<url-command line>'` in place of `--url` in each call below,
+and the script runs the command in the worktree and asks and boots at the
+address it gives. A pass's stop uses the address its own boot recorded, and
+runs no command.
 
 **Make it answer, after wiring.** Run this once the worktree's gitignored files
 are linked, since an app missing its credentials boots into an error:
@@ -217,9 +217,8 @@ was running. It prints one record:
   reason.
 - `no-remove` — nothing was booted. Tell the person to add a `remove` line to
   `## Worktrees` that stops the server and removes the worktree.
-- `no-url` — the `url-command` gave no address: it did not parse, did not run,
-  exited non-zero, or printed nothing. Nothing was asked or booted. Quote the
-  reason; it names the command.
+- `no-url` — the `url-command` gave no address, so nothing was asked or
+  booted. Quote the reason; it names the command.
 
 None of these stops the pass. A server that does not come up is the person's to
 look at, and the work in the worktree does not depend on it.
@@ -250,9 +249,7 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop 
 It runs the `stop` line only where the pass's mark is — the mark carries the
 worktree's lease, so a later pass never stops a server an earlier one left. It prints `stopped`, or
 `none` where the pass started nothing, and reports a failure as
-`still-answering` with the log, or as `stop-failed` with its reason — which
-includes a `url-command` that gave no address this time: the stop line still
-runs, since the server is the pass's, but nothing can confirm it took. A failure
+`still-answering` with the log, or as `stop-failed` with its reason. A failure
 keeps the mark, so a later stop by the same pass tries again. Calling it twice
 costs nothing, which is why `kit:ticket-loop` calls it again however the pass
 ends. **A call the grant refuses**, as a runner's is, booted nothing and has

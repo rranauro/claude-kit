@@ -298,23 +298,25 @@ assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "no-url" "says it has no addres
 assert_eq "$(boots)" 0 "boots nothing"
 reap
 
-new_sandbox "a pass's stop still runs when the url-command stops giving an address"
+new_sandbox "a pass's stop asks no command, using the address its boot recorded"
 pass_stop_line
 url_command "http://localhost:3042/"
 "$SCRIPT" --server fake-server --url-command fake-url --remove "" \
   --stop fake-stop --branch 42-feature --path "$WT" --wait 2 >/dev/null
 url_command "" 1
+: > "$SANDBOX/urls"
 OUT_LINE="$("$SCRIPT" stop --url-command fake-url --stop fake-stop \
-  --branch 42-feature --path "$WT" --wait 2)"; CODE=$?
-assert_eq "$CODE" 9 "exits 9"
-assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "stop-failed" "says the stop is unconfirmed"
-assert_eq "$(stops)" 1 "but runs the stop line"
+  --branch 42-feature --path "$WT" --wait 2)"
+assert_eq "$OUT_LINE" "$(printf 'stopped\thttp://localhost:3042/')" "stops at the recorded address"
+assert_eq "$(grep -c . "$SANDBOX/urls")" 0 "without running the url-command"
 reap
 
-new_sandbox "url and url-command together is a usage error"
-OUT_LINE="$("$SCRIPT" --server fake-server --url "http://x/" --url-command fake-url --remove "r" \
-  --branch b --path "$WT" 2>/dev/null)"; CODE=$?
-assert_eq "$CODE" 2 "exits 2"
+new_sandbox "url wins over url-command"
+url_command "http://localhost:3042/"
+OUT_LINE="$("$SCRIPT" --server fake-server --url "http://localhost:3000/" --url-command fake-url \
+  --remove "just del <branch>" --branch 42-feature --path "$WT")"
+assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3000/')" "boots at the url"
+assert_eq "$(cat "$SANDBOX/urls" 2>/dev/null)" "" "and never runs the command"
 reap
 
 new_sandbox "a missing argument is a usage error"
