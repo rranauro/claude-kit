@@ -159,17 +159,15 @@ leaves to the operator everywhere else.
 
 ## A silently-unresolved plugin command looks exactly like a clean run
 
-`docs/tending-on-a-runner.md` names this failure for the CI gate — a pass
-whose command doesn't resolve runs zero turns, exits fast, and reports
-success. The same risk exists here: a `claude -p "/kit:list <label>"` or
+A pass whose command doesn't resolve runs zero turns, exits fast, and reports
+success. Here, a `claude -p "/kit:list <label>"` or
 `"/kit:ship-ticket <n> unattended"` call that returns in a few seconds with
 nothing to show didn't find an empty backlog, it never ran. The runner floors
 every call at a minimum duration and treats an under-floor return as a hard
 stop, not a quiet "nothing startable" — the failure mode that's actually
 dangerous to a run nobody is watching.
 
-Unlike the CI gate, this runner constructs no `plugin_marketplaces`
-registration, and nothing in the target repo decides whether `/kit:` resolves.
+Nothing in the target repo decides whether `/kit:` resolves.
 `ship-startable.sh` passes `--plugin-dir`, set to the plugin it lives in, on
 every call — `-p` and `--bg` alike — because print mode does not load the
 project setting source: however the kit reaches an interactive session against
@@ -186,18 +184,17 @@ Still worth a real smoke test against one ticket before trusting the runner
 with a whole epic — the per-call minimum-duration floor above is the safety net
 if a command does not resolve.
 
-## The permission grant is broader than tending's, on the same split
+## The permission grant ships with the kit, and the project adds its checks
 
-`plugins/kit/scripts/ship-settings.json` is `tending-settings.json`'s
-counterpart for shipping rather than reviewing — it grants `gh pr create`,
-`gh issue edit` (for `kit-blocked` and `kit-hold`), and the git write commands
-a full `kit:ticket-loop` pass needs, on top of everything tending already
-grants. It must also grant `gh pr merge` and `gh pr edit`: `kit:ticket-loop`'s
+`plugins/kit/scripts/ship-settings.json` is the grant every runner call runs
+under. It grants `gh pr create`, `gh issue edit` (for `kit-blocked` and
+`kit-hold`), and the git write commands a full `kit:ticket-loop` pass needs to
+write code, commit, push and open the PR. It must also grant `gh pr merge` and
+`gh pr edit`: `kit:ticket-loop`'s
 final phase arms auto-merge itself and the review round writes its labels, so a
 grant that withholds either leaves every shipped PR sitting green and unlabelled
-with nothing downstream watching for it. An earlier split gave the merge to a CI
-gate instead — a consuming project that has not installed one gets no merge at
-all, which is the failure this grant now avoids. A held PR is armed only where
+with nothing downstream watching for it: the kit ships no CI gate to merge it
+instead. A held PR is armed only where
 the project declares `## Hold check` (see `commands.md`). It must grant `gh pr ready` and the kit's own scripts too. `hand-off`
 takes the PR out of draft with `gh pr ready` before arming, and a pass refused
 it parks with a finished PR left in draft. The scripts are matched by a
@@ -208,8 +205,7 @@ Worktree cleanup is granted only through `worktree-reclaim.sh`, never as a raw
 climbs out with `..`.
 A consuming project's own
 `--project-settings`
-file merges its test and lint commands over this one before a run, the same
-split `tending-settings.json` already uses — this file says what shipping a
+file merges its test and lint commands over this one before a run — this file says what shipping a
 ticket may do in any repo, the project's file adds how it verifies a change
 before pushing.
 A project that declares a `## Ship gate` in its `CLAUDE.md` grants that command
