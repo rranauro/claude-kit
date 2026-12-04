@@ -17,8 +17,7 @@ section in the project's rules:
 ```
 
 It decides Copilot alone. Pass what it lists, comma-joined; absent, pass
-nothing and Copilot is expected. A `claude-review` line is accepted and changes
-nothing: the Claude review is expected exactly when the PR carries the stamp
+nothing and Copilot is expected. The Claude review is expected exactly when the PR carries the stamp
 `/kit:new-pull-request` left as it started one, and the script reads that
 itself.
 

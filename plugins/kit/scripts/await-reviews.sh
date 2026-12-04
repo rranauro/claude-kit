@@ -119,19 +119,17 @@ copilot_arrived() {
 # The reviewer posts under a human account, so the marker is the only
 # authoritative way to find it. Note the issues endpoint — PR-level comments
 # do not appear on pulls/comments.
-claude_arrived() {
+claude_marked() { # jq condition on .body
   [ -n "$(gh api "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | .id' \
-            2>/dev/null)" ]
+            --jq ".[] | select(.body | $1) | .id" 2>/dev/null)" ]
 }
+claude_arrived() { claude_marked 'startswith("<!-- claude-pr-review -->")'; }
 
 # pr-review.sh posts this placeholder before it detaches, and the finished review
 # replaces it in place — so a PR whose review started carries one of the two
 # markers from the moment its opener returns. Neither means nobody started one.
 claude_started() {
-  [ -n "$(gh api "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.body | startswith("<!-- claude-pr-review-started -->") or startswith("<!-- claude-pr-review -->")) | .id' \
-            2>/dev/null)" ]
+  claude_marked 'startswith("<!-- claude-pr-review-started -->") or startswith("<!-- claude-pr-review -->")'
 }
 
 # Complete when every check run on the head commit has reported completion, and
@@ -188,10 +186,8 @@ copilot_at=""
 claude_at=""
 # A source not expected counts as settled, so the loop waits on the rest alone.
 # The stamp is read once: it is on the PR before the round starts or never.
-claude_expected=0
-claude_started && claude_expected=1
-declared copilot              || copilot_at=-
-[ "$claude_expected" -eq 1 ]  || claude_at=-
+declared copilot || copilot_at=-
+claude_started   || claude_at=-
 
 while :; do
   [ -n "$copilot_at" ] || { copilot_arrived && copilot_at=$SECONDS; }
@@ -204,9 +200,9 @@ done
 
 missing=""
 not_run=""
-report() { # label arrival-time expected not-run-reason
-  if [ "$3" -eq 0 ]; then
-    printf '%s: not run (%s)\n' "$1" "$4"
+report() { # label arrival-time not-run-reason
+  if [ "$2" = - ]; then
+    printf '%s: not run (%s)\n' "$1" "$3"
     not_run="${not_run:+$not_run }$1"
   elif [ -n "$2" ]; then
     printf '%s: arrived after %ss\n' "$1" "$2"
@@ -216,10 +212,8 @@ report() { # label arrival-time expected not-run-reason
   fi
 }
 
-copilot_expected=0
-declared copilot && copilot_expected=1
-report copilot       "$copilot_at" "$copilot_expected" "not declared"
-report claude-review "$claude_at"  "$claude_expected"  "no review was started"
+report copilot       "$copilot_at" "not declared"
+report claude-review "$claude_at"  "no review was started"
 
 # The caller reads these lines to decide what it is collating. Naming the absent
 # source is the whole contract: a silent partial collation is worse than a slow

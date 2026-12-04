@@ -164,8 +164,7 @@ resolve_project() {
   else
     MAIN_CHECKOUT="$(git rev-parse --show-toplevel)"
   fi
-  PR_FILES_READ=1
-  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)" || PR_FILES_READ=0
+  PR_FILES="$(gh api --paginate "repos/${REPO}/pulls/${PR_NUM}/files" --jq '.[].filename' 2>/dev/null)"
   PROJECT_DIR="$(nearest_with "$MAIN_CHECKOUT" Gemfile package.json pyproject.toml go.mod Cargo.toml pom.xml mix.exs composer.json)"
   PROJECT_ROOT="${MAIN_CHECKOUT}${PROJECT_DIR:+/${PROJECT_DIR}}"
   RULES_DIR="$(nearest_with "$MAIN_CHECKOUT" CLAUDE.md)"
@@ -351,10 +350,8 @@ run_review() {
   if [ "$POST" = "yes" ]; then
     # Into the stamp, so the PR carries one Claude comment; a stamp that never
     # posted, or will not take the edit, leaves the review a comment of its own.
-    if [ -n "$STAMP_ID" ] && printf '%s\n' "$body" | gh api --method PATCH \
-         "repos/${REPO}/issues/comments/${STAMP_ID}" -F body=@- >>"$LOG" 2>&1; then
-      :
-    else
+    if ! { [ -n "$STAMP_ID" ] && printf '%s\n' "$body" | gh api --method PATCH \
+         "repos/${REPO}/issues/comments/${STAMP_ID}" -F body=@- >>"$LOG" 2>&1; }; then
       printf '%s\n' "$body" | gh pr comment "$PR_URL" --body-file - >>"$LOG" 2>&1 || {
         echo "FAILED: review produced but gh pr comment rejected it" >>"$LOG"; return 1; }
     fi
