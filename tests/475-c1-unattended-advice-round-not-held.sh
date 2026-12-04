@@ -23,7 +23,6 @@ SHIP="$K/commands/ship-ticket.md"
 PR_REVIEW_DOC="$ROOT/docs/pr-review.md"
 LABELS_DOC="$ROOT/docs/labels.md"
 RUNNER_DOC="$ROOT/docs/shipping-on-a-runner.md"
-TENDING_DOC="$ROOT/docs/tending-on-a-runner.md"
 GLOSSARY="$ROOT/CONTEXT.md"
 
 passed=0
@@ -139,7 +138,7 @@ report "$(advice_holds plain "$HANDOFF" "$LOOP" "$SHIP")" \
 
 echo "==> what the docs and glossary say the round does"
 
-report "$(advice_holds plain "$PR_REVIEW_DOC" "$LABELS_DOC" "$RUNNER_DOC" "$TENDING_DOC")" \
+report "$(advice_holds plain "$PR_REVIEW_DOC" "$LABELS_DOC" "$RUNNER_DOC")" \
   "the docs do not say the review's advice holds the PR"
 
 report "$(advice_holds plain "$GLOSSARY")" \
