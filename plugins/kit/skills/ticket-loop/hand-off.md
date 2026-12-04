@@ -71,7 +71,8 @@ SHA:
   tool** with two refs, the recorded SHA and the new head SHA, and **wait for it
   to return** — the Agent tool returns when the work is launched, so reading its
   answer early takes the failed branch below and arms a PR the review would have
-  held. The never-integrate rule keeps the recorded SHA an ancestor of the head,
+  held. Nothing brings the base in before the round closes
+  (`kit:ticket-phase`), which keeps the recorded SHA an ancestor of the head,
   so its three-dot diff is exactly the commits no shape pass has seen.
 - **No carried comment or SHA** — none reached this phase's launch: a pass
   resumed after `simplify` ran in an earlier session. Launch the subagent with the PR number instead and use its
@@ -330,8 +331,8 @@ transition run to wait for. Mark ready and arm in the same breath. Absent, or
 any other value, poll as above: the wait is cheap, and arming early on a project
 that skips steps on drafts merges a PR its full CI never saw.
 
-**Arming is this pass's last act on the PR, in both modes.** Step 6 releases the
-lease and reports, and nothing between here and the end of the pass writes to the
+**Arming is this phase's last act on the PR, in both modes.** Step 6 releases the
+lease and reports, and nothing between here and the end of the phase writes to the
 PR again — no second `gh pr merge`, no `gh pr edit`, no comment, no push. The
 operator owns the PR from this line onward.
 
@@ -352,8 +353,9 @@ visible to the operator without anything here acting on it.
 **6 · Stop the pass's server, release the lease, then report the PR as you find
 it.** Unattended, where the project declares a worktree server, run
 `kit:worktree-conventions` *A pass's own server*'s `stop` call first. Then `git
-worktree unlock <worktree>`. The pass is over, so the worktree is an ordinary sweep
-candidate again and the next `/kit:ship-ticket` reclaims it once the PR merges.
+worktree unlock <worktree>`. The phase is over, so the worktree is an ordinary
+sweep candidate again and the next `/kit:ship-ticket` reclaims it once the PR
+merges.
 
 **Then read the PR once.** Having armed auto-merge is not evidence that it is on:
 
@@ -411,6 +413,8 @@ Unattended, hand back the same line. Drop the `/kit:reshape` clause where the th
 
 ## Hand back
 
-`done`, with the closing line above, and any declared review source that did not
-arrive and any the project does not run.
+`done`, with the PR number, `armed: yes` or `armed: no` — whether step 5 ran
+`gh pr merge --auto`, which decides whether `land` runs — the closing line
+above, and any declared review source that did not arrive and any the project
+does not run.
 
