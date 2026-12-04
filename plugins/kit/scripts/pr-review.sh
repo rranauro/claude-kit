@@ -4,13 +4,12 @@
 # The session runs kit:visual-review's headless form, which takes the advice from
 # three independent votes and owns the comment's shape — the one copy. Two
 # entry points:
-#   1. a PostToolUse hook on `gh pr create` — your own PRs, posts a PR comment
+#   1. /kit:new-pull-request, right after `gh pr create` — your own PRs, posts a
+#                                             PR comment
 #   2. a manual run                         — a colleague's PR to a file, or a
 #                                             second pass on an updated HEAD
 #
 # Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh".
-# The hook resolves it relative to its own location, so it works whether the
-# plugin came from the marketplace cache or a local clone.
 #
 # Usage: pr-review.sh [options] <pr-url-or-number>
 #
@@ -22,13 +21,18 @@
 #                         review Location, else <project>/tmp/reviews/pr-<n>
 #   --source <label>      provenance label for the footer (default: manual)
 #   --model <id>          model to run the review on
-#   --if-opted-in         review only where the project names claude-review
-#                         under ## Review sources; the on-create hook passes it
 #
 # Posting default: post when the PR author is you (self-review), write to a
 # file otherwise. Your login is detected via `gh api user`. A colleague's PR is
 # never commented on without an explicit --post — outward-facing comments on
 # someone else's work are the user's call, not the tool's.
+#
+# A review that will post first stamps the PR with a placeholder comment, which
+# the review replaces when it lands. The stamp is how the review round knows a
+# review was started and is worth waiting for (await-reviews.sh).
+#
+# Kill switch: SKIP_PR_REVIEW=1 starts nothing and stamps nothing. The unattended
+# runner sets it, so its PRs get no review and no round waits on one.
 #
 # Everything is detected at runtime. There is no config file to write.
 
@@ -42,7 +46,6 @@ REPO=""
 OUT_DIR=""
 DETACH=0
 POST="auto"
-IF_OPTED_IN=0
 PR_ARG=""
 
 while [ $# -gt 0 ]; do
@@ -54,8 +57,7 @@ while [ $# -gt 0 ]; do
     --no-post) POST="no"; shift ;;
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
-    --if-opted-in) IF_OPTED_IN=1; shift ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
 done
@@ -77,9 +79,14 @@ PR_NUM="$(printf '%s' "$PR_ARG" | grep -Eo '[0-9]+$')"
 [ -n "$PR_NUM" ] || { echo "error: could not parse PR number from '$PR_ARG'" >&2; exit 1; }
 PR_URL="https://github.com/${REPO}/pull/${PR_NUM}"
 
+if [ -n "${SKIP_PR_REVIEW:-}" ]; then
+  echo "not reviewed: SKIP_PR_REVIEW is set; no review of PR #${PR_NUM}"
+  exit 0
+fi
+
 # --- Whose checkout -----------------------------------------------------------
-# Everything below reads the project from this folder, and the on-create hook runs
-# from the session's, which need not be the PR's repository. docs/pr-review.md has
+# Everything below reads the project from this folder, and /kit:new-pull-request
+# runs this from the session's, which need not be the PR's repository. docs/pr-review.md has
 # the rule; any remote counts, so a fork whose upstream is the PR's repository does.
 # The remote that matched is the one the votes fetch from — origin where it names
 # the repository, so a direct checkout fetches exactly as it always did.
@@ -165,27 +172,6 @@ resolve_project() {
   RULES_FILES=(${RULES_DIR:+"${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.local.md" "${MAIN_CHECKOUT}/${RULES_DIR}/CLAUDE.md"}
     "${MAIN_CHECKOUT}/CLAUDE.local.md" "${MAIN_CHECKOUT}/CLAUDE.md")
 }
-
-# --- Opt-in -------------------------------------------------------------------
-# The on-create review spends a headless session on every PR the hook sees, so it
-# runs only where the project names it. `## Review sources` is the declaration
-# /kit:ship-ticket waits on, and reading the same one keeps "named" and "posted"
-# from disagreeing. An absent section is not an opt-in here, though the waiters
-# read it as both.
-if [ "$IF_OPTED_IN" = "1" ]; then
-  resolve_project
-  # Without the file list the rules fall back to the root's, and a root that opts in
-  # would override a sub-project that did not. Consent is not decided from that.
-  if [ "$PR_FILES_READ" = "0" ]; then
-    echo "not reviewed: the PR's file list could not be read, so which project's rules apply is unknown; no review of PR #${PR_NUM}"
-    exit 0
-  fi
-  if ! rules_section "Review sources" | grep -Eq '^-[[:space:]]*claude-review[[:space:]]*$'; then
-    echo "not opted in: ## Review sources does not name claude-review; no review of PR #${PR_NUM}"
-    exit 0
-  fi
-fi
-
 
 # Facts about the PR come from GitHub, never the checkout this runs in —
 # a manual run starts from the main checkout, whose local diff is empty.
@@ -316,7 +302,7 @@ echo "$(date -u +%FT%TZ) pr=${PR_URL} author=${AUTHOR} source=${SOURCE} model=${
 # The votes read the PR's base and head from $REMOTE. One that cannot reach them
 # would judge whatever refs the checkout does hold, and advice taken on other refs
 # is worse than none — so an unfetchable PR stops before a session is spent. It runs
-# here rather than up front so a detached launch, the on-create hook's, never holds
+# here rather than up front so a detached launch, /kit:new-pull-request's, never holds
 # the caller's session on a network round trip. The base goes to an explicit
 # $REMOTE/$BASE, the ref the stakes vote reads the project's triggers from: a
 # remote whose fetch refspec tracks other branches would otherwise leave it stale.
@@ -363,8 +349,15 @@ run_review() {
   body="$(printf '%s\n' "$body" | tail -n "+${start}" |
     awk 'NR > 1 { print prev } { prev = $0 } END { if (prev != "```") print prev }')"
   if [ "$POST" = "yes" ]; then
-    printf '%s\n' "$body" | gh pr comment "$PR_URL" --body-file - >>"$LOG" 2>&1 || {
-      echo "FAILED: review produced but gh pr comment rejected it" >>"$LOG"; return 1; }
+    # Into the stamp, so the PR carries one Claude comment; a stamp that never
+    # posted, or will not take the edit, leaves the review a comment of its own.
+    if [ -n "$STAMP_ID" ] && printf '%s\n' "$body" | gh api --method PATCH \
+         "repos/${REPO}/issues/comments/${STAMP_ID}" -F body=@- >>"$LOG" 2>&1; then
+      :
+    else
+      printf '%s\n' "$body" | gh pr comment "$PR_URL" --body-file - >>"$LOG" 2>&1 || {
+        echo "FAILED: review produced but gh pr comment rejected it" >>"$LOG"; return 1; }
+    fi
   else
     mkdir -p "$OUT_DIR" || { echo "FAILED: cannot create ${OUT_DIR}" >>"$LOG"; return 1; }
     printf '%s\n' "$body" >"$OUT_FILE" || return 1
@@ -386,6 +379,22 @@ deliver_shape_lead() {
       echo "FAILED: cannot write ${OUT_DIR}/shape-review.md" >>"$LOG"
   fi
 }
+
+# --- Stamp --------------------------------------------------------------------
+# Posted here, after every gate has passed and before the run detaches, so it is
+# on the PR by the time the caller returns: the review round reads it once, as it
+# starts, to decide whether to wait for this review. It goes only where the review
+# will post — a colleague's PR is never commented on unasked. A review that later
+# fails leaves the stamp behind, and the round reports the review missing, which
+# is what happened.
+STAMP_ID=""
+if [ "$POST" = "yes" ]; then
+  STAMP_ID="$(gh api --method POST "repos/${REPO}/issues/${PR_NUM}/comments" \
+    -f body="<!-- claude-pr-review-started -->
+The Claude review of this PR is running. This comment is replaced by the review when it lands." \
+    --jq .id 2>>"$LOG")" || STAMP_ID=""
+  [ -n "$STAMP_ID" ] || echo "stamp not posted; the review will post as a comment of its own" >>"$LOG"
+fi
 
 if [ "$DETACH" = "1" ]; then
   ( trap '' HUP; run_review ) >/dev/null 2>&1 &
