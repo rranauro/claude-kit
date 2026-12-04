@@ -100,14 +100,14 @@ the probe.
 
 Where a claim can be checked by reading code — a comment saying input is sanitized, a guard
 said to cover a path — read it and say it holds or doesn't. Where it can only be settled by
-running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. Cite
+running the app, tag it `[suspected-from-code]` and give it a walkthrough step. Cite
 `file:line` at the PR's HEAD, not at `main`.
 
 ## Probe
 
 Settle a suspicion by running the app — attended only, since an unattended pass boots
 the worktree's server for `kit:visual-pr` capture alone (`kit:worktree-conventions` *The
-worktree's server*). Unattended, every suspicion keeps its Walkthrough step.
+worktree's server*). Unattended, every suspicion keeps its walkthrough step.
 
 **Probe only what is still suspected:** each `[suspected-from-code]` finding — the
 `criteria-reviewer`'s and *Verify cheaply*'s — that the author's screenshots don't already
@@ -127,7 +127,7 @@ may upload as it captures, so the probe does not use one. Each suspicion is then
 
 - **Reproduced** — a Probe row, its screenshot named, with a drafted author comment.
 - **Cleared** — a Probe row as cleared, its screenshot named.
-- **Inconclusive** — the capture cannot show it. It keeps its Walkthrough step.
+- **Inconclusive** — the capture cannot show it. It keeps its walkthrough step.
 
 **The probe reports; it does not vote.** A reproduction is the strongest thing on the page,
 so write it where the reader cannot miss it.
@@ -145,7 +145,7 @@ is the author's:
   step, with a drafted author comment.
 - **Probe unavailable** — the base fails too, or the record is `no-remove`, or there is no
   server or capture path. A line for the reviewer only: no row, no author comment, and
-  every suspicion keeps its Walkthrough step.
+  every suspicion keeps its walkthrough step.
 
 **Author comments are drafts**, each framed as *A colleague's PR* frames a question, under
 **Author comments** on the page. The reviewer pastes them if they choose.
@@ -264,17 +264,15 @@ included, when nothing was probed.
 ### Advice
 
 **The first line is the advice** — no title above it, and the PR's details below the
-votes — and every investigate reason sits in the votes table with
-the agent it came from, and the walkthrough steps that settle them follow the table. With
-trust automation, say in one line
+votes — and every investigate reason sits in the votes table with the agent it came from,
+followed by the walkthrough steps that settle it. With trust automation, say in one line
 what each agent judged, so a reviewer who reads only that line knows what the automation was
 trusted on. "Looks fine" is not a why.
 
 ### Walkthrough steps
 
 They sit in the advice, under **To settle it:**, because a reviewer who stops at the votes
-is the one who needs them, and every step exists to settle a vote or a suspicion — none of
-them is context. Write:
+is the one who needs them, and every step exists to settle a vote or a suspicion. Write:
 
 - **One step for each investigate reason** in the votes table, naming it, and one for each
   `[suspected-from-code]` finding the probe did not settle.
@@ -289,8 +287,8 @@ and no **To settle it:** line; the votes table runs straight into the details li
 
 To walk the steps, the user runs `/kit:walkthrough <issue>` on their own PR that closes one.
 On a colleague's PR, or one that closes no issue, they walk the steps directly in the review
-worktree, since `/kit:walkthrough` needs an issue and writes to it. Name the way and pause,
-never invoke.
+worktree, since `/kit:walkthrough` needs an issue and writes to it. Name the way and
+pause, never invoke.
 
 ### The agents' sections
 
@@ -408,8 +406,7 @@ round's Claude review. What changes:
 - **Your final message is the comment**, and nothing else — no preamble, no closing
   remark, no surrounding fence — except that block ahead of it. It is *Template* from the **Advice** line through the
   Shape section, without the walkthrough steps, the details line under the table and the
-  Probe section,
-  framed and extended like this:
+  Probe section, framed and extended like this:
 
 ```markdown
 <!-- claude-pr-review -->
