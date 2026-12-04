@@ -41,13 +41,21 @@ Two things differ, and both are why the flag exists rather than a swap:
   why this runner pins it rather than trusting the default.
 
   A **deny** entry needs none of that care, because it holds in every mode. That
-  is why the integration operations are denied rather than merely unlisted:
-  `git merge`, `git rebase` and `gh pr update-branch` all name one operation, and
-  closing only the git spellings leaves the GitHub one approved wherever auto
-  mode is in force. No
-  deny list reaches every equivalent, though — `gh api` is allowed and can merge
-  a branch by itself — so `kit:ticket-loop`'s constraint that a denied operation
-  stays denied however it is spelled is what actually carries the rule.
+  is why `git rebase` and `gh pr update-branch` are denied rather than merely
+  unlisted. Each rewrites or integrates a branch in a way a pass never may, and
+  closing only the git spelling leaves the GitHub one approved wherever auto
+  mode is in force. No deny list reaches every equivalent, though — `gh api` is
+  allowed and can merge a branch by itself — so `kit:ticket-loop`'s constraint
+  that a denied operation stays denied however it is spelled is what actually
+  carries the rule.
+
+  `git merge` is allowed. A pass brings its base in by a merge commit, after its
+  review round closes, to carry an armed PR through a conflict (ADR 0010). The
+  deny would refuse that merge just as it would refuse one made too early, so
+  `kit:ticket-phase`'s rule against integrating before the round closes is what
+  holds the line. An early merge would show rather than hide: the shape pass
+  and the freeze check would judge the base's commits as the PR's, and their
+  findings meet a person.
 - **A finished session is `done` or `blocked`.** `blocked` means its last message
   read as asking for something. Nobody will answer, so the runner treats both as
   finished, reads the outcome from GitHub, and stops the session.

@@ -7,7 +7,8 @@ it, and a required check enforced the bump.
 
 That put one line in every plugin PR. Two passes in flight at once both raised
 it to the same next number, so the second conflicted every time, and a pass may
-not resolve a conflict by bringing `main` into its branch. Running more of the
+not resolve a conflict by bringing `main` into its branch. (A pass may now do
+that once its review round has closed: ADR 0010.) Running more of the
 workflow unattended and in parallel turned an occasional collision into the
 normal case.
 
