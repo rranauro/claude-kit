@@ -230,7 +230,7 @@ reap
 
 new_sandbox "a later pass never stops the server an earlier pass left"
 pass_stop_line
-git -C "$WT" commit -q --allow-empty -m base
+git -C "$WT" -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m base
 LINKED="$SANDBOX/linked"
 git -C "$WT" worktree add -q --detach "$LINKED"
 git -C "$WT" worktree lock --reason "kit:ship #42 since earlier" "$LINKED"
