@@ -228,6 +228,13 @@ auto-merge the moment it marks the PR ready instead of first waiting for the
 transition's run to register. Absent, it waits — the safe reading for a project
 that skips steps on drafts under the same check names.
 
+**So is whether frozen tests outlive their ticket.** `## Frozen tests` with
+`- leave` tells `hand-off` to remove a ticket's frozen acceptance tests from its
+branch once they pass the hand-off check, before the ship gate and arming, so
+the merge brings none of them to the base branch. The PR's commits and body
+still carry each file and its runs for the reviewer. Absent, they merge with the
+PR. `freeze` *Leaving with the merge* owns the removal.
+
 **And whether a hold is enforced.** `## Hold check` with `- required` says the
 project runs a required check that fails while `kit-hold` is on a PR. `hand-off`
 then arms auto-merge on a held PR as on any other, so removing the label is all

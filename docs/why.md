@@ -66,6 +66,15 @@ Techniques are the easy part. Everything between them is where the workflow live
   walkthrough ticket is blocked on every slice, and a slice held for the look
   only that ticket takes would never merge. A hold for doubt is not a look, and
   still applies.
+- **Frozen tests guard one handoff, not the codebase.** A derived plan's
+  acceptance tests are written from the criteria alone so the implementer
+  cannot grade its own work. That job ends when the PR merges. Kept on the base
+  branch, they mostly protect wording, grow with every ticket, and either fail a
+  later change that rewords a prompt or go stale with nothing running them. So a
+  project can declare `## Frozen tests` `- leave`, and its regression net is the
+  suites it keeps on purpose. The files leave from the PR's branch after the
+  hand-off check, never from the base after the merge: a cleanup on the base
+  commits to it, and leaves the tests there between the merge and the cleanup.
 - **Handoff across a context boundary.** `/kit:design` stores a plan on the issue
   it belongs to, mirrored into an untracked local cache — `plans/` unless the
   project names another — that `kit:start-ticket` links into every worktree when

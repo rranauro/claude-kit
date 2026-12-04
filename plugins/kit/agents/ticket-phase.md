@@ -94,8 +94,10 @@ not park again.
   phase is exempt: CI is the merge gate, so nothing here runs the suite to
   decide whether a PR may leave draft either. The one carve-out is the project's
   declared ship gate, `hand-off` step 4.
-- **Only `freeze` writes or removes a frozen file.** Every other phase treats
-  them as read-only — not `tdd`, not a `/simplify` or shape finding, not a fix
+- **Only `freeze` writes or removes a frozen file.** The one removal made
+  outside a `freeze` run is its *Leaving with the merge* section, which
+  `hand-off` follows where the project sets `## Frozen tests`; it is freeze's
+  act, never a carve-out. Every other phase treats them as read-only — not `tdd`, not a `/simplify` or shape finding, not a fix
   in the review round may edit, move or delete one. Nor `land`: a conflict it
   meets in a frozen file is never mechanical. It is a disagreement about
   behaviour, which `/kit:resolve-conflict` puts to the person, and unattended

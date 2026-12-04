@@ -85,6 +85,7 @@ worktree and is never committed:
 }
 ```
 
+`removed` is absent until *Leaving with the merge* below writes it.
 `text` is each criterion's line exactly as the body had it at the freeze — a
 ruling is read by comparing the body against it. `files` is every criterion's
 `file`. `park` is the one open question on the freeze, present only until a
@@ -155,6 +156,30 @@ and append the step 3 run made in the scratch to the red log, as step 5 says,
 headed by that commit.
 A replacement that came back untestable goes to step 6; otherwise hand back
 `done`.
+
+## Leaving with the merge
+
+`hand-off` follows this section, as `tdd` follows *Asking for a ruling*, where
+the project's rules set `## Frozen tests` to `- leave`. It is the one removal of
+a frozen file no ruling asked for, and it is still this phase's act. **Only
+after the hand-off check passed** — `hand-off` step 3's three checks, on the
+head as it stands — since a file removed before that check reads as changed,
+and a file that failed it is the evidence the hold's comment points at.
+
+1. **Already left** — the freeze state records `removed`, and that commit is an
+   ancestor of HEAD: remove nothing and commit nothing. A resumed `hand-off`
+   finds it so.
+2. `git -C <worktree> rm` every path in the state's `files`, and nothing else.
+   An empty list removes nothing and commits nothing.
+3. **Commit them** through `kit:commit`, the removals and nothing else, telling
+   it this is one tests-only removal by design: the files proved the ticket at
+   hand-off, and its rule that code lands with its tests does not hold or split
+   this commit. A gate hook that refuses it is a stop, as step 4's is.
+4. **Push it** to the PR's branch, then record the commit's SHA as the state's
+   `removed`.
+
+The PR keeps both commits, so the files and the runs the body carries stay
+where a reviewer reads them, and the base's tree gets none of them at the merge.
 
 ## Hand back
 
