@@ -143,19 +143,17 @@ For each item, in order:
 
 **Step 3.5 — File an out-of-scope security or privacy finding:**
 
-The bar is the boundary here. A filed ticket can be shipped with nobody
-watching, and its own review round can file the next one, so an out-of-scope
-finding becomes a ticket only when it has a security or privacy implication:
-someone can read, change or reach what they should not, or data about a person
-leaves where it should be held. Every other out-of-scope finding is the design
+The bar is the boundary here: an out-of-scope finding becomes a ticket only
+when it has a security or privacy implication — someone can read, change or
+reach what they should not, or data about a person leaves where it should be
+held. Every other out-of-scope finding is the design
 signal Step 3 drops. The rule is the same attended and unattended — the round
 does not ask before filing.
 
 1. **Look for an open issue that already covers it.**
    `gh issue list --state open --search "<the finding's terms>" --limit 20 --json number,title,body`,
-   and judge coverage from the titles and bodies that come back. An open issue
-   that already covers the out-of-scope finding means nothing is filed: the
-   outcome is `covered by #<n>`.
+   and judge coverage from the titles and bodies that come back. If one covers
+   it, nothing is filed: the outcome is `covered by #<n>`.
 2. **Otherwise write the ticket.** Its body takes `kit:writing-tickets`' shape —
    the problem, acceptance criteria, out of scope — and opens by naming **who is
    exposed, and to what**. The issue body also names the PR and the `path:line`
@@ -164,10 +162,10 @@ does not ask before filing.
    itself: its approval step needs a person, and the bar above stands in for it.
    Write the body to a file under `$TMPDIR` with the Write tool — never a shell
    redirect, which an unattended session refuses.
-3. **File the out-of-scope security or privacy finding as an issue,** marked
-   `ready-for-agent` in the project's spelling (`kit:project-rules` *Labels*):
+3. **File it,** marked `ready-for-agent` in the project's spelling
+   (`kit:project-rules` *Labels*):
    `gh issue create --title "<title>" --body-file <file> --label <ready-for-agent>`.
-   Never pass the body inline. The outcome is `filed #<n>`.
+   The outcome is `filed #<n>`.
 
 **A refused `gh issue create` is not worked around** — a consuming project can
 run the round under a grant without it. The outcome is `not filed — <why>`, and

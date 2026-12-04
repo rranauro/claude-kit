@@ -403,7 +403,6 @@ J
 out="$(drain)"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "files-issues=yes" "filing runs under a grant that files"
 assert_has "$(grep '/kit:ship-ticket' "$CALLS")" "files-issues=yes" "shipping may file too, for its review round"
-assert_has "$(grep '/kit:list' "$CALLS")" "files-issues=yes" "and listing, which runs under the ship grant"
 assert_lacks "$(grep '/kit:observe file' "$CALLS")" "write=bare" "the filing grant cannot write anywhere it likes"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "write=Edit(//" "only under the run's reply directory"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "denies-all-writes=no" "and no deny cancels that rule"

@@ -116,9 +116,8 @@ if project_path:
 json.dump(merged, sys.stdout, indent=2)
 PY
 
-# Filing a record gets a grant of its own, narrower than a ship pass's: it may
-# create one issue and write its reply, and a project's test and lint commands
-# have nothing to do there.
+# Filing a record runs under file-settings.json, whose comment says why it is
+# its own grant; a project's test and lint commands have nothing to do there.
 OBSERVE="$SCRIPT_DIR/observe.sh"
 
 # Every session runs in don't-ask mode, where a Bash call that redirects to a

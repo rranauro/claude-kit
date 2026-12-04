@@ -135,10 +135,9 @@ rejects, and filing one ahead of the work leaves the tracker holding the queue.
   and one whose check has moved are the owner's triage and are never touched.
 - **Filing is its own session, under its own grant.** `/kit:observe file` runs
   under `file-settings.json`, which can file one issue and write its reply and
-  nothing else — far less than `ship-settings.json`, which writes code and
-  pushes, and creates an issue only for its review round's out-of-scope
-  security findings. It may decline a record an unattended run would foreseeably park. The
-  record then stays in the store unchanged, and the run skips it until it ends.
+  nothing else. It may decline a record an unattended run would foreseeably
+  park. The record then stays in the store unchanged, and the run skips it
+  until it ends.
 - **The filed issue is shipped by number**, never offered to the sweep. It
   carries no `ready-for-agent` and no marker —
   `docs/adr/0009-a-filed-observation-is-shipped-by-number.md` says why.
