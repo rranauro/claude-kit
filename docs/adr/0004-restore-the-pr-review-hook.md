@@ -36,8 +36,9 @@ and already worked.
 
 A PR opened from a Claude Code session gets two independent reviews before a
 human looks, wherever the project has registered the hook — see
-[the reviewer script](../pr-review.md) for what each reviewer posts and how
-`/kit:review-copilot` reads both.
+[the reviewer script](../pr-review.md) for what the Claude review posts, and
+[`/kit:review-copilot`](../../plugins/kit/commands/review-copilot.md) for how it
+reads both.
 
 Registration stays opt-in per project, unchanged from before: nothing fires
 anywhere until a project's own `.claude/settings.json` registers the hook.

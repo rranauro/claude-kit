@@ -9,7 +9,7 @@ section a park wrote. `kit-pinned` stands for the observation-store record a pas
 
 A label without its record is therefore not a partial success. It is the one
 state that suppresses every later look: the PR reads as handled, no gate re-runs
-it, and what was decided is unrecoverable. Both rules below are about writes.
+it, and what was decided is unrecoverable.
 
 ## Write the record, then the mark — and only then
 

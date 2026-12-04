@@ -193,7 +193,7 @@ write code, commit, push and open the PR. It must also grant `gh pr merge` and
 `gh pr edit`: `kit:ticket-loop`'s
 final phase arms auto-merge itself and the review round writes its labels, so a
 grant that withholds either leaves every shipped PR sitting green and unlabelled
-with nothing downstream watching for it: the kit ships no CI gate to merge it
+with nothing downstream watching for it — the kit ships no CI gate to merge it
 instead. A held PR is armed only where
 the project declares `## Hold check` (see `commands.md`). It must grant `gh pr ready` and the kit's own scripts too. `hand-off`
 takes the PR out of draft with `gh pr ready` before arming, and a pass refused
