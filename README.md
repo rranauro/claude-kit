@@ -50,11 +50,11 @@ Work that arrives rather than work you started enters at `/kit:triage`, which
 grills the ticket's scope before an approach exists and then hands off to
 `/kit:design`.
 
-The PR opens with auto-merge off and nothing left running on your machine.
-Copilot reviews it, a headless Claude review does too wherever you've
-registered the hook for it, and a CI gate in the consuming project calls
-`/kit:review-copilot` to triage the findings, push the fixes, and merge — see
-[tending on a CI runner](docs/tending-on-a-runner.md).
+The PR opens as a draft. Copilot reviews it, a headless Claude review does too
+wherever you've registered the hook for it, and the ship pass closes its own
+review round through `/kit:review-copilot` — triaging the findings and pushing
+the fixes — before it takes the PR out of draft and arms auto-merge. A PR raised
+outside a ship pass is reviewed by a person running `/kit:review-copilot` on it.
 
 That's the shape. There are ~14 commands and 17 skills in all; the full list is in
 [docs/commands.md](docs/commands.md).
@@ -69,7 +69,6 @@ That's the shape. There are ~14 commands and 17 skills in all; the full list is 
 | [Hooks](docs/hooks.md) | The PR-review and Rails-gate hooks, and how to register them per project |
 | [The reviewer script](docs/pr-review.md) | The headless review of your own PRs, from the on-create hook or a manual re-run |
 | [Labels](docs/labels.md) | Why every label is written after the record it stands for, and what a pass does when it cannot apply one |
-| [Tending on a CI runner](docs/tending-on-a-runner.md) | What happens to a PR after it opens: which command CI calls, the credential every act needs, and the trigger that never fires |
 | [Companion skills](docs/companion-skills.md) | The upstream skills forked into the kit — mattpocock/skills and humanlayer/skills — and how each fork tracks its upstream |
 | [Editing the kit](docs/editing-the-kit.md) | Which half of the payload a restart applies to, and which takes effect the moment you save |
 

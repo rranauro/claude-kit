@@ -353,7 +353,6 @@ placed on it.
 **And a check that goes red after arming is not this pass's to repair.** Step 4's
 gate ran before the PR left draft; a failure after that is a red PR, which is
 visible to the operator without anything here acting on it.
-`docs/tending-on-a-runner.md` says the same of the runner, for the same reason.
 
 **6 · Stop the pass's server, release the lease, then report the PR as you find
 it.** Unattended, where the project declares a worktree server, run

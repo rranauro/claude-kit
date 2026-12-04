@@ -9,8 +9,7 @@ section a park wrote. `kit-pinned` stands for the observation-store record a pas
 
 A label without its record is therefore not a partial success. It is the one
 state that suppresses every later look: the PR reads as handled, no gate re-runs
-it, and what was decided is unrecoverable. Both rules below are about writes;
-how a *reader* should treat the split is `tending-on-a-runner.md`'s.
+it, and what was decided is unrecoverable. Both rules below are about writes.
 
 ## Write the record, then the mark — and only then
 
@@ -25,8 +24,7 @@ cheap, so the kit always pays the recoverable one.
 ## A mark that will not apply is reported, never skipped
 
 A pass can apply a label that already exists and cannot create one that does
-not: `ship-settings.json` denies every `gh label` write, and
-`tending-settings.json` denies `Bash(gh label:*)` outright. Reading stays open
+not: `ship-settings.json` denies every `gh label` write. Reading stays open
 in the ship grant because `/kit:list` validates its label names with
 `gh label list`, and the runner's list call runs under that grant. So the first repo to adopt a newly defined label gets a pass
 that decides correctly and silently records nothing.
