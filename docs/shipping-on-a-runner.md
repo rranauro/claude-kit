@@ -222,15 +222,12 @@ declaration. An ungranted one does not park, and `kit:visual-pr` says what the
 PR reports instead. The kit's default capture, for a project with neither, is
 the one capture this file grants: `capture-page.sh`, by the same wildcard as the
 other kit scripts. A runner pass boots the worktree's server only to capture a
-screenshot, the way any unattended pass does: only where the PR body calls for
-a page from the running app, only where `## Worktrees` declares the server, its
-address and a `stop` line, and only when nothing already answers there. It
-stops the server it booted as soon as capture is done, so a runner pass leaves
-no server running; one that was already answering is used and left alone. This
-file grants `worktree-server.sh` only for a call carrying `--stop` — the boot
-and the stop an unattended pass makes — so the attended boot, which leaves a
-server up, stays refused. With no `stop` declared the runner starts nothing,
-and the page reads "Not captured" naming the missing `stop`. Upload
+screenshot, as any unattended pass does: only where `## Worktrees` declares a
+`stop` line, stopping what it booted once capture is done, so a runner pass
+leaves no server running. `kit:worktree-conventions` *A pass's own server* owns
+the rest of that rule. This file grants `worktree-server.sh` only for a call
+carrying `--stop` — the boot and the stop an unattended pass makes — so the
+attended boot, which leaves a server up, stays refused. Upload
 needs nothing declared: this file grants `pr-body-attach.sh`, which attaches
 through `gh` on the token the runner already pushes with.
 
