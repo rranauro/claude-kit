@@ -1,8 +1,8 @@
 ---
 name: stakes-reviewer
 description: Judge one pull request's stakes — what being wrong would cost and whether the change can be undone, regardless of how likely it is to be wrong — from its diff and its base branch's review triggers alone, isolated from the caller's session and from the PR's intent, and hand back one vote, trust automation or investigate. Use when a review needs a PR's consequences judged by a reader the stated "why" cannot talk out of them. Pins its own model; launch it with none.
-model: opus
-effort: high
+model: sonnet
+effort: medium
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
