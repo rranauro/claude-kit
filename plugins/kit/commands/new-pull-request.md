@@ -19,8 +19,8 @@ for a pull request.
 - Review ALL commits (not just the latest) to build a complete picture.
 - If the branch name starts with a number (e.g., `218-...`), that's the issue number.
 - **Ask once whether the issue's set has a walkthrough ticket**, both labels in
-  the project's spelling (`kit:project-rules` *Labels*) — skip it, as *none*,
-  where there is no issue or the project has no label for either:
+  the project's spelling (`kit:project-rules` *Labels*), empty for one the
+  project has none of — skip it, as *none*, where there is no issue:
 
   ```
   ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue-number> --kind <user-experience> --human <ready-for-human>

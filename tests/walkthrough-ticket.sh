@@ -63,6 +63,11 @@ case "$args" in
   *) bad "takes the project's spellings (got: $args)" ;;
 esac
 
+rm -f "$tmp/args"
+out="$(run 12 --kind "")"; code=$?
+[ "$code" -eq 0 ] && [ -z "$out" ] && [ ! -e "$tmp/args" ] && ok "a project with no such label gets nothing, without a query" \
+  || bad "a project with no such label gets nothing, without a query (exit $code, got '$out')"
+
 out="$(GH_FAIL=1 run 12 2>/dev/null)"; code=$?
 [ "$code" -eq 1 ] && [ -z "$out" ] && ok "a failed lookup exits 1 and names nothing" \
   || bad "a failed lookup exits 1 and names nothing (exit $code, got '$out')"

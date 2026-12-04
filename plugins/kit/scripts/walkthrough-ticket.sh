@@ -12,7 +12,8 @@ set -uo pipefail
 #
 # --kind and --human are the project's spellings of `user-experience` and
 # `ready-for-human` (kit:project-rules *Labels*); the canonical names when
-# omitted.
+# omitted. An empty one is a project with no such label: no walkthrough ticket
+# can carry it, so the script answers none without querying on it.
 #
 # A walkthrough ticket is the shape kit:to-tickets 3a cuts: an open issue
 # carrying both labels whose `kit-blocked-by` marker names the slice. Both
@@ -44,6 +45,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$ISSUE" in ''|*[!0-9]*) usage ;; esac
+{ [ -n "$KIND" ] && [ -n "$HUMAN" ]; } || exit 0
 
 # The explicit --limit is load-bearing: gh's default of 30 drops the oldest
 # issues silently, and a set's walkthrough ticket is never the newest one.

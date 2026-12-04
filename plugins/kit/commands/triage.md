@@ -405,12 +405,10 @@ someone looking:
 ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
 ```
 
-Both labels in the project's spelling (`kit:project-rules` *Labels*); a project
-with no label for either has no walkthrough ticket to find, so skip the lookup.
-**Where it prints a number, do not ask, and put no `kit-hold` on the issue** —
+Both labels in the project's spelling (`kit:project-rules` *Labels*), empty for
+one the project has none of. **Where it prints a number, do not ask, and put no `kit-hold` on the issue** —
 say that walkthrough ticket #<w> takes this slice's look instead, once over the
-composed feature after every slice merges. A held slice keeps its ticket open,
-and the walkthrough ticket is blocked on that ticket. Where it prints nothing,
+composed feature after every slice merges. Where it prints nothing,
 ask as below; where it fails, ask as below and say the lookup failed.
 
 ```

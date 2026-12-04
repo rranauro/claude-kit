@@ -106,8 +106,8 @@ be looked at, over the composed feature, once every slice has merged. Take the
 answer from the `walkthrough` argument; without one, run
 `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
 <user-experience> --human <ready-for-human>`, both labels in the project's
-spelling (`kit:project-rules` *Labels*), and write no line where it prints nothing
-or fails. The line claims nothing about any other hold.
+spelling (`kit:project-rules` *Labels*), empty for one it has none of, and write
+no line where it prints nothing or fails. The line claims nothing about any other hold.
 
 Add a visual only when it makes the point faster than prose. Pick the smallest view that
 makes the key point clear.

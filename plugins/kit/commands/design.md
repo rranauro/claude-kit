@@ -307,8 +307,7 @@ being withheld.
 **Then ask whether the PR should be held** — unless the project has no hold
 label, which leaves nothing to carry the answer, or the ticket's set has a
 walkthrough ticket. Look that up first, both labels in the project's spelling
-(`kit:project-rules` *Labels*), and skip the lookup where the project has no
-label for either:
+(`kit:project-rules` *Labels*), empty for one the project has none of:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
@@ -316,8 +315,8 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience>
 
 **Where it prints a number, do not ask, and put no `kit-hold` on the issue** —
 say that walkthrough ticket #<w> takes this slice's look instead, after every
-slice merges; holding the slice would block the walkthrough ticket on it. Where
-it prints nothing, ask; where it fails, ask and say the lookup failed:
+slice merges. Where it prints nothing, ask; where it fails, ask and say the
+lookup failed:
 
 ```
 Hold the PR for in-app verification before it merges? (y/N)

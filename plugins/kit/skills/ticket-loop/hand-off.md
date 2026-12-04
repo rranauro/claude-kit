@@ -185,9 +185,9 @@ Three reasons then hold it, each on its own:
   names a file, this reason does not apply. Where any names none — one
   recorded *already green* — it applies, and its line names each such
   criterion. **Nor does it apply to a slice whose set has a walkthrough
-  ticket** — not held unattended, not asked attended. Ask once, both labels in
-  the project's spelling, skipping it where the project has no label for
-  either: `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+  ticket** — not held unattended, not asked attended. Only where the reason
+  otherwise applies, ask once, both labels in the project's spelling, empty for
+  one it has none of: `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
   <user-experience> --human <ready-for-human>`. A number is that ticket, which
   takes the look over the composed feature once every slice merges. Where the
   lookup fails, this reason applies and the report says the lookup failed.
