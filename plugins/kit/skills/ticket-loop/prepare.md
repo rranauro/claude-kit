@@ -46,9 +46,9 @@ answer whatever the kind:** invoke `kit:design` through the Skill tool with
 changes when nobody is watching and the preconditions it parks on; do not
 reproduce either here.
 
-**The kind and the migration decide whether the PR is held, never whether the
-ticket runs** — `hand-off` step 3. A plan a human settled is held for neither,
-because the eye both exist to protect was present when it mattered.
+**The kind decides whether the PR is held, never whether the ticket runs** —
+`hand-off` step 3. A plan a human settled is not held for it, because the eye
+the hold exists to protect was present when it mattered.
 
 **Skip the anchor pass for a plan produced by this run.** The table says run it
 always, and that is right for a plan that has aged in a queue. A plan written
