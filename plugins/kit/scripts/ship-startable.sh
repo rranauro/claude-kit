@@ -112,6 +112,11 @@ if project_path:
             if item not in combined:
                 combined.append(item)
         perms[key] = combined
+# The runner's PRs get no Claude review until its own discussion settles
+# whether they should; with the kill switch set, pr-review.sh posts no stamp,
+# so no review round waits on a review nobody started. It goes in the settings
+# rather than this shell's environment because a --bg session never sees that.
+merged.setdefault("env", {})["SKIP_PR_REVIEW"] = "1"
 json.dump(merged, sys.stdout, indent=2)
 PY
 
