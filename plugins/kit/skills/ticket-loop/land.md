@@ -7,10 +7,6 @@ GitHub tells nobody about that, `pull_request` CI does not start, and the armed
 PR never merges. This phase stays with the PR until it has merged, within a
 bounded wait. It carries the PR through each conflict it meets, up to a cap.
 
-**It runs only where `hand-off` armed auto-merge.** A PR held, or left for a
-person because the project or the repository has auto-merge off, ends at
-`hand-off`, and the orchestrator does not launch this phase for it.
-
 **It reaches the PR:** `hand-off`'s hand-back names it. Resumed with no
 hand-back, read it with `gh pr list --head <branch> --state all --json number`.
 
@@ -75,10 +71,8 @@ Told it ran, add one to the count and go back to step 1. Told to leave it, go
 to step 3.
 
 **Unattended, invoke `kit:resolve-conflict` via the Skill tool** with
-`<pr-number> unattended`. It brings the base in by a merge commit, never a
-rebase, and pushes without force. It resolves mechanical conflicts itself, and
-parks with nothing pushed where the two sides disagree about behaviour. It
-runs the ship gate on the pushed head, and arms nothing. Then:
+`<pr-number> unattended`. How it brings the base in, and when it parks, is that
+command's. It ends on one of three outcomes:
 
 - **It pushed a resolution** — add one to the count and go back to step 1.
   The PR merges once CI passes on the resolution, and the ship gate passes
@@ -90,16 +84,16 @@ runs the ship gate on the pushed head, and arms nothing. Then:
 - **It parked** — it already parked through `kit:park`. Hand back `parked`
   with its bin and comment. Do not park again.
 
-**A test failure after a clean merge is not this ticket's to repair.** It means
-two tickets that should have had a blocking edge did not.
-`/kit:resolve-conflict` parks on it, and this phase carries the park.
-
 ## 3 · Report the PR as you find it
 
-Read the PR once:
+Read the PR once, with the check rollup cut to the names of the checks that have
+not passed — the raw rollup is every run's JSON, and the line needs only those:
 
 ```
-gh pr view <pr-number> --json state,mergeStateStatus,autoMergeRequest,statusCheckRollup
+gh pr view <pr-number> --json state,mergeStateStatus,autoMergeRequest,statusCheckRollup \
+  --jq '{state, mergeStateStatus, armed: (.autoMergeRequest != null),
+         not_passed: [.statusCheckRollup[] | select(((.conclusion // .state) // "") as $c
+           | ["SUCCESS","SKIPPED","NEUTRAL"] | index($c) | not) | (.name // .context)]}'
 ```
 
 Write the pass's closing line from that read, not from the outcome alone. It
@@ -113,7 +107,7 @@ replaces `hand-off`'s line, which said the PR was armed:
 > re-arm it, so nothing here will merge the PR. Merge state: <state>."
 
 > "PR #<N> is still unmerged after the wait ran out. Auto-merge reads on, and
-> its merge state is <state>.< Any failing check the rollup named.>"
+> its merge state is <state>.< Any check the read named as not passed.>"
 
 > "PR #<N> is conflicting with its base and was left for you. `/kit:resolve-conflict
 > <N>` carries it. Merge state: <state>."
