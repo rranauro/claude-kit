@@ -50,7 +50,9 @@ has closed.
 
 **2 · Collate and address them.** Invoke `kit:review-copilot` via the Skill tool
 with the PR number, against the local branch, adding `unattended` when this pass
-is. It triages both sources and pushes what it fixes; that push is its own and
+is. Tell it this round is `/kit:ship-ticket`'s, so it stops at its Step 8 and
+returns: readiness and arming are this phase's, after the shape, the freeze and
+the ship gate, and nothing reaches it from the command but what you say. It triages both sources and pushes what it fixes; that push is its own and
 this phase is built around it, not against it. Without the token, the Claude
 review's requires-investigation advice cannot hold the PR.
 

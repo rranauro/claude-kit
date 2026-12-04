@@ -78,7 +78,7 @@ model*). Give it:
 
 | Phase | Consumes |
 |---|---|
-| `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the suggestions it left unapplied |
+| `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the suggestions it left unapplied; from a caller re-entering partway, what it asked of the body — its scope, and `Part of` where its issue lives on |
 | `hand-off` | from `simplify`, the carried comment's path and the SHA it judged |
 
 What each phase hands back when `done` is its file's to say.
@@ -111,18 +111,27 @@ for the rest.
   options, as written. Then:
   - **It names a conversation** — `kit:design`, `/kit:walkthrough`,
     `kit:reshape` — and the person takes it: run it here through the Skill tool,
-    with the person, since it talks to them and a phase agent cannot. Its
-    finishing is then the answer — "`kit:reshape` ran", say — carried as below.
+    with the person, since it talks to them and a phase agent cannot —
+    except `/kit:walkthrough`, which is the person's to type, since the Skill
+    tool cannot reach a command with no description (`docs/commands.md`): offer
+    it and wait until they say the walk is done. Its finishing is then the
+    answer — "`kit:reshape` ran", say — carried as below.
   - **Carry the answer** to the same agent through `SendMessage`, so the phase
     keeps its working context. Where the resume is unavailable or fails,
     relaunch the phase with every answer given so far among its inputs; it picks
     up from the durable records, as a later firing would.
+  - **A `tdd` claim against a frozen test** is ruled on by the person, then
+    applied by `freeze`, the only phase that writes a frozen file: launch
+    `freeze` with the ruling among its inputs, then relaunch `tdd`.
 
   Either way, wait for its next hand-back and act on it here.
 
 ## However the pass ends
 
 Stop the pass's server and release the lease — including on a park or a failure.
+Where no hand-back named the worktree — `prepare` parked or failed after taking
+the lease — resolve it from `git worktree list --porcelain` by the `<issue>-`
+branch prefix.
 Unattended, where the project declares a worktree server, run
 `kit:worktree-conventions` *A pass's own server*'s `stop` call; then `git
 worktree unlock <worktree>`. `hand-off` does both itself as its step 6, and both

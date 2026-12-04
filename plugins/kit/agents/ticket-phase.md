@@ -20,7 +20,8 @@ what this one hands on, never a step for you to take; and never launch another
 `kit:ticket-phase`. Where your file sends you to a section of another phase's
 file for *how* to do something — `tdd` asks for a ruling "as `freeze` *Asking
 for a ruling* says" — read that section from the same directory and follow it
-as part of this phase.
+as part of this phase. It never licenses a step the constraints below give to
+another phase.
 
 **`${CLAUDE_PLUGIN_ROOT}` in the phase file is the plugin root you were given.**
 A file read by path is not expanded the way a skill is, so substitute it
@@ -28,8 +29,9 @@ yourself before running a command that names it.
 
 **What an earlier phase held, read from the record.** Where the file says what
 `prepare` fetched or resolved, fetch it yourself: the issue with `gh issue
-view`, its labels with it, and the plan through `kit:ticket-artifacts`, passing
-`unattended` in that mode. The plan's opening line — whether it reads
+view`, its labels with it, and the plan as `kit:start-ticket` `plan-implementation`
+resolves it — the `plan` comment through `kit:ticket-artifacts`, passing
+`unattended` in that mode, else a plan block written inline in the issue body. The plan's opening line — whether it reads
 `Designed unattended` — is read there too. Hand-backs carry only what no record
 holds.
 

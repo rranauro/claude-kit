@@ -76,7 +76,9 @@ writer was kept from, so it cannot settle what the criterion asks. It shows:
   clear this to keep the test".
 
 Every disputed test goes in **one comment**, the same in both modes. Ask as
-`freeze` *Asking for a ruling* says, reason `disputed`.
+`freeze` *Asking for a ruling* says, reason `disputed`. Applying the ruling is
+`freeze`'s, never this phase's: attended, the claim goes back as a `gate`, and
+the orchestrator runs `freeze` with the answer before it relaunches `tdd`.
 
 ## Hand back
 
