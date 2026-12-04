@@ -105,9 +105,9 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 
 ## Probe
 
-Settle a suspicion by running the app — attended only, since `kit:worktree-conventions`
-*The worktree's server* boots for nothing but capture when nobody is there. Unattended, every suspicion
-keeps its Walkthrough step.
+Settle a suspicion by running the app — attended only, since an unattended pass boots
+the worktree's server for `kit:visual-pr` capture alone (`kit:worktree-conventions` *The
+worktree's server*). Unattended, every suspicion keeps its Walkthrough step.
 
 **Probe only what is still suspected:** each `[suspected-from-code]` finding — the
 `criteria-reviewer`'s and *Verify cheaply*'s — that the author's screenshots don't already

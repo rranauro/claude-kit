@@ -219,8 +219,7 @@ other kit scripts. A runner session boots no server, a declared worktree server
 included: this file denies `worktree-server.sh`, and a deny is the one thing a
 project's merged settings cannot lift. So on a project that needs one a visual
 PR still reads "Not captured" unless the project's own skill boots it — with the
-reason being that no server answered, not a missing grant. An unattended pass
-outside the runner boots one for capture and stops it. Upload
+reason being that no server answered, not a missing grant. Upload
 stays unavailable on the runner: nothing here drives the operator's signed-in
 browser, so the PR names the images' local paths.
 

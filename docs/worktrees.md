@@ -46,14 +46,10 @@ Declare `remove` too, and make it stop the server: it is the only teardown the
 kit runs for a server that lives as long as its worktree, so a project without
 one gets no such server at all. An attended pass boots one that stays up.
 
-An unattended pass boots the server only to take a screenshot that needs it,
-and leaves none running. It boots only where the project declares `stop` —
-which stops the server and leaves the worktree standing — and stops it as soon
-as capture is done, and again when the pass ends however it ends, parks and
-failures included. A server already answering when the pass began is used and
-left answering: the pass stops only what it started. Without `stop`, the PR
-says "Not captured" and names it. A runner session boots none at all.
-`kit:worktree-conventions` *The worktree's server* says when and how.
+An unattended pass boots the server only to take a screenshot, and leaves none
+running, so it needs `stop` — a line that stops the server and leaves the
+worktree standing. Without one, an unattended PR captures nothing that needs the
+server. `kit:worktree-conventions` *The worktree's server* says when and how.
 
 ## Ownership while a pass is working
 

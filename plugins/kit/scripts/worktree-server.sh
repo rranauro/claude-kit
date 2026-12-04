@@ -14,15 +14,11 @@
 # It is never called.
 #
 # --stop is the project's `stop` line, and passing it — empty when none is
-# declared — makes the boot the pass's own: an unattended pass boots only to
-# capture and must leave nothing running, so `stop` rather than `remove` is
-# what it needs, and an empty one refuses. Only a boot that started a server
-# marks it as the pass's. A server that already answered is never marked, and
-# finding one clears a mark an earlier pass left, so the pass stops only what
-# it started.
-#
-# `stop` runs the `stop` line only where that mark is, then waits up to --wait
-# for the URL to stop answering.
+# declared — makes the boot the pass's own: a pass that must leave nothing
+# running needs `stop` rather than `remove`, and an empty one refuses. A boot
+# that starts a server marks it; finding one answering clears any mark.
+# `stop` runs the `stop` line only where the mark is, then waits up to --wait
+# for the URL to stop answering. kit:worktree-conventions says why.
 #
 # Records, and exit codes:
 #   answering<TAB>url              0  something already answers; nothing booted
@@ -60,15 +56,15 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ "$mode" = stop ]; then required_args="url branch path"; else required_args="server url branch path"; fi
-for required in $required_args; do
-  [ -n "${!required}" ] || { echo "worktree-server: --$required is required" >&2; exit 2; }
+usage() { echo "worktree-server: $1" >&2; exit 2; }
+for required in url branch path; do
+  [ -n "${!required}" ] || usage "--$required is required"
 done
+[ "$mode" = stop ] || [ -n "$server" ] || usage "--server is required"
+[ "$mode" = boot ] || [ -n "$stop_given" ] || usage "stop needs --stop, empty when none is declared"
 
-if [ "$mode" = stop ] || [ -n "$stop_given" ]; then
-  [ -n "$stop_given" ] || { echo "worktree-server: stop needs --stop, empty when none is declared" >&2; exit 2; }
-else
-  [ -n "$remove_given" ] || { echo "worktree-server: --remove is required, empty when none is declared" >&2; exit 2; }
+if [ "$mode" = boot ] && [ -z "$stop_given" ]; then
+  [ -n "$remove_given" ] || usage "--remove is required, empty when none is declared"
   if [ -z "$remove" ]; then
     printf 'no-remove\tthis project declares a worktree server but no remove, so nothing would stop it\n'
     exit 6
@@ -109,9 +105,20 @@ trap 'rm -f "$lock"' EXIT
 
 answers() { curl -s -o /dev/null --max-time 2 "$url"; }
 
+# 0 once the URL is `up` or `down`, as asked, within --wait.
+wait_for() {
+  local deadline=$((SECONDS + wait)) now
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    answers && now=up || now=down
+    [ "$now" = "$1" ] && return 0
+    sleep 0.2
+  done
+  return 1
+}
+
 if [ "$mode" = stop ]; then
   [ -e "$mark" ] || { printf 'none\t%s\n' "$url"; exit 0; }
-  [ -n "$stop" ] || no_stop
+  [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
   if ! declared_argv "$stop" "$branch" "$path"; then
     printf 'stop-failed\tstop line could not be parsed: %s\n' "$stop"
     exit 9
@@ -121,13 +128,12 @@ if [ "$mode" = stop ]; then
     exit 9
   fi
   rm -f "$mark"
-  deadline=$((SECONDS + wait))
-  while answers; do
-    [ "$SECONDS" -lt "$deadline" ] || { printf 'still-answering\t%s\t%s\n' "$url" "$log"; exit 8; }
-    sleep 0.2
-  done
-  printf 'stopped\t%s\n' "$url"
-  exit 0
+  if wait_for down; then
+    printf 'stopped\t%s\n' "$url"
+    exit 0
+  fi
+  printf 'still-answering\t%s\t%s\n' "$url" "$log"
+  exit 8
 fi
 
 if answers; then
@@ -161,14 +167,10 @@ except OSError as e:
 fi
 [ -z "$stop_given" ] || : > "$mark"
 
-deadline=$((SECONDS + wait))
-while [ "$SECONDS" -lt "$deadline" ]; do
-  if answers; then
-    printf 'booted\t%s\n' "$url"
-    exit 0
-  fi
-  sleep 0.2
-done
+if wait_for up; then
+  printf 'booted\t%s\n' "$url"
+  exit 0
+fi
 
 printf 'not-answering\t%s\t%s\n' "$url" "$log"
 exit 4

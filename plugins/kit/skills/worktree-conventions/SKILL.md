@@ -168,7 +168,8 @@ where `kit:visual-pr` needs the server for a screenshot, only where the project
 declares `stop`, and stops it in the same step — *A pass's own server* below.
 Every other unattended step boots nothing. A runner session boots nothing at
 all: its grant denies the script. Whether a server boots turns on the
-declaration and the mode alone. No label enters into it — `kit-hold` included.
+declaration, the mode and that grant. No label enters into it — `kit-hold`
+included.
 
 **No `remove`, no boot.** The kit never stops a server itself: the project's
 `remove` owns teardown of a server that lives as long as its worktree, and
@@ -219,21 +220,21 @@ the records are the ones above, with one more:
 - `no-stop` — nothing was booted, since nothing could stop it. The project
   needs a `stop` line in `## Worktrees`.
 
-A server already answering is used and never marked as the pass's. Only a server
-this boot started is marked. Then, once capture is done, stop it with the same
-call and a leading `stop`:
+Only a server this boot started is marked as the pass's; one already answering
+is used and left alone. Once capture is done, stop it with the same call and a
+leading `stop`:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop '<stop line>' --branch <branch> --path <worktree>
 ```
 
-It runs the `stop` line only where the pass's mark is, so a server that was
-already answering when the pass began is still answering after it. It prints
-`stopped`, or `none` where the pass started nothing, and reports a failure as
+It runs the `stop` line only where the pass's mark is. It prints `stopped`, or
+`none` where the pass started nothing, and reports a failure as
 `still-answering` with the log, or as `stop-failed` with its reason. A failure
 keeps the mark, so a later stop by the same pass tries again. Calling it twice
 costs nothing, which is why `kit:ticket-loop` calls it again however the pass
-ends.
+ends. **A call the grant refuses**, as a runner's is, booted nothing and has
+nothing to stop: read it as `none`, never as a failure.
 
 ## The sweep rule
 

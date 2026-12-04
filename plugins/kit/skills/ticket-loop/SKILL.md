@@ -837,10 +837,8 @@ visible to the operator without anything here acting on it.
 
 **6 · Stop the pass's server, release the lease, then report the PR as you find
 it.** Unattended, where the project declares a worktree server, run
-`kit:worktree-conventions` *A pass's own server*'s `stop` call first: `kit:visual-pr`
-already stopped what it booted, so this is `none` unless capture was cut short, and
-a server left running by a pass nobody watches is what that section exists to
-prevent. Then `git worktree unlock <worktree>`. The pass is over, so the worktree is an ordinary sweep
+`kit:worktree-conventions` *A pass's own server*'s `stop` call first. Then `git
+worktree unlock <worktree>`. The pass is over, so the worktree is an ordinary sweep
 candidate again and the next `/kit:ship-ticket` reclaims it once the PR merges.
 
 **Then read the PR once.** Having armed auto-merge is not evidence that it is on:

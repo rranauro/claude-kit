@@ -314,8 +314,7 @@ line for every page that needed the server, naming why:
 
 **A boot the permission grant refuses**, as a runner session's is, is no record at all:
 take the declared `url`, with its placeholders replaced, as the worktree's server URL as it
-stands, and capture finds out whether anything answers there. Say it is unchecked wherever
-the URL is handed on, and that nothing answering there is a "Not captured".
+stands, and capture finds out whether anything answers there.
 
 **Unattended, stop it as soon as capture is done** — after the last screenshot, before
 the body is written, and whether capture succeeded or not — with *A pass's own server*'s
