@@ -5,8 +5,12 @@
 # three independent votes and owns the comment's shape — the one copy. Two
 # entry points:
 #   1. a PostToolUse hook on `gh pr create` — your own PRs, posts a PR comment
-#   2. a manual run                         — a colleague's PR to a file, or a
-#                                             second pass on an updated HEAD
+#   2. a manual run                         — a second pass on your own PR's
+#                                             updated HEAD
+#
+# It reviews only your own PRs, and refuses a colleague's: the comment is the one
+# the author's review round consumes. Review a colleague's PR with
+# kit:visual-review in a Claude session.
 #
 # Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh".
 # The hook resolves it relative to its own location, so it works whether the
@@ -25,10 +29,8 @@
 #   --if-opted-in         review only where the project names claude-review
 #                         under ## Review sources; the on-create hook passes it
 #
-# Posting default: post when the PR author is you (self-review), write to a
-# file otherwise. Your login is detected via `gh api user`. A colleague's PR is
-# never commented on without an explicit --post — outward-facing comments on
-# someone else's work are the user's call, not the tool's.
+# Posting default: post. Your login is detected via `gh api user`; where it
+# cannot be, or the PR's author is someone else, nothing is reviewed.
 #
 # Everything is detected at runtime. There is no config file to write.
 
@@ -55,7 +57,7 @@ while [ $# -gt 0 ]; do
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
     --if-opted-in) IF_OPTED_IN=1; shift ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
 done
@@ -198,14 +200,23 @@ BRANCH="$(printf '%s\n' "$PR_INFO" | sed -n 4p)"
 BASE="$(printf '%s\n' "$PR_INFO" | sed -n 5p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
 
+# --- Whose PR -----------------------------------------------------------------
+# The review is the comment the author's own review round consumes. On someone
+# else's PR the runner is its reviewer, kit:visual-review forbids feeding that
+# round a colleague's automated findings, and this session would read a diff the
+# runner did not write with every permission skipped. So it refuses here, before
+# anything is fetched, run, posted or written, and --post grants no exemption. A
+# login that cannot be resolved cannot show the PR is the runner's, so it refuses too.
 ME="$(gh api user -q .login 2>/dev/null)"
-
-# An unresolved login is treated as "not mine" — the conservative side of the
-# fork, since the consequence is writing a file instead of posting to someone
-# else's PR.
-if [ "$POST" = "auto" ]; then
-  if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then POST="yes"; else POST="no"; fi
+if [ -z "$ME" ]; then
+  echo "not reviewed: whose PR #${PR_NUM} is could not be determined, since your GitHub login could not be resolved; this script reviews only your own PRs, and a colleague's is kit:visual-review's, in a Claude session"
+  exit 0
 fi
+if [ "$AUTHOR" != "$ME" ]; then
+  echo "not reviewed: PR #${PR_NUM} is ${AUTHOR}'s, not yours; this script reviews only your own PRs, so review a colleague's with kit:visual-review in a Claude session"
+  exit 0
+fi
+[ "$POST" = "auto" ] && POST="yes"
 
 # --- Force subscription auth --------------------------------------------------
 # Hooks and shells inherit whatever is exported, and a key or a provider switch
