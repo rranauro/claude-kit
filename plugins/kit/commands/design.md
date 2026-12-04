@@ -153,23 +153,20 @@ existed to prevent.
 Launch the `kit:design-grounding` subagent through the **Agent tool**, passing
 no model — it pins its own. Give it the checkout to read in, the problem, the
 acceptance criteria and what is out of scope, and the area you expect the change
-to touch. It reads the code that will change and the project's conventions,
-and hands back the facts it established, each cited `file:line`, with the
-constraints that genuinely bind here: security, tenancy, performance, and the
-project's own rules. **Wait for its hand-back** — the launch returns before the
-reading is done, and every step below works from what it hands back.
+to touch. Its file says what it hands back: facts, not the text it read.
+**Wait for its hand-back** — the launch returns before the reading is done, and
+every step below works from what it hands back.
 
 **Hold its facts, not the files.** Do not open the files it read: their text
 would stay in this session through the comparison, the grilling and the plan,
 which is the cost the agent exists to keep out. Where a later step needs a fact
-the hand-back lacks, ask the same agent through SendMessage rather than reading
-the file here.
+the hand-back lacks — the existing-answer search step 2's placement checks call
+for, an assertion step 4's grilling cannot settle — ask the same agent through
+SendMessage rather than reading the file here or launching a fresh search. Collect
+what a step needs and ask once.
 
-The same in both modes: the person, when there is one, is in steps 3 and 4,
-never in the reading.
-
-Every claim that follows — in the comparison, a grilling assertion, the stored
-plan — cites the `file:line` the agent gave it.
+Every claim the comparison or a question to the person rests on cites the
+`file:line` the agent gave it.
 
 ## 2 — Place the behavior
 
