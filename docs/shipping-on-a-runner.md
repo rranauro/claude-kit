@@ -221,11 +221,17 @@ way: its command or browser tools in the project's file, never from the
 declaration. An ungranted one does not park, and `kit:visual-pr` says what the
 PR reports instead. The kit's default capture, for a project with neither, is
 the one capture this file grants: `capture-page.sh`, by the same wildcard as the
-other kit scripts. A runner session boots no server, a declared worktree server
-included: this file denies `worktree-server.sh`, and a deny is the one thing a
-project's merged settings cannot lift. So on a project that needs one a visual
-PR still reads "Not captured" unless the project's own skill boots it — with the
-reason being that no server answered, not a missing grant. Upload
+other kit scripts. A runner pass boots the worktree's server only to capture a
+screenshot, as any unattended pass does: only where `## Worktrees` declares a
+`stop` line, stopping what it booted once capture is done, so a runner pass
+leaves no server running. `kit:worktree-conventions` *A pass's own server* owns
+the rest of that rule. This file grants `worktree-server.sh` only for a call
+carrying `--stop` — the boot and the stop an unattended pass makes — so the
+attended boot, which leaves a server up, stays refused. The grant matches
+`' --stop '`, a quoted value closing before the flag, because a glob cannot
+parse arguments: `--stop` alone also matches inside a quoted `remove` line
+such as `just remove --stop <branch>`, which the script reads as part of
+`--remove` and boots unmarked. Upload
 needs nothing declared: this file grants `pr-body-attach.sh`, which attaches
 through `gh` on the token the runner already pushes with.
 

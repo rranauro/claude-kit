@@ -318,7 +318,7 @@ line for every page that needed the server, naming why:
 - `no-url` — "Not captured — the worktree's address command gave no address: <reason>",
   the reason as the record gives it, which names the command
 
-**A boot the permission grant refuses**, as a runner session's is, is no record at all:
+**A boot the permission grant refuses** is no record at all:
 take the declared `url`, with its placeholders replaced, as the worktree's server URL as it
 stands, and capture finds out whether anything answers there. A `url-command` has nothing
 to take as it stands, since only the refused script runs it: every page that needed the
