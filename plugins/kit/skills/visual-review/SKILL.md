@@ -1,6 +1,6 @@
 ---
 name: visual-review
-description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. On a colleague's PR, findings are drafted as questions to the author. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
+description: "Assess someone's pull request for a reviewer in one page whose first line is the advice — trust automation, or requires investigation — taken from three independent votes by criteria-reviewer, stakes-reviewer and shape-reviewer, with each investigate reason naming the agent it came from and, on the page, the walkthrough step that settles it; below them, non-voting context — the gist, whether the description matches the code, graded evidence, and whether automated reviews were addressed — and, attended, a probe of a code-only suspicion in the PR's worktree. On a colleague's PR, findings are drafted as questions to the author. Use when asked to review, assess, or triage a PR, or to decide whether a PR needs a human to look before it is approved — and headless, when `pr-review.sh` runs the review a PR gets as it opens."
 metadata:
   credits:
     - skill: pr
@@ -100,14 +100,14 @@ the probe.
 
 Where a claim can be checked by reading code — a comment saying input is sanitized, a guard
 said to cover a path — read it and say it holds or doesn't. Where it can only be settled by
-running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. Cite
+running the app, tag it `[suspected-from-code]` and give it a walkthrough step. Cite
 `file:line` at the PR's HEAD, not at `main`.
 
 ## Probe
 
 Settle a suspicion by running the app — attended only, since an unattended pass boots
 the worktree's server for `kit:visual-pr` capture alone (`kit:worktree-conventions` *The
-worktree's server*). Unattended, every suspicion keeps its Walkthrough step.
+worktree's server*). Unattended, every suspicion keeps its walkthrough step.
 
 **Probe only what is still suspected:** each `[suspected-from-code]` finding — the
 `criteria-reviewer`'s and *Verify cheaply*'s — that the author's screenshots don't already
@@ -127,7 +127,7 @@ may upload as it captures, so the probe does not use one. Each suspicion is then
 
 - **Reproduced** — a Probe row, its screenshot named, with a drafted author comment.
 - **Cleared** — a Probe row as cleared, its screenshot named.
-- **Inconclusive** — the capture cannot show it. It keeps its Walkthrough step.
+- **Inconclusive** — the capture cannot show it. It keeps its walkthrough step.
 
 **The probe reports; it does not vote.** A reproduction is the strongest thing on the page,
 so write it where the reader cannot miss it.
@@ -145,7 +145,7 @@ is the author's:
   step, with a drafted author comment.
 - **Probe unavailable** — the base fails too, or the record is `no-remove`, or there is no
   server or capture path. A line for the reviewer only: no row, no author comment, and
-  every suspicion keeps its Walkthrough step.
+  every suspicion keeps its walkthrough step.
 
 **Author comments are drafts**, each framed as *A colleague's PR* frames a question, under
 **Author comments** on the page. The reviewer pastes them if they choose.
@@ -188,6 +188,10 @@ the subject-matter expert.
 | criteria-reviewer | trust automation / investigate | <its reason, or —> | <`path:line`, criterion, or —> |
 | stakes-reviewer | … | … | <`path:line`, the trigger quoted, the migration, or —> |
 | shape-reviewer | … | … | <the finding's `path:line`, or —> |
+
+**To settle it:**
+
+1. <where: the page and URL in the running app, else the `path:line` or criterion> — <what to do> — <what you see if it is unfounded> → settles <reason or finding>
 
 <author> · <+adds/−dels> · HEAD `<sha>` · CI <green | red | pending> · Fixes #<issue>
 <only if a probe was unavailable: "Probe unavailable — <reason>">
@@ -245,10 +249,6 @@ the subject-matter expert.
 <each source the project does not run: "<source>: not run">
 <"HEAD moved since the closed round", when it has>
 
-## Walkthrough
-
-1. <step> → settles <reason or finding>
-
 ## Author comments
 
 <one drafted question per reproduced suspicion or boot failure the probe found to be the PR's — and on a colleague's PR, per finding *A colleague's PR* names>
@@ -264,10 +264,31 @@ included, when nothing was probed.
 ### Advice
 
 **The first line is the advice** — no title above it, and the PR's details below the
-votes — and every investigate reason sits in the votes table with
-the agent it came from. With trust automation, say in one line
+votes — and every investigate reason sits in the votes table with the agent it came from,
+followed by the walkthrough steps that settle it. With trust automation, say in one line
 what each agent judged, so a reviewer who reads only that line knows what the automation was
 trusted on. "Looks fine" is not a why.
+
+### Walkthrough steps
+
+They sit in the advice, under **To settle it:**, because a reviewer who stops at the votes
+is the one who needs them, and every step exists to settle a vote or a suspicion. Write:
+
+- **One step for each investigate reason** in the votes table, naming it, and one for each
+  `[suspected-from-code]` finding the probe did not settle.
+- **Each step as specific as the review can make it** — where to go (the page and URL in
+  the running app, the worktree's address where the project declares one, else the
+  `path:line` or criterion the reason points at), what to do there, and what the reviewer
+  sees if the reason is unfounded. A reason the running app cannot settle — a shape
+  candidate, a failed agent — gets a step saying what to read and which answer settles it.
+
+When the advice is trust automation and nothing is suspected, write no walkthrough steps
+and no **To settle it:** line; the votes table runs straight into the details line.
+
+To walk the steps, the user runs `/kit:walkthrough <issue>` on their own PR that closes one.
+On a colleague's PR, or one that closes no issue, they walk the steps directly in the review
+worktree, since `/kit:walkthrough` needs an issue and writes to it. Name the way and
+pause, never invoke.
 
 ### The agents' sections
 
@@ -312,15 +333,6 @@ declared reviewer's latest review saw HEAD.
 **HEAD moved since the closed round** when the head commit's `committedDate` is later than
 the round comment's `updatedAt` — not its creation, since an attended re-run edits it in
 place. Say so here.
-
-### Walkthrough
-
-Only steps that settle an investigate reason or a `[suspected-from-code]` finding, each
-naming it — a suspicion always gets one, unless the probe settled it. "None — automation
-covers it." when the advice is trust automation and nothing is suspected. To walk the steps,
-the user runs `/kit:walkthrough <issue>` on their own PR that closes one. On a colleague's PR,
-or one that closes no issue, they walk the steps directly in the review worktree, since
-`/kit:walkthrough` needs an issue and writes to it. Name the way and pause, never invoke.
 
 ## Output
 
@@ -395,8 +407,8 @@ round's Claude review. What changes:
   contested finding, emit no block.
 - **Your final message is the comment**, and nothing else — no preamble, no closing
   remark, no surrounding fence — except that block ahead of it. It is *Template* from the **Advice** line through the
-  Shape section, without the details line under the table and without the Probe section,
-  framed and extended like this:
+  Shape section, without the walkthrough steps, the details line under the table and the
+  Probe section, framed and extended like this:
 
 ```markdown
 <!-- claude-pr-review -->
