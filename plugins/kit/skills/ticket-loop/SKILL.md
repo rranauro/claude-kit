@@ -1,18 +1,20 @@
 ---
 name: ticket-loop
-description: Carry one named ticket from a wired worktree to an open PR — prepare, frozen acceptance tests, TDD, simplify, push — each phase in its own agent, attended with gates you answer, or unattended with each gate replaced by a rule and a park where no rule decides. Use when a command has chosen a ticket and needs it implemented.
+description: Carry one named ticket from a wired worktree to a merged PR — prepare, frozen acceptance tests, TDD, simplify, push, review, then stay until it merges — each phase in its own agent, attended with gates you answer, or unattended with each gate replaced by a rule and a park where no rule decides. Use when a command has chosen a ticket and needs it implemented.
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
 # Ticket Loop
 
-One ticket, from the issue to an open PR. `/kit:ship-ticket` invokes this after
-it has decided which ticket; everything downstream of the open PR belongs to the
-CI gate the consuming project runs on `workflow_run`.
+One ticket, from the issue to a merged PR. `/kit:ship-ticket` invokes this after
+it has decided which ticket. CI decides whether the PR merges, and the pass
+stays with it until it does, carrying it through a conflict a peer's merge
+leaves.
 
 **This is shared mechanism, not an entry point.** It takes a ticket someone else
-selected and it stops at an open PR — strictly less than the command that invokes
-it. Its phase ids (`prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off`) are the
+selected and it stops once its PR has merged or its wait has run out — strictly
+less than the command that invokes it. Its phase ids (`prepare`, `freeze`,
+`tdd`, `simplify`, `open-pr`, `hand-off`, `land`) are the
 handle other commands reference when they re-enter partway.
 
 **Arguments:** an issue number, a mode — `attended` or `unattended` — and
@@ -22,7 +24,7 @@ starts at `prepare`.
 ## This file is the orchestrator, and only that
 
 Each phase's steps live in a file of their own beside this one — `prepare.md`,
-`freeze.md`, `tdd.md`, `simplify.md`, `open-pr.md`, `hand-off.md` — and each runs
+`freeze.md`, `tdd.md`, `simplify.md`, `open-pr.md`, `hand-off.md`, `land.md` — and each runs
 in its own `kit:ticket-phase` agent. **Never read a phase file here, and never
 run a phase's steps in this session.** A phase that starts late in a long
 context follows its instructions less reliably than one that starts fresh, and
@@ -38,7 +40,7 @@ one.
 
 ## The mode is the whole difference
 
-Attended and unattended run the same six phases in the same order. One
+Attended and unattended run the same phases in the same order. One
 substitution separates them:
 
 > **A gate is a question when attended. Unattended it is a rule, and where no
@@ -57,8 +59,8 @@ applies them; this session only carries the answer.
 
 ## Run the phases
 
-In order: `prepare` → `freeze` → `tdd` → `simplify` → `open-pr` → `hand-off`,
-from the starting phase.
+In order: `prepare` → `freeze` → `tdd` → `simplify` → `open-pr` → `hand-off`
+→ `land`, from the starting phase.
 
 **Starting past `prepare`**, resolve the worktree and its branch from `git
 worktree list --porcelain` — the branch carrying the `<issue>-` prefix — since no
@@ -82,12 +84,18 @@ own turn names a model*). Give it:
 |---|---|
 | `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the suggestions it left unapplied; from a caller re-entering partway, what it asked of the body — its scope, and `Part of` where its issue lives on |
 | `hand-off` | from `simplify`, the carried comment's path and the SHA it judged |
+| `land` | from `hand-off`, the PR number; from a `land` gate, the resolutions run so far |
 
 What each phase hands back when `done` is its file's to say.
 
 **Skip `freeze` when `prepare` hands back a plan settled by a person** — it runs
 only for a derived plan, so launching it would buy one "did not run". Starting
 past `prepare`, with no kind in hand, launch it and let it decide.
+
+**Launch `land` only where `hand-off` armed auto-merge** — its hand-back says
+whether it did. A PR held, or left for a person because the project or the
+repository has auto-merge off, ends at `hand-off`. Starting at `land` with no
+hand-back, launch it and let it read the PR.
 
 **Wait for each hand-back before launching the next phase.** The Agent tool
 returns when the agent is *launched*; the hand-back arrives when it finishes, and
@@ -100,8 +108,8 @@ for the rest.
 
 ## Act on each hand-back
 
-- **`done`** — hold its outputs and launch the next phase. After `hand-off`, go
-  to *Report*.
+- **`done`** — hold its outputs and launch the next phase. After `land`, or
+  after a `hand-off` that did not arm, go to *Report*.
 - **`parked`** — unattended only. The phase already parked through `kit:park`;
   do not park again. Go to *However the pass ends*, then *Report* the bin, the
   comment and the reason.
@@ -112,7 +120,7 @@ for the rest.
   its mode, so park on it as `failed` does. Ask the person the question with its
   options, as written. Then:
   - **It names a conversation** — `kit:design`, `/kit:walkthrough`,
-    `kit:reshape` — and the person takes it: run it here through the Skill tool,
+    `kit:reshape`, `kit:resolve-conflict` — and the person takes it: run it here through the Skill tool,
     with the person, since it talks to them and a phase agent cannot —
     except `/kit:walkthrough`, which is the person's to type, since the Skill
     tool cannot reach a command with no description (`docs/commands.md`): offer
@@ -137,7 +145,12 @@ branch prefix.
 Unattended, where the project declares a worktree server, run
 `kit:worktree-conventions` *A pass's own server*'s `stop` call; then `git
 worktree unlock <worktree>`. `hand-off` does both itself as its step 6, and both
-are safe to run again.
+are safe to run again. **Once `hand-off` has handed back, skip the unlock**: the
+pass holds no lease from there. `land` writes in the worktree only through
+`/kit:resolve-conflict`, which takes the lease again and releases only one it
+took. A lock found on the worktree after `hand-off` belongs to whoever took it
+since — another resolver, or a person — and unlocking it here would release
+their lease mid-write.
 
 A park or a failure between capture's boot and its stop is the one way an
 unattended pass could leave a server running, and a park keeps the worktree
@@ -153,8 +166,11 @@ boundary — `prepare` resumes the existing worktree, `freeze` finds its state,
 
 What `/kit:ship-ticket` Step 3 writes, from the hand-backs alone: the PR number;
 whether the plan was settled by a person or derived by this run; whether the PR
-carries `kit-hold` and why; `hand-off`'s closing line; any review source missing
-or not run; and, for a park, the decision it waits on and its bin. Attended, tell
-the person `hand-off`'s closing line as it wrote it.
+carries `kit-hold` and why; the closing line — `land`'s where it ran, else
+`hand-off`'s; any review source missing or not run; and, for a park, the
+decision it waits on and its bin. Attended, tell the person that closing line as
+it was written. It says which way the pass ended — merged, parked on a
+conflict, or still unmerged with the PR's merge state — and never reports a
+conflicting PR as handed off.
 
 Then stop. Nothing local picks it up from here.

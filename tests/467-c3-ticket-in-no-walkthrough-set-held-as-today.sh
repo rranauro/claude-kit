@@ -51,12 +51,6 @@ else
   bad "hand-off still holds a derived plan's PR for its kind"
 fi
 
-if grep -qE "^Held: the plan was designed unattended and its change adds a migration" "$HANDOFF"; then
-  ok "hand-off still holds a derived plan's PR for a migration"
-else
-  bad "hand-off still holds a derived plan's PR for a migration"
-fi
-
 echo
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]

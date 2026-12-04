@@ -95,7 +95,8 @@ outside the diff are the evidence; the person weighs it.
 
 In the worktree. Commit through `kit:commit`, which runs the tests over every
 file the move changed — the call sites outside the diff included — then
-`git push`. No force; and never integrate the base, `kit:ticket-loop`'s rule.
+`git push`. No force; and never integrate the base, since the review round
+has not closed (`kit:ticket-phase`'s rule).
 
 A move that will not go green after a real attempt: say so, discard the
 uncommitted change, and stop. What was pushed before it stays.

@@ -19,6 +19,7 @@ jobs:
       - run: ./tests/worktree-reclaim.sh
       - run: ./tests/worktree-server.sh
       - run: ./tests/await-reviews.sh
+      - run: ./tests/await-merge.sh
       - run: ./tests/ship-startable.sh
       - run: ./tests/observe.sh
       - run: ./tests/pr-review.sh

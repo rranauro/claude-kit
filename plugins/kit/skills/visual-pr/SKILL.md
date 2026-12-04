@@ -93,13 +93,6 @@ who reads only the Gist is the one who has to know they are reviewing a derived 
 Where the branch carries a freeze state, the frozen-test line follows it — *Frozen
 acceptance tests* below.
 
-When that line is there and the diff adds the migration this section names, the same
-line says an unattended design added a migration, and says the PR is held for a look
-because of it only where the hold is certain: this skill was passed `unattended`, so
-`kit:ticket-loop` `hand-off` step 3 applies the hold after the body is written, or
-the PR already carries `kit-hold`. Anywhere else the hold is a person's to grant or
-decline, so the Gist names the migration and claims no hold.
-
 **When the issue's set has a walkthrough ticket, the Gist names it in one line**:
 this slice is not held for a look, because walkthrough ticket #<w> is where it will
 be looked at, over the composed feature, once every slice has merged. Take the
