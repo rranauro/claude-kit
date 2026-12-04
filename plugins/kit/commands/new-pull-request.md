@@ -18,11 +18,23 @@ for a pull request.
 - Read the full diff with `git diff origin/<base>...HEAD` to understand every change.
 - Review ALL commits (not just the latest) to build a complete picture.
 - If the branch name starts with a number (e.g., `218-...`), that's the issue number.
+- **Ask once whether the issue's set has a walkthrough ticket**, both labels in
+  the project's spelling (`kit:project-rules` *Labels*) — skip it, as *none*,
+  where there is no issue or the project has no label for either:
+
+  ```
+  ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue-number> --kind <user-experience> --human <ready-for-human>
+  ```
+
+  A number is the walkthrough ticket; nothing is *none*; a failure is *none*,
+  and the confirmation says the lookup failed. Steps 3 and 3b both read this
+  one answer.
 
 **Step 3 — Write the body with `kit:visual-pr`, then create the PR:**
 
-Invoke `kit:visual-pr` via the Skill tool for the body, passing the issue number
-and `unattended` if the arguments carry it. It is the only body this command
+Invoke `kit:visual-pr` via the Skill tool for the body, passing the issue number,
+`unattended` if the arguments carry it, and `walkthrough <w>` or `walkthrough
+none` from step 2's lookup. It is the only body this command
 writes: `kit:visual-review` reads exactly its sections, and a second format is
 a PR the review skill cannot rely on. It also writes the issue reference.
 
@@ -64,7 +76,14 @@ project with no hold label has no hold to carry; skip this step.
 gh issue view <issue-number> --json labels -q '.labels[].name'
 ```
 
-If it does, apply the same label to the new PR immediately, before printing the
+**Where step 2 found a walkthrough ticket, do not transcribe it**, and say in
+the confirmation that the issue's `kit-hold` was not carried onto the PR because
+walkthrough ticket #<w> takes this slice's look, after every slice merges.
+Leave the label on the issue: nothing unattended clears it, and a person who
+still wants this PR held adds the label to the PR. A walkthrough ticket stands
+in only for a look — never for a hold a later pass writes for doubt.
+
+Otherwise, apply the same label to the new PR immediately, before printing the
 URL:
 
 ```

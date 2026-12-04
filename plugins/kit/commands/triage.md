@@ -398,7 +398,20 @@ Same reason to ask it here as the hold below: the scope pass you just ran is wha
 surfaced the credential, the vendor, or the migration, and this is the last
 moment that context is in front of you. Default to no.
 
-**Second: will the PR need holding?**
+**Second: will the PR need holding?** First ask whether its set already has
+someone looking:
+
+```
+${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
+```
+
+Both labels in the project's spelling (`kit:project-rules` *Labels*); a project
+with no label for either has no walkthrough ticket to find, so skip the lookup.
+**Where it prints a number, do not ask, and put no `kit-hold` on the issue** —
+say that walkthrough ticket #<w> takes this slice's look instead, once over the
+composed feature after every slice merges. A held slice keeps its ticket open,
+and the walkthrough ticket is blocked on that ticket. Where it prints nothing,
+ask as below; where it fails, ask as below and say the lookup failed.
 
 ```
 Hold the PR for in-app verification before it merges? (y/N)

@@ -61,7 +61,11 @@ Techniques are the easy part. Everything between them is where the workflow live
   slices merge before anyone looks and a bad result is found afterward. That is
   the trade, taken deliberately: the finding arrives late, and in exchange it
   arrives at all, on a ticket that continues as a `/kit:polish-ticket` when the
-  walk turns something up.
+  walk turns something up. So no slice of such a set is held for a look either
+  — not by triage's or design's hold question, nor by a derived plan's kind: the
+  walkthrough ticket is blocked on every slice, and a slice held for the look
+  only that ticket takes would never merge. A hold for doubt is not a look, and
+  still applies.
 - **Handoff across a context boundary.** `/kit:design` stores a plan on the issue
   it belongs to, mirrored into an untracked local cache — `plans/` unless the
   project names another — that `kit:start-ticket` links into every worktree when

@@ -184,7 +184,13 @@ Three reasons then hold it, each on its own:
   that look, done mechanically**: where every criterion in the freeze state
   names a file, this reason does not apply. Where any names none — one
   recorded *already green* — it applies, and its line names each such
-  criterion.
+  criterion. **Nor does it apply to a slice whose set has a walkthrough
+  ticket** — not held unattended, not asked attended. Ask once, both labels in
+  the project's spelling, skipping it where the project has no label for
+  either: `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+  <user-experience> --human <ready-for-human>`. A number is that ticket, which
+  takes the look over the composed feature once every slice merges. Where the
+  lookup fails, this reason applies and the report says the lookup failed.
 - **A migration.** The PR's diff against the base adds a schema migration —
   the one its Gist names. Whatever the kind: a migration is the change that
   costs most to take back, and whether a column is needed at all turns on

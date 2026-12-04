@@ -13,7 +13,8 @@ metadata:
 license: MIT — Copyright (c) 2026 Matt Pocock (LICENSE), Copyright (c) 2026 HumanLayer (LICENSE-humanlayer); changes Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-**Arguments:** an issue number, and optionally `unattended`.
+**Arguments:** an issue number, and optionally `unattended` and `walkthrough <w>`
+or `walkthrough none` — the answer `kit:new-pull-request` already looked up.
 
 A caller that knows nobody is watching passes `unattended`; never infer it. Each place
 below that would ask a person says what stands in for them, so the body is written without
@@ -98,6 +99,15 @@ because of it only where the hold is certain: this skill was passed `unattended`
 `kit:ticket-loop` `hand-off` step 3 applies the hold after the body is written, or
 the PR already carries `kit-hold`. Anywhere else the hold is a person's to grant or
 decline, so the Gist names the migration and claims no hold.
+
+**When the issue's set has a walkthrough ticket, the Gist names it in one line**:
+this slice is not held for a look, because walkthrough ticket #<w> is where it will
+be looked at, over the composed feature, once every slice has merged. Take the
+answer from the `walkthrough` argument; without one, run
+`${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+<user-experience> --human <ready-for-human>`, both labels in the project's
+spelling (`kit:project-rules` *Labels*), and write no line where it prints nothing
+or fails. The line claims nothing about any other hold.
 
 Add a visual only when it makes the point faster than prose. Pick the smallest view that
 makes the key point clear.
