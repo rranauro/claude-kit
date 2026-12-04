@@ -102,7 +102,7 @@ line to do it, so write that line exactly.
   change, an unbounded constraint, or an unbuildable ticket is one of the parks below.
 - **Step 4's grilling becomes the park detector.** Run it exactly as written —
   state what the direction commits to — but answer each assertion against the
-  acceptance criteria, the project's rules, and the code you read in step 1. Most
+  acceptance criteria, the project's rules, and the facts step 1's grounding handed back. Most
   resolve; that is the normal outcome and it is the same outcome attended. **An
   assertion that none of those three can settle is the interrupt.** This is the
   whole safety mechanism: the pass that existed to catch the decision nobody
@@ -150,12 +150,23 @@ existed to prevent.
 
 ## 1 — Ground
 
-Read the code that will actually change, and the project's conventions
-(`CLAUDE.md` first, then any `*_ARCHITECTURE.md`, ADRs, or design notes that bear
-on this area). Cite `file:line`. Verify how things work — don't speculate.
+Launch the `kit:design-grounding` subagent through the **Agent tool**, passing
+no model — it pins its own. Give it the checkout to read in, the problem, the
+acceptance criteria and what is out of scope, and the area you expect the change
+to touch. Its file says what it hands back: facts, not the text it read.
+**Wait for its hand-back** — the launch returns before the reading is done, and
+every step below works from what it hands back.
 
-Identify the constraints that genuinely bind here: security, tenancy,
-performance, and the project's own rules.
+**Hold its facts, not the files.** Do not open the files it read: their text
+would stay in this session through the comparison, the grilling and the plan,
+which is the cost the agent exists to keep out. Where a later step needs a fact
+the hand-back lacks — the existing-answer search step 2's placement checks call
+for, an assertion step 4's grilling cannot settle — ask the same agent through
+SendMessage rather than reading the file here or launching a fresh search. Collect
+what a step needs and ask once.
+
+Every claim the comparison or a question to the person rests on cites the
+`file:line` the agent gave it.
 
 ## 2 — Place the behavior
 
