@@ -264,6 +264,13 @@ _Avoid_: merged, safe to delete
 
 ### States a command produces
 
+**Phase hand-back**:
+The one answer a `kit:ticket-loop` phase returns to the orchestrator: `done` with
+its outputs, `gate` with a question for the person, `parked` with the bin and
+comment, or `failed` with the reason. It is the only part of a phase's run that
+enters the orchestrating session.
+_Avoid_: result, report (the report is `/kit:ship-ticket`'s)
+
 **Park**:
 An unattended pass stopping at a question only a person can answer, saying which
 question and on what. The sanctioned refusal — visible, reasoned, and resumable.
