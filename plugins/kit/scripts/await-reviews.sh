@@ -48,8 +48,8 @@ set -uo pipefail
 # it cannot influence. Thirty minutes covers a CI cycle of several minutes and
 # the Claude review's three votes, which run from the PR's opening and take far
 # longer than a single prompt did. A review landing after the ceiling is
-# collated as missing, and unattended that loses the hold its advice would
-# have placed — so the ceiling errs long. The flags exist so tests/ can drive
+# collated as missing, and the round's summary then quotes no advice for the
+# person to decide on — so the ceiling errs long. The flags exist so tests/ can drive
 # the timeout path without sleeping that long — not for tuning.
 CEILING=1800
 POLL=15
