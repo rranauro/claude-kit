@@ -232,6 +232,14 @@ ruling is read by comparing the body against it. `files` is every criterion's
 ruling resolves it; `ruling` links the comment a ruling answered, on the
 criterion it changed.
 
+**Beside it, keep step 3's run.** Append that run's output, as it printed, to
+`<git-dir>/kit-freeze-red.log`, headed by the commit's SHA and the files it ran.
+`kit:visual-pr` pastes every block as the PR's **Before**, and `open-pr` can
+come in a later firing than this run, so the output exists nowhere else by
+then. **Append, never replace:** a regeneration after a ruling adds its own
+block, and replacing would delete the red run of every criterion it did not
+touch. An empty file list ran nothing and appends nothing.
+
 **6 · Ask for a ruling on each untestable criterion.** None set aside, and this
 phase is done. Otherwise ask as *Asking for a ruling* below says, reason
 `untestable`: one comment naming every untestable criterion, quoted, with its
@@ -283,7 +291,9 @@ number after it.
 Then update the state rather than rewriting it: renumber `criteria` to the
 body's order, with `text` as it reads now and each replacement's `file` or
 `state`; set `ruling` to the park's comment on each criterion the ruling
-touched; drop `park`; and where step 4 committed, make that commit `base`.
+touched; drop `park`; and where step 4 committed, make that commit `base`
+and append the step 3 run made in the scratch to the red log, as step 5 says,
+headed by that commit.
 A replacement that came back untestable goes to step 6; otherwise go on to
 `tdd`.
 

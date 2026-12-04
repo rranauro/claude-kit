@@ -89,6 +89,8 @@ Name the core data structure or migration, or say there is none.
 When the issue's `plan` comment opens with `Designed unattended`, say so here in one line,
 and point at that comment for the alternatives it beat. The reviewer
 who reads only the Gist is the one who has to know they are reviewing a derived design.
+Where the branch carries a freeze state, the frozen-test line follows it — *Frozen
+acceptance tests* below.
 
 When that line is there and the diff adds the migration this section names, the same
 line says an unattended design added a migration, and says the PR is held for a look
@@ -219,7 +221,52 @@ unlikely you will use all of them. Don't overwhelm the reviewer.
 
 Read the linked issue's body and comments, not just its number — the comments carry its
 `plan`. Mark each criterion met, partial, or not addressed. Say plainly whether the criteria were clear or ambiguous, and how an ambiguity
-was resolved.
+was resolved. Where the branch carries a freeze state, each line also carries its frozen
+test, as the next section says.
+
+### Frozen acceptance tests
+
+`kit:ticket-loop` `freeze` step 5 leaves `kit-freeze.json` in the worktree's git dir, and
+beside it `kit-freeze-red.log`, every run that proved the frozen files red. Read both from
+the worktree you are writing in. **No `kit-freeze.json`, and none of this applies** — write the body exactly as the
+rest of this skill says, and ignore a red log found without it.
+
+Match each criterion in the body to its `C<n>` in the state by the `text` recorded there,
+and by body order where the state carries no text. Then each Acceptance Criteria line names
+its frozen file and one of five states, beside its met / partial / not addressed — the
+first row that matches:
+
+| The state records | The line reads |
+|---|---|
+| a `file` and a `ruling` | **regenerated after a ruling**, linking the ruling |
+| a `file`, tag `change` | **green, red before** |
+| a `file`, tag `keep` | **green on arrival** |
+| `no frozen test` and a `ruling` | **no frozen test**, linking the ruling to go on without one |
+| `already green` | **already met, no frozen test** |
+
+"Green" is what the **After** run below shows. A frozen file it shows failing, or not run,
+is written as it ran, never as green.
+
+**Evidence** for those criteria is the frozen files, and the implementer's own specs are
+not listed separately. **Before** is every block of the red log, pasted as recorded.
+**After** is one by-path run of every file in the state's `files`, which you make now, at
+the head you are writing against; nothing stores it. Put long output in a collapsed
+`<details>` block.
+
+**The Gist** carries one line directly after the `Designed unattended` line:
+"Acceptance tests were written from the criteria alone, before implementation: N of N
+green." Both N count frozen files, not criteria, and the first is the files the After run
+showed green.
+
+**An empty `files` list** — every criterion came back already met, or was ruled on
+without a test, so `freeze` ran nothing — drops the Gist line and the frozen Before and
+After runs, since a count of nothing reads as a claim of coverage. Evidence is written as
+it is without a freeze, and each criterion line still reads as the table gives it: an
+already-met criterion as **already met, no frozen test**, a ruled one as **no frozen
+test** with its ruling.
+
+**Write it once.** Nothing rewrites the body when a review round moves the head;
+`kit:ticket-loop` `hand-off` checks the frozen files against the head that merges.
 
 ### Evidence
 
@@ -231,7 +278,8 @@ Execution-based evidence is A-tier: test results, console output. Name the guard
 examples and show the run.
 
 Paste only output you saw. A "before" needs a run you actually made; if the old behaviour
-has no failing run, describe it in words.
+has no failing run, describe it in words. A freeze state changes what Before and After
+are — *Frozen acceptance tests* above.
 
 #### Screenshots
 
