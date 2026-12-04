@@ -25,5 +25,7 @@ jobs:
       - run: ./tests/subscription-auth.sh
       - run: ./tests/pr-body-left.sh
       - run: ./tests/pr-body-pinned.sh
+      - run: ./tests/pr-body-attach.sh
+      - run: ./tests/440-c4-attach-failure-not-captured.sh
       - run: ./tests/capture-page.sh
       - run: ./tests/base-show.sh
