@@ -336,8 +336,8 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 - **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write
   `visual-review.md`. With `html`, also render a preview beside it:
   `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-review.md`.
-  On macOS that command opens the preview itself, so do not open it again. Elsewhere it
-  only prints the preview's path, and that path is yours to open.
+  On macOS that command opens the preview itself, so do not open it again; elsewhere, open
+  the path it prints.
 - **Location** — the review output `kit:working-files` resolves, with `<n>` the PR number.
   It must resolve inside a project directory, never the monorepo root.
 
