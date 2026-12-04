@@ -93,16 +93,19 @@ The round is closed by whoever closed it, not by the runner. A round handled in
 someone's session writes the same record, so a gate that fires afterwards sees it
 and stays quiet.
 
-## Two automated reviewers, wherever the hook is registered
+## Two automated reviewers, on every PR a session opens
 
-Copilot fires on every PR regardless. A project that has registered the
-`pr-review-on-create` hook also gets a headless Claude review, posted as a
-comment carrying the `<!-- claude-pr-review -->` marker, at `gh pr create` time
-— `/kit:review-copilot` reads both and treats agreement on the same line as a
-stronger signal. `kit:visual-review` still reviews a PR on demand regardless
-of whether the hook is registered. Why the hook was removed, restored, and what
-each trade cost, is [ADR 0003](adr/0003-one-automated-reviewer.md) and
-[ADR 0004](adr/0004-restore-the-pr-review-hook.md).
+Copilot fires on every PR regardless. Every PR `/kit:new-pull-request` opens
+from a person's session also gets a headless Claude review, posted as a comment
+carrying the `<!-- claude-pr-review -->` marker — `/kit:review-copilot` reads
+both and treats agreement on the same line as a stronger signal. The runner's
+own PRs do not: `ship-startable.sh` sets `SKIP_PR_REVIEW` for every session it
+starts, so they get no Claude review and their round waits on none.
+`kit:visual-review` still reviews a PR on demand either way. Why the review was
+removed, restored, and then taken off per-project opt-in, and what each trade
+cost, is [ADR 0003](adr/0003-one-automated-reviewer.md),
+[ADR 0004](adr/0004-restore-the-pr-review-hook.md) and
+[ADR 0011](adr/0011-the-kit-starts-the-claude-review.md).
 
 ## Every act GitHub attributes needs a user credential
 

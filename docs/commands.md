@@ -205,13 +205,14 @@ caller, `/kit:resolve-conflict` included, runs it once after the last push, and
 the status being required is what makes pushing first safe: a head that breaks
 something can be pushed, but it can't merge.
 
-**Review sources are declared too.** `## Review sources` in `CLAUDE.md` lists the
-automated reviews a project runs (`- copilot`, `- claude-review`); absent, both
-are expected. `hand-off` waits only on what it lists, and the round reports an
-unlisted source as not run rather than missing. Naming `claude-review` is also
-what opts a project into the on-create review, and an absent section is not an
-opt-in — so a project running the hook names both sources, or `hand-off` waits
-for a review nobody posts.
+**Whether Copilot reviews is declared too.** `## Review sources` in `CLAUDE.md`
+lists `- copilot` where the project runs it; absent, it is expected. `hand-off`
+waits on it only where it is expected, and the round reports it not run rather
+than missing where the section leaves it out. The Claude review is not declared:
+`/kit:new-pull-request` starts it on every PR it opens and stamps the PR as it
+does, and the round waits for it exactly where the stamp is
+([pr-review.md](pr-review.md)). A `- claude-review` line is accepted and changes
+nothing.
 
 **So are a project's own review triggers.** `## Review triggers` holds one bullet
 per case where the project wants a person to look, in its own words. A bullet may

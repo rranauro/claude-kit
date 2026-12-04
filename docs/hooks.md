@@ -1,57 +1,14 @@
 # Hooks
 
-The kit's one hook lives in `plugins/kit/hooks/`. Register it in a **project's**
-`.claude/settings.json` rather than the global one, so it fires only for the
-repos you want it in.
-
-`pr-review-on-create.sh` — a `PostToolUse` hook that fires when `gh pr create`
-succeeds and delegates to `scripts/pr-review.sh`, which runs the review headless
-and posts it as a comment. Registered, it still reviews only a project that opts
-in — [pr-review.md](pr-review.md) says how. Kill switch: `export SKIP_PR_REVIEW=1`.
-
-## Registering it
-
-Add to the project's `.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash /ABSOLUTE/PATH/TO/claude-kit/plugins/kit/hooks/pr-review-on-create.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Use an absolute path. `${CLAUDE_PLUGIN_ROOT}` only resolves for hooks a plugin
-registers itself, not for ones you wire up in your own settings. Where the
-script sits depends on how the kit reached you: a marketplace install puts it
-under `~/.claude/plugins/marketplaces/claude-kit/plugins/kit/hooks/`, while the
-claude-kit checkout resolves the plugin from its own tree, so there it is
-`plugins/kit/hooks/` under the checkout root.
-
-The script filters its own trigger, acting only on `gh pr create`, so the broad
-`Bash` matcher costs a fast no-op on every other command.
-
-## Why it isn't auto-registered
-
-A plugin can ship a `hooks/hooks.json` that turns its hooks on for every repo the
-plugin is enabled in. This one should not work that way: it spends tokens on a
-headless review. Opting in per project is the point.
-
-## Why `pr-review-on-create` fires reliably here
-
-A hook only fires in the session that registered it — see
-[ADR 0004](adr/0004-restore-the-pr-review-hook.md) for why that isn't a
-coverage gap here.
+The kit registers no hook. `plugins/kit/hooks/pr-review-on-create.sh` is the
+retired `PostToolUse` hook that once started the Claude review on `gh pr create`;
+`/kit:new-pull-request` starts it now, in every project, so the file reads its
+input and exits 0. It stays because projects that registered it point their
+`.claude/settings.json` at the copy inside the installed kit: a deleted file would
+fail each of those registrations on every Bash call, and a working one would
+review each PR twice. A registration can be removed at leisure; until then it
+does nothing. [ADR 0011](adr/0011-the-kit-starts-the-claude-review.md) says why
+the review moved, and [pr-review.md](pr-review.md) how it runs now.
 
 ## Why a commit gate is a hook and not a command
 
