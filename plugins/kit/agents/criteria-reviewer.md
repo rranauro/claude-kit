@@ -109,7 +109,13 @@ question invites none.
 
 ### Findings
 - **`<path>:<line>`** — `[confirmed]` | `[suspected-from-code]` — <defect, criterion it is against, and for confirmed the input → path → wrong result>
+  **Fix:** <the smallest change that removes it, in one line>
 ```
+
+**Every finding carries a one-line fix** the author can make without redesigning
+anything. "Restructure this" is not a fix: where nothing smaller removes the
+defect, write `**Fix:** none smaller than a restructure — <why>`, and the finding
+stands.
 
 Every section above is written, with the fallback it shows, except Findings,
 which is omitted when there are none.
