@@ -57,7 +57,6 @@ read_pr() {
 
 SECONDS=0
 outcome=""
-merge_state="UNKNOWN"
 
 while :; do
   if read -r state mergeable merge_state armed <<<"$(read_pr)"; then
