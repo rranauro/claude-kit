@@ -13,7 +13,8 @@ metadata:
 license: MIT — Copyright (c) 2026 Matt Pocock (LICENSE), Copyright (c) 2026 HumanLayer (LICENSE-humanlayer); changes Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-**Arguments:** an issue number, and optionally `unattended`.
+**Arguments:** an issue number, and optionally `unattended` and `walkthrough <w>`
+or `walkthrough none` — the answer `kit:new-pull-request` already looked up.
 
 A caller that knows nobody is watching passes `unattended`; never infer it. Each place
 below that would ask a person says what stands in for them, so the body is written without
@@ -91,6 +92,15 @@ and point at that comment for the alternatives it beat. The reviewer
 who reads only the Gist is the one who has to know they are reviewing a derived design.
 Where the branch carries a freeze state, the frozen-test line follows it — *Frozen
 acceptance tests* below.
+
+**When the issue's set has a walkthrough ticket, the Gist names it in one line**:
+this slice is not held for a look, because walkthrough ticket #<w> is where it will
+be looked at, over the composed feature, once every slice has merged. Take the
+answer from the `walkthrough` argument; without one, run
+`${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+<user-experience> --human <ready-for-human>`, both labels in the project's
+spelling (`kit:project-rules` *Labels*), empty for one it has none of, and write
+no line where it prints nothing or fails. The line claims nothing about any other hold.
 
 Add a visual only when it makes the point faster than prose. Pick the smallest view that
 makes the key point clear.

@@ -185,7 +185,13 @@ Two reasons then hold it, each on its own:
   that look, done mechanically**: where every criterion in the freeze state
   names a file, this reason does not apply. Where any names none — one
   recorded *already green* — it applies, and its line names each such
-  criterion.
+  criterion. **Nor does it apply to a slice whose set has a walkthrough
+  ticket** — not held unattended, not asked attended. Only where the reason
+  otherwise applies, ask once, both labels in the project's spelling, empty for
+  one it has none of: `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+  <user-experience> --human <ready-for-human>`. A number is that ticket, which
+  takes the look over the composed feature once every slice merges. Where the
+  lookup fails, this reason applies and the report says the lookup failed.
 
 Attended, ask about the kind, as the shape hold is asked.
 Unattended, hold it. Either way the comment is the line for each reason that

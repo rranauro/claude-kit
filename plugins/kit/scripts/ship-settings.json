@@ -49,7 +49,8 @@
       "Bash(*/scripts/pr-body-attach.sh*)",
       "Bash(*/scripts/capture-page.sh*)",
       "Bash(*/scripts/worktree-server.sh *' --stop '*)",
-      "Bash(*/scripts/base-show.sh*)"
+      "Bash(*/scripts/base-show.sh*)",
+      "Bash(*/scripts/walkthrough-ticket.sh*)"
     ],
     "deny": [
       "Bash(gh issue create:*)",
