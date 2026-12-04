@@ -153,10 +153,10 @@ derived plan owes the same hold.
 **Check the freeze first, where `freeze` left its state** (step 5). Take its
 base, file list and criteria from the file, never from this session — a long
 run is compacted, and the file is what survives it. No file, no check: go
-straight to the reasons below. **Where it records `removed`** and that commit is
-an ancestor of the head, the files already left after passing this check
-(`freeze` *Leaving with the merge*): it reads as passed. Otherwise, against the
-head as it stands now, after the round's push and any reshape:
+straight to the reasons below. Where the files are **already left**, as `freeze`
+*Leaving with the merge* step 1 defines it, they left after passing this check:
+it reads as passed. Otherwise, against the head as it stands now, after the
+round's push and any reshape:
 
 - **The base is still an ancestor** — `git -C <worktree> merge-base
   --is-ancestor <base> HEAD`. Rewritten history makes the other two checks
@@ -236,12 +236,10 @@ is the one hold left when the label is not there to carry it.
 ```
 
 `leave` says the frozen files prove the ticket at hand-off and never reach the
-base branch. Where it is set, the freeze state has files, and the check above
-passed, follow `freeze` *Leaving with the merge* now: it removes them in one
-commit and pushes it. Where the check failed, the files stay — they are what the
-hold's line names. Absent, or any other value, the files merge with the PR.
-It comes after the round, the shape and the check, which all read the files,
-and before step 4, which has to attest the head it leaves.
+base branch. Where it is set and the check above passed, follow `freeze`
+*Leaving with the merge* now, before step 4, which has to attest the head it
+leaves. Where the check failed, the files stay. Absent, or any other value, the
+files merge with the PR.
 
 **4 · Run the project's ship gate, if it declares one.** Look for a `## Ship
 gate` section in the project's rules:
@@ -252,9 +250,10 @@ gate` section in the project's rules:
 ```
 
 Absent, skip to step 5. Present, run that command once, from `<worktree>`, after
-step 2's push and any removal of the frozen files — a gate that posts a status attests the SHA it ran on, so a run
-before the round's last push signs off a head the PR no longer has. Do not commit
-or push between this run and step 5 for the same reason.
+step 2's push and any removal of the frozen files — a gate that posts a status
+attests the SHA it ran on, so a run before the round's last push signs off a
+head the PR no longer has. Do not commit or push between this run and step 5
+for the same reason.
 
 **Non-zero keeps the PR in draft.** Skip step 5 and go to step 6. Attended, surface the failing output and stop.
 Unattended, park on the failing step; a denied permission is a failure too, and

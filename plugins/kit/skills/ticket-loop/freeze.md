@@ -81,16 +81,17 @@ worktree and is never committed:
     "C4": { "tag": "change", "text": "…" },
     "C5": { "tag": "change", "text": "…", "state": "no frozen test", "ruling": "<comment URL>" }
   },
-  "park": { "criteria": ["C4"], "reason": "untestable", "comment": "<comment URL>" }
+  "park": { "criteria": ["C4"], "reason": "untestable", "comment": "<comment URL>" },
+  "removed": "<the removal commit's SHA>"
 }
 ```
 
-`removed` is absent until *Leaving with the merge* below writes it.
 `text` is each criterion's line exactly as the body had it at the freeze — a
 ruling is read by comparing the body against it. `files` is every criterion's
 `file`. `park` is the one open question on the freeze, present only until a
 ruling resolves it; `ruling` links the comment a ruling answered, on the
-criterion it changed.
+criterion it changed. `removed` is absent until *Leaving with the merge* below
+writes it.
 
 **Beside it, keep step 3's run.** Append that run's output, as it printed, to
 `<git-dir>/kit-freeze-red.log`, headed by the commit's SHA and the files it ran.
@@ -168,7 +169,7 @@ and a file that failed it is the evidence the hold's comment points at.
 
 1. **Already left** — the freeze state records `removed`, and that commit is an
    ancestor of HEAD: remove nothing and commit nothing. A resumed `hand-off`
-   finds it so.
+   finds it so, and reads its check as passed.
 2. `git -C <worktree> rm` every path in the state's `files`, and nothing else.
    An empty list removes nothing and commits nothing.
 3. **Commit them** through `kit:commit`, the removals and nothing else, telling
