@@ -47,8 +47,13 @@ if body.endswith("\n"):
     body = body[:-1]
 
 # An image on its own line, optionally a list item. Only that shape is a
-# capture this pass wrote; an image inline in prose is the author's.
-IMAGE = re.compile(r'^(?P<lead>[ \t]*(?:[-*+][ \t]+)?)!\[(?P<alt>[^\]]*)\]\((?P<target>[^)\s]+)(?:[ \t]+"[^"]*")?\)[ \t]*$')
+# capture this pass wrote; an image inline in prose is the author's, and one
+# indented four spaces or more is an indented code block. A destination in
+# angle brackets is how Markdown spells a path with spaces.
+IMAGE = re.compile(r'^(?P<lead> {0,3}(?:[-*+][ \t]+)?)!\[(?P<alt>[^\]]*)\]\((?:<(?P<bracketed>[^<>\n]+)>|(?P<bare>[^)\s<]+))(?:[ \t]+"[^"]*")?\)[ \t]*$')
+
+def path_of(image):
+    return image.group("bracketed") or image.group("bare")
 
 def local(target):
     return not re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target) and os.path.isfile(target)
@@ -66,18 +71,20 @@ for i, line in enumerate(lines):
         fence = m.group(1)
         continue
     image = IMAGE.match(text)
-    if image and local(image.group("target")):
+    if image and local(path_of(image)):
         found.append((i, image))
 
 with open(out_path, "w", newline="") as out:
     if reason is None:
-        out.write("".join(image.group("target") + "\n" for _, image in found))
+        # One upload per file: `gh` refuses the same file attached twice, and
+        # one upload rewrites every reference to it.
+        out.write("".join(p + "\n" for p in dict.fromkeys(path_of(image) for _, image in found)))
     else:
         for i, image in found:
             ending = lines[i][len(lines[i].rstrip("\r\n")):]
             shown = image.group("alt").strip() or "what this image shows"
             lines[i] = (f"{image.group('lead')}Not captured — {reason}. "
-                        f"Local image: {image.group('target')}. Would have shown: {shown}{ending}")
+                        f"Local image: {path_of(image)}. Would have shown: {shown}{ending}")
         out.write("".join(lines))
 PY
 }

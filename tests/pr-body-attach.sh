@@ -58,7 +58,8 @@ case "$1 $2" in
     for a in ${attach[@]+"${attach[@]}"}; do
       case " $REFUSE " in
         *" $a "*) status=1; echo "HTTP 413: $a is too large" >&2 ;;
-        *) new="${new//"]($a)"/](https://github.com/user-attachments/assets/$(basename "$a"))}" ;;
+        *) url="https://github.com/user-attachments/assets/$(basename "$a")"
+           new="${new//"]($a)"/]($url)}"; new="${new//"](<$a>)"/]($url)}" ;;
       esac
     done
     printf '%s' "$new" > "$BODY"
@@ -110,6 +111,21 @@ body="$(cat "$BODY")"
 assert_has "$body" "![C1 — the filter panel](https://github.com/user-attachments/assets/c1.png)" "the uploaded image keeps its URL"
 assert_has "$body" "- Not captured — the upload did not go through (gh pr edit exited 1: HTTP 413: shots/c2.png is too large). Local image: shots/c2.png. Would have shown: C2 — the badge with the filter open" \
   "the refused one says why, names its path and what it showed, and keeps its list marker"
+
+new_sandbox "Markdown that is not a plain capture line"
+printf 'png' > "$SANDBOX/shots/c 3.png"
+printf '%s' "![C3 — a path with a space](<shots/c 3.png>)
+![C2 — the badge](shots/c2.png)
+![C4 — the same image again](shots/c2.png)
+
+    ![an indented code example](shots/icon.png)" > "$BODY"
+run
+assert_eq "$code" 0 "exits 0"
+assert_eq "$(grep -o -- '--attach shots/c2.png' "$CALLS" | wc -l | tr -d ' ')" 1 "a path referenced twice is attached once"
+assert_has "$(cat "$CALLS")" "--attach shots/c 3.png" "an angle-bracketed path is attached without its brackets"
+assert_eq "$(grep -c 'icon.png' "$CALLS")" 0 "an indented code example is not attached"
+assert_has "$(cat "$BODY")" "    ![an indented code example](shots/icon.png)" "and is left as written"
+assert_eq "$(grep -c 'user-attachments' "$BODY")" 3 "every capture line points at its upload"
 
 new_sandbox "nothing local to attach"
 body_with https://example.com/c1.png shots/missing.png > "$BODY"
