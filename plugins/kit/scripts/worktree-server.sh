@@ -165,8 +165,10 @@ probe() {
 
 answers() { [ "$(probe)" = up ]; }
 
-# Non-zero once the launched server line has exited non-zero: it started nothing.
-refused() { [ -s "$exited" ] && [ "$(<"$exited")" != 0 ]; }
+# True once the launched server line has exited non-zero on its own: it started
+# nothing. A signal is not a refusal — a stop line that failed after killing the
+# server leaves one, and that server was the pass's.
+refused() { [ -s "$exited" ] && [ "$(<"$exited")" -gt 0 ]; }
 
 # 0 once the URL is `up` or `down`, as asked, within --wait.
 wait_for() {
@@ -181,6 +183,9 @@ wait_for() {
 
 if [ "$mode" = stop ]; then
   [ -e "$mark" ] && [ "$(sed -n 1p "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  # The line may have refused after the boot stopped waiting for it; what
+  # answers then was never the pass's.
+  refused && { rm -f "$mark"; printf 'none\t%s\n' "$url"; exit 0; }
   recorded="$(sed -n 2p "$mark")"
   url="${recorded:-$url}"
   [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
@@ -239,6 +244,9 @@ devnull = os.open(os.devnull, os.O_RDWR)
 for fd in (0, 1, 2):
     os.dup2(devnull, fd)
 try:
+    # Opened before the boot is released, so a later boot that unlinks the file
+    # leaves this waiter writing to the copy of its own launch, not the new one.
+    status = open(exited, "w")
     with open(log, "ab") as out:
         server = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL,
                                   stdout=out, stderr=subprocess.STDOUT)
@@ -247,8 +255,8 @@ except OSError as e:
     os._exit(1)
 os.close(w)
 code = server.wait()
-with open(exited, "w") as f:
-    f.write("%d\n" % code)
+status.write("%d\n" % code)
+status.close()
 os._exit(0)
 ' "$path" "$log" "$exited" "${DECLARED_ARGV[@]}" 2>&1)"; then
   printf 'not-started\t%s: %s\n' "${DECLARED_ARGV[0]}" "$reason"
