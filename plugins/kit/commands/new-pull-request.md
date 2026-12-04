@@ -45,19 +45,14 @@ with the host's footer.
 
 **Step 3a — Attach the screenshots:**
 
-Right after the PR exists, attended or not, run it from where the capture paths
-resolve — the worktree:
+Right after the PR exists, attended or not, run from the worktree:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr-number>
 ```
 
-It uploads every local image the body references and rewrites any that did not
-arrive into a "Not captured" line naming its path, so an image that fails to
-upload never stops this command. A non-zero exit means the body itself could
-not be read or written: report its message and carry on, since the PR stands.
-This is the only way an image reaches a PR — there is no browser upload to fall
-back to.
+A non-zero exit means the body could not be read or written: report it and
+carry on, since the PR stands.
 
 **Step 3b — Carry a hold forward, if the issue asked for one:**
 

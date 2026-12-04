@@ -90,28 +90,25 @@ if [ ! -s "$tmp/images" ]; then
 fi
 count=$(wc -l < "$tmp/images" | tr -d ' ')
 
-if ! gh pr edit --help 2>/dev/null | grep -q -- '--attach'; then
-  reason="this gh cannot attach images (no --attach on gh pr edit); upgrade gh to upload them"
+# The path is passed exactly as the body spells it, since that spelling is what
+# `gh` matches when it rewrites the reference. A reference keeps the alt text
+# already written there, so none is passed. A `gh` too old to attach fails here
+# on the flag, and its own message becomes the reason.
+args=()
+while IFS= read -r image; do args+=(--attach "$image"); done < "$tmp/images"
+gh pr edit "$pr" --body-file "$tmp/body" "${args[@]}" > /dev/null 2> "$tmp/err"
+status=$?
+if [ "$status" -eq 0 ]; then
+  reason="gh attached it but left its reference pointing at the local file"
 else
-  # The path is passed exactly as the body spells it, since that spelling is
-  # what `gh` matches when it rewrites the reference. A reference keeps the alt
-  # text already written there, so none is passed.
-  args=()
-  while IFS= read -r image; do args+=(--attach "$image"); done < "$tmp/images"
-  gh pr edit "$pr" --body-file "$tmp/body" "${args[@]}" > /dev/null 2> "$tmp/err"
-  status=$?
-  if [ "$status" -eq 0 ]; then
-    reason="gh attached it but left its reference pointing at the local file"
-  else
-    why="$(grep -m1 '[^[:space:]]' "$tmp/err" | tr -d '\r')"
-    reason="the upload did not go through (gh pr edit exited $status${why:+: $why})"
-  fi
-  read_body "$tmp/body"
-  scan "$tmp/body" "$tmp/images" || exit 1
-  if [ ! -s "$tmp/images" ]; then
-    echo "attach: $count image(s) uploaded into PR #$pr's body"
-    exit 0
-  fi
+  why="$(grep -m1 '[^[:space:]]' "$tmp/err" | tr -d '\r')"
+  reason="the upload did not go through (gh pr edit exited $status${why:+: $why})"
+fi
+read_body "$tmp/body"
+scan "$tmp/body" "$tmp/images" || exit 1
+if [ ! -s "$tmp/images" ]; then
+  echo "attach: $count image(s) uploaded into PR #$pr's body"
+  exit 0
 fi
 
 failed=$(wc -l < "$tmp/images" | tr -d ' ')

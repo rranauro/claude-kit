@@ -356,8 +356,7 @@ capture runs as if this step were not here.
      and a capture that cannot sign in that way does not fall back to theirs.
 
    A line that is missing allows nothing. There is no upload line: how an image
-   reaches the PR is the kit's, and the same in every project. An `upload` line left
-   from before is not read.
+   reaches the PR is the kit's, and the same in every project.
 3. **Neither: the kit's default.** Capture each page that needs no sign-in with
    `${CLAUDE_PLUGIN_ROOT}/scripts/capture-page.sh <url> <out.png>`, run from the
    worktree, writing to a fresh temporary directory outside it — not the output
@@ -445,9 +444,12 @@ nobody to look at the preview.
 ## Writing to an existing PR
 
 When a person asks for a PR's body to be rewritten, write it to the output location first
-and show them. Run `gh pr edit <n> --body-file …` only on approval, then
-`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <n>` for any screenshot it references
-locally. Carry any
+and show them. Start from the PR's current body (`gh pr view <n> --json body`), never a
+body file written before the PR opened: that copy still points at local images that may
+be gone, and the attach script would turn screenshots already uploaded into "Not
+captured". Run `gh pr edit <n> --body-file …` only on approval, then
+`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <n>` for any new screenshot it
+references locally. Carry any
 `<!-- kit-review-left -->` block over unchanged as the first thing in the body, above the
 issue reference and the Gist: it holds the questions the review round left for the person
 holding the PR, and `/kit:review-copilot` is the only writer of it.

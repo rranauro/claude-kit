@@ -44,7 +44,6 @@ new_sandbox() {
 case "$1 $2" in
   "pr view") cat "$BODY"; echo; exit 0 ;;
   "pr edit")
-    if [ "${3:-}" = "--help" ]; then echo "      --attach file   Attach an image or video file"; exit 0; fi
     printf '%s\n' "$*" >> "$CALLS"
     shift 3
     file="" attach=()

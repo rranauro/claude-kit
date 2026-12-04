@@ -231,12 +231,11 @@ rather than booting one. A
 smaller policy fits `## Screenshot capture`, which names what captures and how it
 signs in to the app. `kit:visual-pr` owns the format, the
 order the two are looked for in, and the default when a project has neither.
-**A project declares capture, never upload.** Every captured image goes into the
-PR body as a local reference, and `scripts/pr-body-attach.sh` uploads it through
-`gh --attach` once the PR exists — the same path attended and unattended, with no
-browser involved. A `pr-screenshots` skill can hand back a local image path and
-leave the upload to that script. An image that does not arrive becomes a "Not
-captured" line naming its local path, and the pass carries on.
+**A project declares capture, never upload.** The kit uploads every captured
+image itself, through `gh --attach`, the same way attended and unattended and
+with no browser — so a `pr-screenshots` skill may hand back a local image path,
+and an unattended pass needs nothing declared to attach. `kit:visual-pr`
+*Screenshots* owns how.
 Both are read from the PR's base branch, never the branch being shipped, so no
 pass can write its own capture policy, and none uses the person's own signed-in
 session for the app unless a merged policy says it may.
