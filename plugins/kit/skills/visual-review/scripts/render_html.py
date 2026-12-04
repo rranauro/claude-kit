@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Render a Markdown file to a self-contained HTML preview beside it, then open it.
 
-Usage: python3 -I render_html.py path/to/file.md [--no-open]
+Usage: python3 -I render_html.py path/to/file.md [--pr N] [--no-open]
+
+With --pr, the tab is titled "#N <file stem>", the PR number first so tabs for
+several PRs tell apart where only a title shows; without it, or with anything
+but a number, the title is the file stem alone.
 
 The Markdown is embedded verbatim and parsed in the browser by marked, with
 highlight.js colouring diff, code and console blocks. Both are loaded from
@@ -36,15 +40,27 @@ document.querySelectorAll('pre code[class*="language-"]').forEach(function (el) 
 """
 
 
+def pr_number(argv):
+    # a missing or non-numeric value falls back to the bare stem rather than
+    # failing: a preview that does not open is worse than one without a number
+    if "--pr" not in argv:
+        return None
+    i = argv.index("--pr")
+    value = argv[i + 1].lstrip("#") if i + 1 < len(argv) else ""
+    return value if value.isascii() and value.isdigit() else None
+
+
 def main(argv):
     if len(argv) < 2:
-        sys.exit("usage: render_html.py FILE.md [--no-open]")
+        sys.exit("usage: render_html.py FILE.md [--pr N] [--no-open]")
     source = pathlib.Path(argv[1]).resolve()
+    number = pr_number(argv)
+    title = f"#{number} {source.stem}" if number else source.stem
     markdown = source.read_text(encoding="utf-8")
     # the only sequence that can end the embedding <script> early
     markdown = markdown.replace("</script", "<\\/script")
     target = source.with_suffix(".html")
-    target.write_text(PAGE.format(title=html.escape(source.stem), markdown=markdown), encoding="utf-8")
+    target.write_text(PAGE.format(title=html.escape(title), markdown=markdown), encoding="utf-8")
     print(target)
     if "--no-open" not in argv and sys.platform == "darwin":
         subprocess.run(["open", str(target)], check=False)
