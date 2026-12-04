@@ -66,6 +66,8 @@ fi
 
 for cmd in \
   "$ROOT/plugins/kit/scripts/worktree-server.sh --server 'bin/dev' --url 'http://localhost:3000/' --remove 'just del-worktree <branch>' --branch 441-x --path /tmp/wt" \
+  "$ROOT/plugins/kit/scripts/worktree-server.sh --server 'bin/dev' --url 'http://localhost:3000/' --remove 'just remove --stop <branch>' --branch 441-x --path /tmp/wt" \
+  "$ROOT/plugins/kit/scripts/worktree-server.sh --server 'bin/dev --stop x' --url 'http://localhost:3000/' --remove 'just del-worktree <branch>' --branch 441-x --path /tmp/wt" \
   "bin/dev" \
   "bin/rails server" \
   "just worktree-server 441-x"

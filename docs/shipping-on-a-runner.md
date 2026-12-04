@@ -227,7 +227,11 @@ screenshot, as any unattended pass does: only where `## Worktrees` declares a
 leaves no server running. `kit:worktree-conventions` *A pass's own server* owns
 the rest of that rule. This file grants `worktree-server.sh` only for a call
 carrying `--stop` — the boot and the stop an unattended pass makes — so the
-attended boot, which leaves a server up, stays refused. Upload
+attended boot, which leaves a server up, stays refused. The grant matches
+`' --stop '`, a quoted value closing before the flag, because a glob cannot
+parse arguments: `--stop` alone also matches inside a quoted `remove` line
+such as `just remove --stop <branch>`, which the script reads as part of
+`--remove` and boots unmarked. Upload
 needs nothing declared: this file grants `pr-body-attach.sh`, which attaches
 through `gh` on the token the runner already pushes with.
 

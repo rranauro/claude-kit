@@ -234,7 +234,9 @@ An unattended pass that boots for capture passes the project's `stop` line too,
 ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --stop '<stop line>' --branch <branch> --path <worktree>
 ```
 
-`--stop` is what makes the boot the pass's. `stop` stands in for `remove`, and
+`--stop` is what makes the boot the pass's. Keep every value single-quoted, as
+written: a runner grants this call only where `--stop` follows a closing quote
+(`docs/shipping-on-a-runner.md`). `stop` stands in for `remove`, and
 the records are the ones above, with one more:
 
 - `no-stop` — nothing was booted, since nothing could stop it. The project
