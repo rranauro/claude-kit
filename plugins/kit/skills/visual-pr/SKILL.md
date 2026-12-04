@@ -327,25 +327,26 @@ capture runs as if this step were not here.
    Follow it with the worktree path, the acceptance criteria, and the worktree's server URL
    when there is one, telling the skill to boot none of its own. Say the server is running
    there only after `answering` or `booted`; an unattended URL is unchecked, so say so, and
-   that nothing answering there is a "Not captured". It owns the upload
-   and reading its own images, so the `upload` line below does not apply to it. It
-   returns one entry per criterion it has something to show for, in one of two forms:
+   that nothing answering there is a "Not captured". It owns reading its
+   own images. It returns one entry per criterion it has something to show for, in one
+   of three forms:
 
    ```
+   <caption naming the criterion>: <local image path>
    <caption naming the criterion>: <uploaded URL>
    Not captured — <why>. Would have shown: <what>
    ```
 
-   Write the entries into this section as returned. An entry in neither form is
-   "Not captured — the pr-screenshots skill returned no usable entry", with what the
-   criterion would have shown.
+   A local path needs no upload of its own: write it as a reference like any other
+   capture, and *Getting the images into the PR* below attaches it. Write the other two
+   as returned. An entry in none of these forms is "Not captured — the pr-screenshots
+   skill returned no usable entry", with what the criterion would have shown.
 2. **A `## Screenshot capture` section** in the project's rules:
 
    ```markdown
    ## Screenshot capture
    - capture: `bin/screenshot <url> <out.png>`
    - sign in: the seeded test user from `db/seeds.rb`
-   - upload: person's browser
    ```
 
    - **capture**: what takes the screenshots. A command of the project's, a separate
@@ -353,11 +354,9 @@ capture runs as if this step were not here.
    - **sign in**: how the capture gets into the app. Only `person's session` lets it use
      the person's own signed-in session. Anything else names the user it signs in as,
      and a capture that cannot sign in that way does not fall back to theirs.
-   - **upload**: the browser whose GitHub comment box turns each image into its
-     `user-attachments` URL. Dropping an image there yields the URL without posting
-     anything, and `gh` cannot upload one. An image no reviewer can see is not evidence.
 
-   A line that is missing allows nothing.
+   A line that is missing allows nothing. There is no upload line: how an image
+   reaches the PR is the kit's, and the same in every project.
 3. **Neither: the kit's default.** Capture each page that needs no sign-in with
    `${CLAUDE_PLUGIN_ROOT}/scripts/capture-page.sh <url> <out.png>`, run from the
    worktree, writing to a fresh temporary directory outside it — not the output
@@ -369,21 +368,32 @@ capture runs as if this step were not here.
    with none of those, "Not captured — no server URL for this project". A page behind a
    sign-in is "Not captured — no sign-in rule".
 
-   Upload through the person's browser when one is connected. With no browser to upload
-   through, write "Not captured — no browser to upload through" and name the local image
-   paths so the person can drop them in. Attended, also show the
-   person the `## Screenshot capture` lines, or point them at a `pr-screenshots` skill,
+   Attended, also show the person the `## Screenshot capture` lines, or point them at a `pr-screenshots` skill,
    for the base branch in a PR of its own. Something written on this branch would not
    count for this run.
 
 Read each image before putting it in the body. A 404, an error page or a sign-in form
 proves nothing; retake it or write "Not captured".
 
-Put each uploaded URL in the body, captioned with its criterion. Every "Not captured" names
-what each screenshot would have shown, so the reviewer knows what to look at themselves.
+**Getting the images into the PR.** Write each captured image into the body on a line of
+its own, as a local reference captioned with its criterion:
+
+```
+![C2 — the badge on /blog with the filter open](<local image path>)
+```
+
+Nothing here uploads, and no browser is opened for it, attended or not.
+`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr>` runs once the PR exists —
+`/kit:new-pull-request` runs it after creating the PR, and *Writing to an existing PR*
+after its edit. It uploads each reference through `gh` and rewrites any that did not
+arrive to "Not captured — <why>", naming the local path and what it would have shown. So
+keep each image at its path until the PR is open: one deleted first cannot upload.
+
+Every "Not captured" names what each screenshot would have shown, so the reviewer knows
+what to look at themselves.
 
 **A capture that fails never parks.** No browser to drive, a capture command or project
-skill that fails, a sign-in that does not take, an upload refused, a tool the permission
+skill that fails, a sign-in that does not take, a tool the permission
 grant does not include: write "Not captured — <why>" and carry on writing the body. Do not
 reach for a browser or session the project's answer does not name to get one.
 
@@ -434,7 +444,12 @@ nobody to look at the preview.
 ## Writing to an existing PR
 
 When a person asks for a PR's body to be rewritten, write it to the output location first
-and show them. Run `gh pr edit <n> --body-file …` only on approval. Carry any
+and show them. Start from the PR's current body (`gh pr view <n> --json body`), never a
+body file written before the PR opened: that copy still points at local images that may
+be gone, and the attach script would turn screenshots already uploaded into "Not
+captured". Run `gh pr edit <n> --body-file …` only on approval, then
+`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <n>` for any new screenshot it
+references locally. Carry any
 `<!-- kit-review-left -->` block over unchanged as the first thing in the body, above the
 issue reference and the Gist: it holds the questions the review round left for the person
 holding the PR, and `/kit:review-copilot` is the only writer of it.

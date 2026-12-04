@@ -228,9 +228,14 @@ seeding what a criterion shows) writes it as a `pr-screenshots` skill in
 `.claude/skills/`, and the kit hands capture to it. A server the project
 declares in `## Worktrees` is the kit's to boot, so a skill is handed its URL
 rather than booting one. A
-smaller policy fits `## Screenshot capture`, which names what captures, how it
-signs in to the app, and which browser uploads the image. `kit:visual-pr` owns the format, the
+smaller policy fits `## Screenshot capture`, which names what captures and how it
+signs in to the app. `kit:visual-pr` owns the format, the
 order the two are looked for in, and the default when a project has neither.
+**A project declares capture, never upload.** The kit uploads every captured
+image itself, through `gh --attach`, the same way attended and unattended and
+with no browser — so a `pr-screenshots` skill may hand back a local image path,
+and an unattended pass needs nothing declared to attach. `kit:visual-pr`
+*Screenshots* owns how.
 Both are read from the PR's base branch, never the branch being shipped, so no
 pass can write its own capture policy, and none uses the person's own signed-in
 session for the app unless a merged policy says it may.
