@@ -4,7 +4,7 @@ description: Collate the automated reviews on a pull request and address each fi
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
 
-Review and address automated PR review feedback one finding at a time — **GitHub Copilot** (inline + top-level review), the **Claude review** posted by the `pr-review-on-create` hook or a manual `pr-review.sh` run, wherever one of those ran, and a **shape review** — `kit:shape-review`'s comment, posted by whoever ran it. Each finding is verified against the actual code before it is acted on, and overlapping findings on the same `(path, line)` are merged into one bucket — agreement across reviewers is called out as a stronger signal.
+Review and address automated PR review feedback one finding at a time — **GitHub Copilot** (inline + top-level review), the **Claude review** `/kit:new-pull-request` starts on every PR it opens, or a manual `pr-review.sh` run posts, and a **shape review** — `kit:shape-review`'s comment, posted by whoever ran it. Each finding is verified against the actual code before it is acted on, and overlapping findings on the same `(path, line)` are merged into one bucket — agreement across reviewers is called out as a stronger signal.
 
 > **There is no per-item user prompt.** Verification is empirical, not interactive: findings are checked against the code and acted on or not automatically (Step 3), and the user's review point is the summary in Step 5 plus the commit body that records every decision.
 
@@ -22,14 +22,22 @@ Pull from these sources in parallel:
 
 - **Copilot inline:** `gh api repos/{owner}/{repo}/pulls/{number}/comments --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-inline", id, path, line, body, diff_hunk}'`
 - **Copilot top-level review:** `gh api repos/{owner}/{repo}/pulls/{number}/reviews --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-review", id, state, body}'`
-- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not be the one Step 5 quotes. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted automatically by the `pr-review-on-create` hook wherever a project has registered it and named `claude-review` under `## Review sources`, or by a manual `pr-review.sh` run; absent either, treat that like any empty source.
+- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not be the one Step 5 quotes. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted by the review `/kit:new-pull-request` starts, or by a manual `pr-review.sh` run; absent both, treat that like any empty source. A review that started stamps the PR first with a comment opening on `<!-- claude-pr-review-started -->`, which the review replaces when it lands — so a stamp still standing is a review that started and never landed.
 - **Shape review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- kit-shape-review -->")) | {source: "shape-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the same endpoint as the Claude review. `--paginate` applies `--jq` page by page, so the latest is picked by the second `jq` over every page's matches; picking it inside `--jq` sees only one page of thirty. **Find it by the marker, never by author**: the common case is a reviewer who edited what `kit:shape-review` printed and posted it from their own account. Address the body as GitHub returns it, edits included, and never re-run the shape pass to regenerate it. **Where several marked comments exist, the most recently updated is the review** — a reviewer who reposts rather than edits means the new one, and addressing both applies the wording they replaced.
 
 > **Match logins case-insensitively** (the `"i"` flag is required). Copilot's *inline* comments are authored by login `Copilot` (capital C), while its top-level review bot is `copilot-pull-request-reviewer[bot]` (lowercase). Without `"i"` the inline pass silently returns nothing — the most important findings get missed.
 
-**Read `## Review sources` from the project's rules** (`kit:project-rules`) —
-`copilot`, `claude-review`; absent, both. It changes no fetch and no finding — only how
-Step 5 names an empty source: **not run** if undeclared, **missing** if declared.
+**Decide how Step 5 names an empty source.** It changes no fetch and no finding.
+Copilot's comes from `## Review sources` in the project's rules
+(`kit:project-rules`): **not run** if the section exists and does not list
+`copilot`, **missing** otherwise. The Claude review's comes from the PR, never
+the section — a `claude-review` line there changes nothing: **missing** where the
+stamp is on the PR, **not run** where it is not — asked only when no Claude
+review landed:
+
+```
+gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review-started -->")) | .id'
+```
 
 If all fetched sources are empty, tell the user "No automated review comments found", skip to Step 5 to name each source not run or missing, and close the round at Step 7.5. Stopping here leaves a round nobody can tell from one that never ran.
 
@@ -140,7 +148,7 @@ All items are processed without stopping for approval. The summary in Step 5 is 
 
 **Step 5 · `summarize` — After all items are processed:**
 - Summarize for the user: how many ended in each outcome Step 3 names, and why. Break the count out by source (copilot-inline / copilot-review / claude-review / shape-review / overlap) so the user can see whether one reviewer is consistently noisy or consistently right.
-- Name each automated source that posted nothing as **not run** or **missing**, by the declaration Step 2 read. This summary is what Step 7.5 records, so the distinction reaches the PR.
+- Name each automated source that posted nothing as **not run** or **missing**, as Step 2 decided. This summary is what Step 7.5 records, so the distinction reaches the PR.
 - **Quote the Claude review's advice**, where one landed, and under requires investigation each reason with the agent it came from. Write it in both modes: the advice reaches the person who owns the PR through this summary, and it is theirs to hold on — the round never holds for it.
 - If any fixes were made, the commit message must capture the per-item evaluation so it's durable in git history (not just the conversation). Format:
 

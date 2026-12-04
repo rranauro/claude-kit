@@ -1,9 +1,9 @@
 # The reviewer script
 
 `plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and two
-entry points share it: the [`pr-review-on-create` hook](hooks.md), and a manual
-re-run on your own PR after you push fixes. Both review your own PRs only; a
-colleague's is `kit:visual-review`'s, in a session. The review is the
+entry points share it: `/kit:new-pull-request`, right after `gh pr create`, and
+a manual re-run on your own PR after you push fixes. Both review your own PRs
+only; a colleague's is `kit:visual-review`'s, in a session. The review is the
 skill's — three independent votes and the advice taken from them — and keeping
 one copy is what makes a second pass comparable to the first.
 
@@ -13,37 +13,40 @@ follow it as a `## Arguments` block, which that section refers to by
 name. A fact the section starts naming has to be added to that block in the
 script, or the session is told to use a value nobody gave it.
 
-**Nothing re-runs the votes automatically.** The hook fires on `gh pr create`
-alone, so the advice describes the head the PR opened with. A fix pushed by the
+**Nothing re-runs the votes automatically.** The review starts when the PR opens
+and not again, so the advice describes the head the PR opened with. A fix pushed by the
 review round moves the head without a second review: `/kit:review-copilot`
 verifies each fix against the code and records it. A re-run is the manual entry
 point, and it runs
 all three agents — the advice is only ever taken from three votes on one head, so
 re-running one of them would put two heads under one advice line.
 
-**Every opted-in PR pays for three agents**, where the single prompt this
-replaced was one session. The opt-in below is the narrowing, and the only one: a
-review that ran on some opted-in PRs and not others would leave a missing one
-meaning either skipped or failed, and nothing that waits on it could tell which.
+**Every PR the kit opens pays for three agents**, where the single prompt this
+replaced was one session, in every project with nothing to set up — see
+[ADR 0012](adr/0012-the-kit-starts-the-claude-review.md). Nothing narrows it per
+project: a review that ran on some PRs and not others would leave a missing one
+meaning either skipped or failed. The one exception is the kill switch,
+`SKIP_PR_REVIEW=1`, which the unattended runner sets for its own sessions.
 
-A PR gets Copilot's review always, and a second, independent Claude review
-wherever a project has registered the hook and named `claude-review` among its
-review sources — see
-[ADR 0004](adr/0004-restore-the-pr-review-hook.md).
+**The stamp is what the review round waits on.** Once its checks pass, and only
+where the review will post, the script comments on the PR with a placeholder
+opening on `<!-- claude-pr-review-started -->` before it detaches; the finished
+review replaces that comment in place, so a PR carries one Claude comment. The
+round — `await-reviews.sh`, `/kit:review-copilot`, `kit:visual-review` — expects
+the Claude review exactly where one of the two markers is on the PR: a review
+there is collated, a stamp alone at the ceiling is **missing**, and neither is
+**not run**, with no wait. `## Review sources` decides Copilot alone. A rule
+read from settings or mode could only guess whether a review started; the stamp
+records that it did, so a kill switch or a failed check never leaves a round
+waiting thirty minutes for nothing.
 
-The on-create hook passes `--if-opted-in`, and with it the script starts no
-session unless `## Review sources` names `claude-review`. It reads that section
-from the same files, in the same order, that it reads `Location:` from below.
-A manual run passes no such flag: a person asked for it, so the
-opt-in does not gate it.
-
-Every run, gated or not, first checks that the folder it runs in is a checkout
+Every run first checks that the folder it runs in is a checkout
 of the PR's repository: one of its git remotes names that repository, so a fork
 whose `upstream` does is one. Elsewhere it reviews nothing and says why. The
-opt-in, the rules, where a review lands and the CLAUDE.md the session loads are
-all read from that folder. The hook runs from the session's folder, which need
-not be the PR's repository, and there every one of them would answer for the
-wrong project.
+rules, where a review lands and the CLAUDE.md the session loads are all read
+from that folder. `/kit:new-pull-request` runs it from the session's folder,
+which need not be the PR's repository, and there every one of them would answer
+for the wrong project.
 
 The remote that matched is the one the votes read the PR from — `origin` where it
 names the repository, else the first remote that does — and the script fetches

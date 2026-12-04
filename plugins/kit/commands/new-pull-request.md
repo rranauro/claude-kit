@@ -55,7 +55,7 @@ descriptions**, or none if it prescribes none. Never a `Co-Authored-By` line:
 that is a commit trailer (`kit:commit` writes it), inert in a PR body and at odds
 with the host's footer.
 
-**Step 3a — Attach the screenshots:**
+**Step 3a — Attach the screenshots, then start the Claude review:**
 
 Right after the PR exists, attended or not, run from the worktree:
 
@@ -65,6 +65,20 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr-number>
 
 A non-zero exit means the body could not be read or written: report it and
 carry on, since the PR stands.
+
+Then start the Claude review, attended or not, from the same folder:
+
+```
+${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh --detach --source /kit:new-pull-request <pr-url>
+```
+
+Every PR this command opens gets it, in any project; nothing the project
+declares turns it on or off. It returns at once, having stamped the PR with a
+placeholder comment that the review replaces when it lands — the stamp is what
+tells the review round to wait for it. Report the line it prints and carry on:
+a `not reviewed:` line (the kill switch `SKIP_PR_REVIEW` set, or a folder that
+is not a checkout of the PR's repository) means no review and no stamp, so no
+round waits on one. Run it once; a re-run posts a second review.
 
 **Step 3b — Carry a hold forward, if the issue asked for one:**
 

@@ -1,5 +1,11 @@
 # Restore the pr-review-on-create hook
 
+Partially superseded by [ADR 0012](0012-the-kit-starts-the-claude-review.md):
+the consequence that registration stays opt-in per project no longer holds.
+`/kit:new-pull-request` starts the review itself on every PR it opens, and the
+hook is a no-op. The rest of this decision — a second, independent review
+before a human looks — is unchanged.
+
 ADR 0003 removed a `PostToolUse` hook that fired a headless Claude review at
 `gh pr create` time, bundled with the whole laptop-tending loop it shipped
 alongside. Its own considered options weighed keeping the hook alone and

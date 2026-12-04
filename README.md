@@ -66,8 +66,8 @@ That's the shape. There are ~14 commands and 17 skills in all; the full list is 
 | [Commands and skills](docs/commands.md) | Every command, what it does, and what the kit assumes about your stack |
 | [Why I built this](docs/why.md) | The reasoning behind the design commands, the review loop, and what orchestration adds over technique |
 | [Worktrees](docs/worktrees.md) | The default layout, and how to delegate to your project's own worktree recipe |
-| [Hooks](docs/hooks.md) | The PR-review and Rails-gate hooks, and how to register them per project |
-| [The reviewer script](docs/pr-review.md) | The headless review of your own PRs, from the on-create hook or a manual re-run |
+| [Hooks](docs/hooks.md) | The retired PR-review hook, and why a commit gate is a hook |
+| [The reviewer script](docs/pr-review.md) | The headless review of your own PRs, started by `/kit:new-pull-request` or a manual re-run |
 | [Labels](docs/labels.md) | Why every label is written after the record it stands for, and what a pass does when it cannot apply one |
 | [Companion skills](docs/companion-skills.md) | The upstream skills forked into the kit — mattpocock/skills and humanlayer/skills — and how each fork tracks its upstream |
 | [Editing the kit](docs/editing-the-kit.md) | Which half of the payload a restart applies to, and which takes effect the moment you save |

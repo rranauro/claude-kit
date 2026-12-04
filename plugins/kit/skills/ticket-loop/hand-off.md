@@ -8,7 +8,7 @@ leaves draft already reviewed, and CI carries it to merge from there.
 sweep reclaiming it mid-write is exactly what the lease prevents. The unlock is
 the last step below.
 
-**1 · Wait for the reviews the project runs.** Look for a `## Review sources`
+**1 · Wait for the reviews that run.** Look for a `## Review sources`
 section in the project's rules:
 
 ```markdown
@@ -16,20 +16,23 @@ section in the project's rules:
 - copilot
 ```
 
-The names are `copilot` and `claude-review`. Pass what it lists, comma-joined;
-absent, pass nothing and both are expected.
+It decides Copilot alone. Pass what it lists, comma-joined; absent, pass
+nothing and Copilot is expected. The Claude review is expected exactly when the PR carries the stamp
+`/kit:new-pull-request` left as it started one, and the script reads that
+itself.
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/scripts/await-reviews.sh <pr-number> [--sources <listed>]
 ```
 
 It waits for CI to complete, requests the Copilot review, then blocks until
-every declared source — that review, the `<!-- claude-pr-review -->` marker —
+every expected source — that review, the `<!-- claude-pr-review -->` marker —
 has landed or its ceiling expires. The ordering is the platform's, not a
 preference — the script's header says why, and it is not reproducible by hand.
 
-Its last two lines name any declared source that did not arrive (`missing:`)
-and any the project does not run (`not run:`). **Carry on with what landed, and
+Its last two lines name any expected source that did not arrive (`missing:`)
+and any that never ran (`not run:`) — Copilot undeclared, or a Claude review
+nobody started. **Carry on with what landed, and
 say which was missing and which was not run** wherever this phase reports. A
 silent partial collation is worse than a slow one, and a timed-out source is not
 an escalation.
@@ -382,22 +385,22 @@ Attended, hand back the line for the person:
 > transition's run registered, so the merge waits on it | nothing new registered
 > within 120s, so the merge waits on the checks already on the commit | the
 > project declares draft checks full, so it armed without waiting>. <Any
-> failing check the rollup named.> <Which declared review source, if any, did
-> not arrive, and which the project does not run.>"
+> failing check the rollup named.> <Which expected review source, if any, did
+> not arrive, and which did not run.>"
 
 or, where it reads off:
 
 > "PR #<N> is open, reviewed, and ready, but auto-merge reads off — this pass
 > armed it and did not re-arm it, so nothing here will merge the PR. <Any failing
-> check the rollup named.> <Which declared review source, if any, did not
-> arrive, and which the project does not run.>"
+> check the rollup named.> <Which expected review source, if any, did not
+> arrive, and which did not run.>"
 
 or, where step 5 did not arm it:
 
 > "PR #<N> is open, reviewed, and ready, and left for a person to merge — <the
 > project declares auto-merge off | the repository does not allow auto-merge>.
-> <Any failing check the rollup named.> <Which declared review source, if any,
-> did not arrive, and which the project does not run.>"
+> <Any failing check the rollup named.> <Which expected review source, if any,
+> did not arrive, and which did not run.>"
 
 or, when it carries `kit-hold`:
 
@@ -419,6 +422,6 @@ Unattended, hand back the same line. Drop the `/kit:reshape` clause where the th
 
 `done`, with the PR number, `armed: yes` or `armed: no` — whether step 5 ran
 `gh pr merge --auto`, which decides whether `land` runs — the closing line
-above, and any declared review source that did not arrive and any the project
-does not run.
+above, and any expected review source that did not arrive and any that did
+not run.
 

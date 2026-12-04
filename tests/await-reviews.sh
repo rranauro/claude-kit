@@ -82,11 +82,17 @@ if [ "$1" = "api" ]; then
   fi
   case "$2" in
     */pulls/*/reviews)     key=reviews ;;
-    */issues/*/comments)   key=comments ;;
+    # The started query names the stamp's marker; the arrival query does not.
+    */issues/*/comments)   case "$*" in *claude-pr-review-started*) key=started ;; *) key=comments ;; esac ;;
     */check-runs)          key=checks ;;
     */pulls/[0-9]*)        echo "deadbeef"; exit 0 ;;
     *) exit 0 ;;
   esac
+  # The finished review replaces the stamp in place, so the started query
+  # matches either marker: a review in hand reads as started.
+  if [ "$key" = started ]; then
+    cat "$GH_FIXTURES/started" "$GH_FIXTURES/comments" 2>/dev/null; exit 0
+  fi
   n=$(( $(cat "$GH_FIXTURES/$key.count" 2>/dev/null || echo 0) + 1 ))
   echo "$n" > "$GH_FIXTURES/$key.count"
   if [ -f "$GH_FIXTURES/$key.at" ] && [ "$n" -ge "$(cat "$GH_FIXTURES/$key.atN")" ]; then
@@ -118,6 +124,9 @@ reviews_at()   { local n="$1"; shift; echo "$n" > "$GH_FIXTURES/reviews.atN"
 marker()       { printf '%s\n' "$@" > "$GH_FIXTURES/comments"; }
 marker_at()    { local n="$1"; shift; echo "$n" > "$GH_FIXTURES/comments.atN"
                  printf '%s\n' "$@" > "$GH_FIXTURES/comments.at"; }
+# What the started query leaves: the id of the placeholder pr-review.sh posts
+# when it starts a review. Without one, the Claude review was never started.
+stamped()      { printf '%s\n' "$@" > "$GH_FIXTURES/started"; }
 # What `--jq '.check_runs[] | select(...) | .status'` leaves for the check-runs
 # endpoint: one status per non-Copilot run on the head commit.
 checks()       { printf '%s\n' "$@" > "$GH_FIXTURES/checks"; }
@@ -204,6 +213,7 @@ end_sandbox
 new_sandbox "the claude review times out, copilot landed"
 checks completed
 reviews "copilot-pull-request-reviewer[bot]"
+stamped 4242
 marker ""
 run --ceiling-seconds 2
 assert_status "$STATUS" 0                          "exits 0 on a timeout"
@@ -214,6 +224,7 @@ end_sandbox
 new_sandbox "neither review arrives"
 checks completed
 reviews ""
+stamped 4242
 marker ""
 run --ceiling-seconds 2
 assert_status "$STATUS" 0                     "still exits 0 — a timeout is not a failure"
@@ -224,6 +235,7 @@ end_sandbox
 new_sandbox "an unmarked comment is not the claude review"
 checks completed
 reviews "copilot-pull-request-reviewer[bot]"
+stamped 4242
 marker ""
 run --ceiling-seconds 2
 assert_has "$OUT" "claude-review: did not arrive" "an issue comment without the marker does not count"
@@ -343,13 +355,51 @@ assert_has "$OUT" "copilot: not run"             "names copilot as not run"
 assert_has "$OUT" "missing: none"                "names nothing missing"
 end_sandbox
 
-new_sandbox "no sources given expects both, as before"
+new_sandbox "no sources given expects copilot, and the claude review where it was started"
+checks completed
+reviews "copilot-pull-request-reviewer[bot]"
+stamped 4242
+marker ""
+run --ceiling-seconds 2
+assert_has "$OUT" "missing: claude-review" "the started claude review is expected"
+assert_has "$OUT" "not run: none"          "nothing is reported as not run"
+end_sandbox
+
+new_sandbox "a started claude review arriving on a later poll is collected"
+checks completed
+reviews "copilot-pull-request-reviewer[bot]"
+stamped 4242
+marker ""
+marker_at 3 "4242"
+run --ceiling-seconds 20
+assert_has "$OUT" "claude-review: arrived" "waits for the review its stamp promised"
+assert_has "$OUT" "missing: none"          "names nothing missing"
+end_sandbox
+
+new_sandbox "a claude review nobody started is not waited for, whatever the sources say"
+# A runner PR, or one opened with SKIP_PR_REVIEW set: no stamp. Waiting the
+# ceiling out on it is the stall, and calling it missing says a reviewer broke.
 checks completed
 reviews "copilot-pull-request-reviewer[bot]"
 marker ""
-run --ceiling-seconds 2
-assert_has "$OUT" "missing: claude-review" "the claude review is still expected"
-assert_has "$OUT" "not run: none"          "nothing is reported as not run"
+SECONDS=0
+run --ceiling-seconds 20 --sources copilot,claude-review
+assert_at_most "$SECONDS" 5                          "returns without waiting on it"
+assert_has "$OUT" "claude-review: not run"           "names it not run"
+assert_lacks "$OUT" "claude-review: did not arrive"  "does not call it missing"
+assert_has "$OUT" "missing: none"                    "the summary names nothing missing"
+assert_has "$OUT" "not run: claude-review"           "the summary names it not run"
+end_sandbox
+
+new_sandbox "a started claude review is waited for though the sources omit it"
+# The stamp decides; ## Review sources governs Copilot alone.
+checks completed
+reviews "copilot-pull-request-reviewer[bot]"
+stamped 4242
+marker ""
+run --ceiling-seconds 2 --sources copilot
+assert_has "$OUT" "claude-review: did not arrive" "waits for it and reports it missing"
+assert_has "$OUT" "missing: claude-review"        "the summary names it"
 end_sandbox
 
 new_sandbox "an unknown source is a usage error"

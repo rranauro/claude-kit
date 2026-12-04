@@ -23,15 +23,18 @@
 #   2. Request the review. Nothing else produces one where automatic review is
 #      off, which is the configuration this exists for — leaving it on as well
 #      yields two reviews per PR, the second landing after the round has closed.
-#   3. Wait for the declared reviews, and name on stdout any that did not
+#   3. Wait for the expected reviews, and name on stdout any that did not
 #      arrive.
 #
-# Which reviews a project runs is declared in its rules (kit:project-rules); the caller
-# reads that and passes `--sources`; this file never does. Omitted, both are
-# expected. A source left out is reported as not run rather than missing,
-# because waiting the ceiling out on a reviewer the project never runs is the
-# same stall as waiting on one that failed, and reporting it as missing tells
-# the reader a reviewer broke when nothing did.
+# Whether Copilot runs is declared in the project's rules (kit:project-rules); the
+# caller reads that and passes `--sources`; this file never does. Omitted,
+# Copilot is expected. The Claude review is expected exactly when the PR carries
+# the stamp pr-review.sh posts as it starts one, whatever `--sources` says: the
+# fact that the review started is what makes the wait worth having, and a
+# declaration can only guess at it. A source not expected is reported as not
+# run rather than missing, because waiting the ceiling out on a reviewer that
+# never started is the same stall as waiting on one that failed, and reporting
+# it as missing tells the reader a reviewer broke when nothing did.
 #
 # A prose poll loop would cost one Bash round-trip per poll, and every
 # round-trip re-sends the caller's whole conversation. Blocking here is one
@@ -54,7 +57,7 @@ set -uo pipefail
 CEILING=1800
 POLL=15
 REQUEST=1
-SOURCES="copilot,claude-review"
+SOURCES="copilot"
 REPO=""
 PR=""
 
@@ -74,7 +77,8 @@ done
 
 # A misspelt source would otherwise read as "not declared" and be skipped
 # silently, which is the wait this flag exists to shorten turned into a review
-# nobody collects.
+# nobody collects. `claude-review` is still a known name, so a project that
+# lists it is not refused; the stamp decides that source, not the list.
 for s in ${SOURCES//,/ }; do
   case "$s" in
     copilot|claude-review) ;;
@@ -115,10 +119,17 @@ copilot_arrived() {
 # The reviewer posts under a human account, so the marker is the only
 # authoritative way to find it. Note the issues endpoint — PR-level comments
 # do not appear on pulls/comments.
-claude_arrived() {
+claude_marked() { # jq condition on .body
   [ -n "$(gh api "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | .id' \
-            2>/dev/null)" ]
+            --jq ".[] | select(.body | $1) | .id" 2>/dev/null)" ]
+}
+claude_arrived() { claude_marked 'startswith("<!-- claude-pr-review -->")'; }
+
+# pr-review.sh posts this placeholder before it detaches, and the finished review
+# replaces it in place — so a PR whose review started carries one of the two
+# markers from the moment its opener returns. Neither means nobody started one.
+claude_started() {
+  claude_marked 'startswith("<!-- claude-pr-review-started -->") or startswith("<!-- claude-pr-review -->")'
 }
 
 # Complete when every check run on the head commit has reported completion, and
@@ -173,9 +184,10 @@ fi
 # Stage 3 — the reviews themselves.
 copilot_at=""
 claude_at=""
-# An undeclared source counts as settled, so the loop waits on the rest alone.
-declared copilot       || copilot_at=-
-declared claude-review || claude_at=-
+# A source not expected counts as settled, so the loop waits on the rest alone.
+# The stamp is read once: it is on the PR before the round starts or never.
+declared copilot || copilot_at=-
+claude_started   || claude_at=-
 
 while :; do
   [ -n "$copilot_at" ] || { copilot_arrived && copilot_at=$SECONDS; }
@@ -188,9 +200,9 @@ done
 
 missing=""
 not_run=""
-report() { # label arrival-time
-  if ! declared "$1"; then
-    printf '%s: not run (not declared)\n' "$1"
+report() { # label arrival-time not-run-reason
+  if [ "$2" = - ]; then
+    printf '%s: not run (%s)\n' "$1" "$3"
     not_run="${not_run:+$not_run }$1"
   elif [ -n "$2" ]; then
     printf '%s: arrived after %ss\n' "$1" "$2"
@@ -200,8 +212,8 @@ report() { # label arrival-time
   fi
 }
 
-report copilot       "$copilot_at"
-report claude-review "$claude_at"
+report copilot       "$copilot_at" "not declared"
+report claude-review "$claude_at"  "no review was started"
 
 # The caller reads these lines to decide what it is collating. Naming the absent
 # source is the whole contract: a silent partial collation is worse than a slow

@@ -64,16 +64,23 @@ new_sandbox() {
 
   # The PR's file list is the fixture the placement is decided from. The PR is the
   # runner's own unless a case names another author, or leaves the login unresolved.
-  # A comment is recorded, so a case can assert that nothing was posted.
+  # Every write to GitHub is recorded, with the body it carried, so a case can read
+  # what was posted and where, or assert that nothing was.
   cat > "$SANDBOX/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          [ -n "${GH_LOGIN_FAIL:-}" ] || echo "me" ;;
-  "pr comment"*)        printf '%s\n' "$*" >> "$COMMENT_SEEN" ;;
   *"--json author"*)    echo "${PR_AUTHOR:-me}"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7"; echo "main" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
   *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
+  *"--method POST"*"/issues/7/comments"*)
+    printf 'STAMP %s\n' "$*" >> "$GH_WRITES"
+    [ -n "${STAMP_FAIL:-}" ] && exit 1; echo 4242 ;;
+  *"--method PATCH"*"/issues/comments/"*)
+    { printf 'PATCH %s\n' "$*"; cat; } >> "$GH_WRITES" ;;
+  "pr comment"*)
+    { printf 'COMMENT %s\n' "$*"; cat; } >> "$GH_WRITES" ;;
 esac
 exit 0
 GH
@@ -108,8 +115,8 @@ GIT
   export PROMPT_SEEN="$SANDBOX/prompt-seen"
   export TURNS_SEEN="$SANDBOX/turns-seen"
   export AUTH_SEEN="$SANDBOX/auth-seen"
+  export GH_WRITES="$SANDBOX/gh-writes"
   export SETTINGS_SEEN="$SANDBOX/settings-seen"
-  export COMMENT_SEEN="$SANDBOX/comment-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
 
@@ -127,7 +134,7 @@ review() { OUT="$(cd "${RUN_FROM:-$MAIN}" && "$SCRIPT" "$@" 7 2>&1)"; }
 end_sandbox() {
   PATH="$ORIG_PATH"
   HOME="$ORIG_HOME"
-  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL GIT_FETCH_FAIL PR_AUTHOR GH_LOGIN_FAIL
+  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL GIT_FETCH_FAIL PR_AUTHOR STAMP_FAIL SKIP_PR_REVIEW GH_LOGIN_FAIL
   rm -rf "$SANDBOX"
 }
 
@@ -251,10 +258,12 @@ else
 fi
 end_sandbox
 
-# --- opting in ---------------------------------------------------------
+# --- starting a review ------------------------------------------------
 
-# The on-create hook passes --if-opted-in. A project opts in by naming
-# claude-review under ## Review sources; nothing else starts a session there.
+# /kit:new-pull-request starts the review on every PR it opens, in any project:
+# nothing the project declares gates it. What tells the review round to wait is
+# the stamp — a placeholder comment posted once a review has really started,
+# replaced by the review itself.
 sources() { printf '## Review sources\n'; printf -- '- %s\n' "$@"; }
 # A single app at the root, with its review sources declared when any are given.
 rails_project() {
@@ -262,85 +271,82 @@ rails_project() {
   [ $# -gt 0 ] && sources "$@" > "$MAIN/CLAUDE.md"
   commit; pr_files app/models/user.rb
 }
+writes() { cat "$GH_WRITES" 2>/dev/null; }
 
-new_sandbox "a project that declares no review sources is not reviewed on create"
+new_sandbox "a project that declares no review sources is reviewed"
 rails_project
-review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
-assert_has "$OUT" "not opted in" "says why it did nothing"
+PR_AUTHOR=me review --detach
+for _ in $(seq 1 50); do grep -q '^PATCH' "$GH_WRITES" 2>/dev/null && break; sleep 0.1; done
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
 
-new_sandbox "a project naming only copilot is not reviewed on create"
+new_sandbox "a project naming only copilot is reviewed all the same"
 rails_project copilot
-review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
-end_sandbox
-
-new_sandbox "a project naming claude-review is reviewed on create"
-rails_project copilot claude-review
-review --if-opted-in
+PR_AUTHOR=me review
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
 
-new_sandbox "the sub-project's section decides the opt-in, whole"
-mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
-sources copilot claude-review > "$MAIN/CLAUDE.md"
-sources copilot > "$MAIN/web/CLAUDE.md"
-commit
-pr_files web/app/models/user.rb
-review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "the root's opt-in leaked past web's section" || ok "web's section kept it off"
-end_sandbox
-
-new_sandbox "an unreadable file list decides nothing, even where the root opts in"
-mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"
-sources copilot claude-review > "$MAIN/CLAUDE.md"
-sources copilot > "$MAIN/web/CLAUDE.md"
-commit
-pr_files web/app/models/user.rb
-PR_FILES_FAIL=1 review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "a session ran on the root's opt-in" || ok "no session ran"
-assert_has "$OUT" "file list" "says the file list could not be read"
-end_sandbox
-
-new_sandbox "CLAUDE.local.md in the main checkout opts a developer in"
-touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; sources copilot > "$MAIN/CLAUDE.md"; commit
-sources claude-review > "$MAIN/CLAUDE.local.md"
-git -C "$MAIN" worktree add -q "$SANDBOX/wt" -b review-7
-pr_files app/models/user.rb
-RUN_FROM="$SANDBOX/wt" review --if-opted-in
-[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
-end_sandbox
-
-new_sandbox "a review asked for by hand is never gated on the opt-in"
+new_sandbox "your own PR is stamped before a detached review returns"
 rails_project
-review
-[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+PR_AUTHOR=me review --detach
+# Read at once, before the background run could have posted anything: the
+# round that reads the stamp starts after this call returns.
+stamp="$(grep '^STAMP' "$GH_WRITES" 2>/dev/null)"
+assert_has "$stamp" "repos/owner/repo/issues/7/comments" "posts the stamp on the PR"
+assert_has "$stamp" "<!-- claude-pr-review-started -->" "under its own marker"
+assert_lacks "$stamp" "<!-- claude-pr-review -->" "never under the review's marker"
 end_sandbox
 
-new_sandbox "the on-create hook asks for the opt-in check"
+new_sandbox "the review replaces the stamp, so the PR carries one Claude comment"
+rails_project
+PR_AUTHOR=me review
+assert_has "$(writes)" "PATCH" "edits a comment in place"
+assert_has "$(grep '^PATCH' "$GH_WRITES")" "repos/owner/repo/issues/comments/4242" "the stamp it posted"
+assert_has "$(writes)" "<!-- claude-pr-review -->" "with the review's body"
+assert_lacks "$(writes)" "COMMENT" "and posts no second comment"
+end_sandbox
+
+new_sandbox "a stamp that cannot be posted still lets the review post"
+rails_project
+PR_AUTHOR=me STAMP_FAIL=1 review
+assert_has "$(writes)" "COMMENT" "the review posts as a comment of its own"
+assert_lacks "$(writes)" "PATCH" "with no stamp to replace"
+end_sandbox
+
+new_sandbox "SKIP_PR_REVIEW starts nothing and stamps nothing"
+rails_project
+SKIP_PR_REVIEW=1 PR_AUTHOR=me review --detach
+[ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
+assert_lacks "$(writes)" "STAMP" "no stamp, so no round waits on it"
+assert_has "$OUT" "SKIP_PR_REVIEW" "says why it did nothing"
+end_sandbox
+
+new_sandbox "the retired on-create hook starts no review"
+# Every registration points at the installed kit's copy, so a no-op there is
+# what keeps a project that registered it at one review per PR.
 HOOKKIT="$SANDBOX/hookkit"
 mkdir -p "$HOOKKIT/hooks" "$HOOKKIT/scripts"
 cp "$ROOT/plugins/kit/hooks/pr-review-on-create.sh" "$HOOKKIT/hooks/"
 printf '#!/usr/bin/env bash\necho "$*" > "%s"\n' "$SANDBOX/reviewer-args" > "$HOOKKIT/scripts/pr-review.sh"
 chmod +x "$HOOKKIT/scripts/pr-review.sh"
 printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create --draft"},"tool_response":{"stdout":"https://github.com/owner/repo/pull/7\\n"},"cwd":"%s"}' "$MAIN" |
-  (unset SKIP_PR_REVIEW; bash "$HOOKKIT/hooks/pr-review-on-create.sh")
-for _ in $(seq 1 50); do [ -s "$SANDBOX/reviewer-args" ] && break; sleep 0.1; done
-assert_has "$(cat "$SANDBOX/reviewer-args" 2>/dev/null)" "--if-opted-in" "the hook passes --if-opted-in"
+  (unset SKIP_PR_REVIEW; bash "$HOOKKIT/hooks/pr-review-on-create.sh"); hook_status=$?
+sleep 1
+assert_eq "$hook_status" "0" "the hook exits 0"
+[ -e "$SANDBOX/reviewer-args" ] && bad "the hook started a review" || ok "the hook started no review"
 end_sandbox
 
 # --- whose checkout -----------------------------------------------------
 
 # The project is read from the folder the review runs in, so a folder that is
-# not the PR's repository's checkout answers for the wrong project: its opt-in,
-# its rules, its CLAUDE.md. The hook runs the review from the session's folder,
-# which need not be the PR's repository.
+# not the PR's repository's checkout answers for the wrong project: its rules,
+# its CLAUDE.md. The review starts from the session's folder, which need not be
+# the PR's repository.
 
 new_sandbox "a PR in another repository is not reviewed from this folder"
 rails_project copilot claude-review
-review --repo other/elsewhere --if-opted-in
-[ -e "$PROMPT_SEEN" ] && bad "a session ran on this folder's opt-in" || ok "no session ran"
+review --repo other/elsewhere
+[ -e "$PROMPT_SEEN" ] && bad "a session ran on this folder's rules" || ok "no session ran"
 assert_has "$OUT" "not reviewed" "says it did not review"
 assert_has "$OUT" "other/elsewhere" "names the PR's repository"
 end_sandbox
@@ -355,7 +361,7 @@ new_sandbox "a fork whose upstream is the PR's repository is its checkout"
 rails_project copilot claude-review
 git -C "$MAIN" remote set-url origin https://github.com/me/repo.git
 git -C "$MAIN" remote add upstream https://github.com/owner/repo.git
-review --repo owner/repo --if-opted-in
+review --repo owner/repo
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
 
@@ -390,13 +396,13 @@ end_sandbox
 new_sandbox "an ssh remote matches whatever its case"
 rails_project copilot claude-review
 git -C "$MAIN" remote set-url origin git@github.com:Owner/Repo.git
-review --repo owner/repo --if-opted-in
+review --repo owner/repo
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
 end_sandbox
 
 new_sandbox "a folder that is no repository reviews nothing"
 rails_project copilot claude-review
-RUN_FROM="$SANDBOX/home" review --repo owner/repo --if-opted-in
+RUN_FROM="$SANDBOX/home" review --repo owner/repo
 [ -e "$PROMPT_SEEN" ] && bad "a session ran" || ok "no session ran"
 assert_has "$OUT" "not reviewed" "says it did not review"
 end_sandbox
@@ -409,7 +415,7 @@ end_sandbox
 refused_cleanly() { # label prefix
   [ -e "$PROMPT_SEEN" ] && bad "$1: a session ran" || ok "$1: no session ran"
   [ -e "$FETCH_SEEN" ] && bad "$1: the PR was fetched" || ok "$1: nothing fetched"
-  [ -e "$COMMENT_SEEN" ] && bad "$1: a comment was posted" || ok "$1: nothing posted"
+  [ -s "$GH_WRITES" ] && bad "$1: something was written to the PR" || ok "$1: no stamp and no comment"
   assert_eq "$(find "$MAIN/tmp" "$MAIN/.git/kit-reviews" -name claude-review.md 2>/dev/null)" "" "$1: no review written"
   assert_has "$OUT" "not reviewed" "$1: says it did not review"
   assert_has "$OUT" "kit:visual-review" "$1: points to kit:visual-review"
@@ -426,10 +432,10 @@ PR_AUTHOR=colleague review --no-post
 refused_cleanly "with --no-post"
 end_sandbox
 
-new_sandbox "a colleague's PR is refused on create, even where the project opts in"
+new_sandbox "a colleague's PR is refused when started detached, as /kit:new-pull-request starts it"
 rails_project copilot claude-review
-PR_AUTHOR=colleague review --if-opted-in --detach
-refused_cleanly "on create"
+PR_AUTHOR=colleague review --detach
+refused_cleanly "detached"
 end_sandbox
 
 new_sandbox "a PR whose author cannot be told from the runner is refused, saying why"
@@ -443,14 +449,14 @@ new_sandbox "your own PR is reviewed and posted by default"
 rails_project
 review
 [ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
-assert_has "$(cat "$COMMENT_SEEN" 2>/dev/null)" "pr comment https://github.com/owner/repo/pull/7" "the review is posted on the PR"
+assert_has "$(writes)" "<!-- claude-pr-review -->" "the review is posted on the PR"
 end_sandbox
 
 new_sandbox "your own PR with --no-post is written to a file, not posted"
 rails_project
 review --no-post
 assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "written to the file"
-[ -e "$COMMENT_SEEN" ] && bad "a comment was posted" || ok "nothing posted"
+[ -s "$GH_WRITES" ] && bad "something was written to the PR" || ok "nothing posted"
 end_sandbox
 
 # --- footer -------------------------------------------------------------
