@@ -54,6 +54,16 @@ Look for a `## Worktrees` section in the project's rules, found as
 - **url** — where that server answers, with `<branch>` and `<path>` substituted
   and nothing else. The kit never derives a port or a hostname, so a port per
   worktree and a subdomain proxy are both just a URL the project writes down.
+- **url-command** — for an address the project computes rather than writes
+  down, such as a port derived from the ticket number: a command of the
+  project's own whose output gives where the server answers. Called exactly as
+  `server` is, from inside the worktree; the first non-empty line it prints,
+  trimmed, is the URL, taken as printed. It is the alternative to `url`, so the
+  kit still derives nothing — the project's command does. **Where both are
+  declared, `url` is the address and the command never runs.**
+
+Wherever a section below says the URL, it means whichever of the two the
+project declares — **the worktree's address**.
 
 If there's no such section, check whether the project obviously has one anyway —
 a `worktree` recipe in a `justfile`, a `make worktree` target, a script named for
@@ -157,7 +167,7 @@ once finished with the review.
 
 ## The worktree's server
 
-A project declaring `server` and `url` has a server that lives as long as its
+A project declaring `server` and an address has a server that lives as long as its
 worktree: an attended pass that creates the worktree boots it, and any later pass
 that needs it makes sure it answers. It stops when the project's `remove` runs.
 
@@ -177,9 +187,15 @@ reclaim runs that and nothing else. The script
 refuses a server with no `remove`, so pass the declared line, or `''` when
 there is none, and let it say so.
 
-A project declaring `server` without `url` gets nothing booted either, and is
-told it needs one: with no URL there is nothing to ask whether it already
-answers. Declaring neither line changes nothing anywhere.
+A project declaring `server` with neither `url` nor `url-command` gets nothing
+booted either, and is told it needs one: with no URL there is nothing to ask
+whether it already answers. Declaring none of them changes nothing anywhere.
+
+**A computed address is asked of the project's command on every call.** Pass
+`--url-command '<url-command line>'` in place of `--url` in each call below;
+the script runs the command in the worktree, and asks, boots and stops at the
+address the command gives. A pass never remembers the address between calls,
+for the reason it never remembers what was running.
 
 **Make it answer, after wiring.** Run this once the worktree's gitignored files
 are linked, since an app missing its credentials boots into an error:
@@ -201,6 +217,9 @@ was running. It prints one record:
   reason.
 - `no-remove` — nothing was booted. Tell the person to add a `remove` line to
   `## Worktrees` that stops the server and removes the worktree.
+- `no-url` — the `url-command` gave no address: it did not parse, did not run,
+  exited non-zero, or printed nothing. Nothing was asked or booted. Quote the
+  reason; it names the command.
 
 None of these stops the pass. A server that does not come up is the person's to
 look at, and the work in the worktree does not depend on it.
@@ -231,7 +250,9 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop 
 It runs the `stop` line only where the pass's mark is — the mark carries the
 worktree's lease, so a later pass never stops a server an earlier one left. It prints `stopped`, or
 `none` where the pass started nothing, and reports a failure as
-`still-answering` with the log, or as `stop-failed` with its reason. A failure
+`still-answering` with the log, or as `stop-failed` with its reason — which
+includes a `url-command` that gave no address this time: the stop line still
+runs, since the server is the pass's, but nothing can confirm it took. A failure
 keeps the mark, so a later stop by the same pass tries again. Calling it twice
 costs nothing, which is why `kit:ticket-loop` calls it again however the pass
 ends. **A call the grant refuses**, as a runner's is, booted nothing and has

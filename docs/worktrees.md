@@ -46,6 +46,25 @@ Declare `remove` too, and make it stop the server: it is the only teardown the
 kit runs for a server that lives as long as its worktree, so a project without
 one gets no such server at all. An attended pass boots one that stays up.
 
+Where the address is computed rather than written down — a port derived from
+the ticket number, say — declare `url-command` in place of `url`: a command of
+your own, called as `server` is, from inside the worktree, that prints the
+address on its first line:
+
+```markdown
+## Worktrees
+- remove: `just del-worktree <branch>`
+- server: `bin/dev`
+- url-command: `bin/worktree-url <branch>`
+- stop: `bin/dev-stop <path>`
+```
+
+The kit still derives no port or hostname; it asks your command, every time it
+needs the address, and uses what it prints. A command that fails or prints
+nothing boots nothing, and a PR it would have captured for says "Not captured",
+naming the command. Declare one or the other — where both are there, `url`
+wins.
+
 An unattended pass boots the server only to take a screenshot, and leaves none
 running, so it needs `stop` — a line that stops the server and leaves the
 worktree standing. Without one, an unattended PR captures nothing that needs the
