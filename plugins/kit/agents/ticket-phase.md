@@ -78,9 +78,7 @@ not park again.
   through `/kit:resolve-conflict`, as a merge commit on top. That is the only
   integration a pass makes, and only for a conflict. A PR merely behind its
   base is GitHub's to merge. `git rebase` and `gh pr update-branch` stay
-  refused at every point: a rebase rewrites the commits the round decided and
-  needs a force-push, and `update-branch` integrates on GitHub with no conflict
-  handling.
+  refused at every point (ADR 0010 says why).
 - **A denied operation stays denied however it is spelled.** The grant denies
   operations rather than commands, so a command the deny list never named that
   produces a denied command's effect is denied too — `gh api` alone can merge a

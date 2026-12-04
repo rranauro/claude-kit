@@ -40,7 +40,7 @@ one.
 
 ## The mode is the whole difference
 
-Attended and unattended run the same seven phases in the same order. One
+Attended and unattended run the same phases in the same order. One
 substitution separates them:
 
 > **A gate is a question when attended. Unattended it is a rule, and where no

@@ -73,7 +73,7 @@ A flag that takes a set is this section going unread.
 
 **The loop itself is `kit:ticket-loop`.** This command owns only what happens once
 per invocation, before any ticket exists: the reclaim sweep, then selection. That
-skill owns the seven phases and the one substitution that separates the modes — a
+skill owns the phases and the one substitution that separates the modes — a
 gate is a question attended, a rule-or-park unattended. Do not reproduce its
 phases here.
 
@@ -221,8 +221,8 @@ by the real run once a stale worktree is reclaimed.
 ## Step 2 · `implement` — Run the loop
 
 Invoke `kit:ticket-loop` via the Skill tool with the selected issue number and
-the mode. It runs `prepare` → `freeze` → `tdd` → `simplify` → `open-pr` → `hand-off`
-→ `land`, halting at its gates when attended and applying the matching rule when not.
+the mode. It runs its phases, halting at its gates when attended and applying
+the matching rule when not.
 
 Unattended, where no rule decides, it parks via `kit:park` — the decision goes on
 the issue, `kit-blocked` goes on the label, and the worktree and its commits stay

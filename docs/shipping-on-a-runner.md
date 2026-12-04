@@ -53,9 +53,7 @@ Two things differ, and both are why the flag exists rather than a swap:
   review round closes, to carry an armed PR through a conflict (ADR 0010). The
   deny would refuse that merge just as it would refuse one made too early, so
   `kit:ticket-phase`'s rule against integrating before the round closes is what
-  holds the line. An early merge would show rather than hide: the shape pass
-  and the freeze check would judge the base's commits as the PR's, and their
-  findings meet a person.
+  holds the line; the ADR says why that is enough.
 - **A finished session is `done` or `blocked`.** `blocked` means its last message
   read as asking for something. Nobody will answer, so the runner treats both as
   finished, reads the outcome from GitHub, and stops the session.

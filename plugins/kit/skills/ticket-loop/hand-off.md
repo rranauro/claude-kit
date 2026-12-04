@@ -340,9 +340,7 @@ that skips steps on drafts merges a PR its full CI never saw.
 **Arming is this phase's last act on the PR, in both modes.** Step 6 releases the
 lease and reports, and nothing between here and the end of the phase writes to the
 PR again — no second `gh pr merge`, no `gh pr edit`, no comment, no push. The
-operator owns the PR from this line onward. `land`, after this phase, waits on
-the PR and adds a commit only to resolve a conflict with the base. It never
-arms, re-arms or edits it.
+operator owns the PR from this line onward.
 
 **So a disable stands.** An operator who runs `gh pr merge <N> --disable-auto`
 while this pass is still running has made the decision that holds, and it holds
@@ -361,10 +359,9 @@ visible to the operator without anything here acting on it.
 **6 · Stop the pass's server, release the lease, then report the PR as you find
 it.** Unattended, where the project declares a worktree server, run
 `kit:worktree-conventions` *A pass's own server*'s `stop` call first. Then `git
-worktree unlock <worktree>`. Nothing writes in the worktree now but a conflict
-resolution, which takes the lease again for itself, so the worktree is an
-ordinary sweep candidate again and the next `/kit:ship-ticket` reclaims it once
-the PR merges.
+worktree unlock <worktree>`. The phase is over, so the worktree is an ordinary
+sweep candidate again and the next `/kit:ship-ticket` reclaims it once the PR
+merges.
 
 **Then read the PR once.** Having armed auto-merge is not evidence that it is on:
 
