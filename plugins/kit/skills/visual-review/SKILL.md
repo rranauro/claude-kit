@@ -46,9 +46,13 @@ for the non-voting context alone. Read all of it before writing anything:
   reviewer's latest review counts** — one a later review from the same reviewer superseded
   says nothing about HEAD. Compare that latest review's commit with HEAD: a review of an
   earlier commit did not see the fixes after it.
-- **Which reviewers the project runs** — its `## Review sources` section, found as
-  `kit:project-rules` says: `copilot`, `claude-review`; absent, both. A source it does not
-  declare is **not run**. A declared source with no review is **missing**.
+- **Which reviewers ran** — Copilot by the project's `## Review sources` section, found
+  as `kit:project-rules` says: listed, or no section, it is expected; a section without
+  it means **not run**. The Claude review by the PR alone, whatever the section says: a
+  review that started stamps the PR with a comment opening on
+  `<!-- claude-pr-review-started -->`, which the review replaces when it lands. In the
+  comments that call returned, a standing stamp with no review means **missing**, and
+  neither means **not run**. An expected source with no review is **missing**.
 - **The author's closed review round** — from the comments that call returned, the latest
   opening on `<!-- kit-review-closed -->`, and the `<!-- kit-review-left -->` block at the top of the
   body if there is one. Its per-item lines are the author's decision on every automated
@@ -243,10 +247,10 @@ the subject-matter expert.
 
 | Reviewer | Latest review | Findings | Round outcomes | At HEAD? |
 |---|---|---|---|---|
-| <each declared source> | `<sha>`, or missing | <n> | <n fixed / n left for the person / n dropped / n false positive> | yes / no |
+| <each expected source> | `<sha>`, or missing | <n> | <n fixed / n left for the person / n dropped / n false positive> | yes / no |
 
 <one line per finding left for the person, or with no line in the round>
-<each source the project does not run: "<source>: not run">
+<each source that did not run: "<source>: not run">
 <"HEAD moved since the closed round", when it has>
 
 ## Author comments
@@ -332,7 +336,7 @@ Take each finding's outcome from its line in the closed round rather than judgin
 again: a `false positive` or `dropped` outcome stays as the round recorded it. A `fixed` line
 is a claim — confirm it in the diff, and say so where a fix is not there.
 A finding with no line in the round arrived after it closed, and is open. Say whether each
-declared reviewer's latest review saw HEAD.
+expected reviewer's latest review saw HEAD.
 
 **HEAD moved since the closed round** when the head commit's `committedDate` is later than
 the round comment's `updatedAt` — not its creation, since an attended re-run edits it in
