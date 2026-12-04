@@ -81,8 +81,11 @@ command's. It ends on one of three outcomes:
   resolved it first. Add one to the count all the same, and go back to step 1.
   A PR that GitHub keeps reporting as conflicting, with nothing to resolve,
   would otherwise loop here without end.
-- **It parked** — it already parked through `kit:park`. Hand back `parked`
-  with its bin and comment. Do not park again.
+- **It parked** — it already parked through `kit:park`. Do not park again.
+  Read the PR as step 3 does and write its closing line, then hand back
+  `parked` with its bin and comment, and that line as its reason. The
+  orchestrator reports `land`'s line wherever `land` ran, and without one it
+  would fall back to `hand-off`'s, which says the PR was armed.
 
 ## 3 · Report the PR as you find it
 
@@ -104,16 +107,21 @@ replaces `hand-off`'s line, which said the PR was armed:
 > "PR #<N> was closed without merging."
 
 > "PR #<N> is open, but auto-merge reads off. This pass armed it and did not
-> re-arm it, so nothing here will merge the PR. Merge state: <state>."
+> re-arm it, so nothing here will merge the PR. Merge state: <state>.< Any
+> check the read named as not passed.>"
 
 > "PR #<N> is still unmerged after the wait ran out. Auto-merge reads on, and
 > its merge state is <state>.< Any check the read named as not passed.>"
 
 > "PR #<N> is conflicting with its base and was left for you. `/kit:resolve-conflict
-> <N>` carries it. Merge state: <state>."
+> <N>` carries it. Merge state: <state>.< Any check the read named as not
+> passed.>"
 
 > "PR #<N> turned conflicting again after three resolutions, so this pass
-> stopped. Merge state: <state>."
+> stopped. Merge state: <state>.< Any check the read named as not passed.>"
+
+Every line for a PR still open names its checks not passed. A failure
+`hand-off`'s read did not see is otherwise reported nowhere.
 
 **Never report a conflicting PR as handed off,** and never as ready to merge. A
 conflicting PR's line says it is conflicting.

@@ -118,13 +118,16 @@ push it. Unattended, do not ask. Push it, and let the merge commit say that
 nothing checked it before the push. The ship gate after the push is then the
 check, and a required status keeps a failing head from merging.
 
-**A failure is a broken resolution.** Fix it and run again. A failure that won't
-clear after a genuine attempt is the person's to decide, so surface it and stop
-before anything is pushed: `git -C <worktree> merge --abort` is theirs to run if
-they want to start over. Unattended, abort the merge yourself, then park. The
-check fails on a merge whose conflicts were all mechanical, so the two tickets'
-changes break each other. That is a missing blocking edge, never a fix for this
-command to make. Name it so in the park.
+**A failure is a broken resolution.** Attended, fix it and run again. A failure
+that won't clear after a genuine attempt is the person's to decide, so surface
+it and stop before anything is pushed: `git -C <worktree> merge --abort` is
+theirs to run if they want to start over.
+
+**Unattended, fix nothing: abort the merge on the first failure, then park.**
+The round has closed, so a repair here would be a behaviour change no review
+saw. The check fails on a merge whose conflicts were all mechanical, so the two
+tickets' changes break each other. That is a missing blocking edge, never a fix
+for this command to make. Name it so in the park.
 
 Then conclude the merge: `git -C <worktree> commit --no-edit`, adding a line on
 each resolution that was not mechanical. Not `/kit:commit`, since it splits by

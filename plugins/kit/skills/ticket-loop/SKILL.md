@@ -145,8 +145,12 @@ branch prefix.
 Unattended, where the project declares a worktree server, run
 `kit:worktree-conventions` *A pass's own server*'s `stop` call; then `git
 worktree unlock <worktree>`. `hand-off` does both itself as its step 6, and both
-are safe to run again. `land` writes in the worktree only through
-`/kit:resolve-conflict`, which takes the lease again and releases it itself.
+are safe to run again. **Once `hand-off` has handed back, skip the unlock**: the
+pass holds no lease from there. `land` writes in the worktree only through
+`/kit:resolve-conflict`, which takes the lease again and releases only one it
+took. A lock found on the worktree after `hand-off` belongs to whoever took it
+since — another resolver, or a person — and unlocking it here would release
+their lease mid-write.
 
 A park or a failure between capture's boot and its stop is the one way an
 unattended pass could leave a server running, and a park keeps the worktree
