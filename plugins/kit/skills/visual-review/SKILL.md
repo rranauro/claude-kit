@@ -348,9 +348,8 @@ A missing section is not a question, attended or not: ask nothing.
 **The page always ends on the kit commit**, the one line that names which copy of the kit
 wrote it. Take it from `${CLAUDE_PLUGIN_ROOT}/scripts/kit-commit.sh`, which prints the
 commit of the copy this session loaded, or `unknown`; write what it prints, verbatim. Where
-the kit's commit cannot be found, the stamp reads `unknown` and the page is written anyway —
-it is never left out, and never filled from the project's checkout, whose commit is not the
-kit's. The HTML preview renders from the Markdown, so it ends on the same line.
+the kit's commit is `unknown`, the page is written anyway, stamp and all. The HTML preview
+renders from the Markdown, so it ends on the same line.
 
 Then relay the advice line and each investigate reason in chat, one line each with the agent it came from, and the file path. Don't repeat the page.
 
@@ -422,7 +421,7 @@ round's Claude review. What changes:
 <Template's three agent sections>
 
 <the Footer argument, verbatim, from its `---` line to its last>
-<only where the session's kit commit differs from the footer's: "<sub>kit commit loaded by this session `<sha>`</sub>">
+<the session's own stamp, as the paragraph below says when: "<sub>kit commit loaded by this session `<sha>`</sub>">
 ```
 
 **The footer names the kit commit of the copy that launched the session**, and a session

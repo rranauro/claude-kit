@@ -14,8 +14,8 @@
 #      files differ from HEAD;
 #   3. `unknown`.
 # The trap in 2: a bare `git rev-parse` from a copy with no .git walks up into
-# whatever repository encloses it and reports that one's commit. So the work
-# tree must contain this root, and the root must be tracked in it.
+# whatever repository encloses it and reports that one's commit. So the root
+# must be tracked in the work tree it reports.
 #
 # Always exits 0: a review is never withheld for want of a stamp.
 
@@ -47,13 +47,10 @@ PY
 }
 
 from_work_tree() {
-  local top sha
-  top="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" || return 1
-  top="$(cd "$top" 2>/dev/null && pwd -P)" || return 1
-  case "$ROOT/" in "$top"/*) ;; *) return 1 ;; esac
+  local sha
+  sha="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || return 1
   # A copy dropped inside an unrelated repository is untracked there.
   [ -n "$(git -C "$ROOT" ls-files -- . 2>/dev/null | head -1)" ] || return 1
-  sha="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)" || return 1
   if [ -n "$(git -C "$ROOT" status --porcelain -- . 2>/dev/null | head -1)" ]; then
     sha="${sha}+uncommitted"
   fi
