@@ -102,7 +102,7 @@ line to do it, so write that line exactly.
   change, an unbounded constraint, or an unbuildable ticket is one of the parks below.
 - **Step 4's grilling becomes the park detector.** Run it exactly as written —
   state what the direction commits to — but answer each assertion against the
-  acceptance criteria, the project's rules, and the code you read in step 1. Most
+  acceptance criteria, the project's rules, and the facts step 1's grounding handed back. Most
   resolve; that is the normal outcome and it is the same outcome attended. **An
   assertion that none of those three can settle is the interrupt.** This is the
   whole safety mechanism: the pass that existed to catch the decision nobody
@@ -150,12 +150,26 @@ existed to prevent.
 
 ## 1 — Ground
 
-Read the code that will actually change, and the project's conventions
-(`CLAUDE.md` first, then any `*_ARCHITECTURE.md`, ADRs, or design notes that bear
-on this area). Cite `file:line`. Verify how things work — don't speculate.
+Launch the `kit:design-grounding` subagent through the **Agent tool**, passing
+no model — it pins its own. Give it the checkout to read in, the problem, the
+acceptance criteria and what is out of scope, and the area you expect the change
+to touch. It reads the code that will change and the project's conventions,
+and hands back the facts it established, each cited `file:line`, with the
+constraints that genuinely bind here: security, tenancy, performance, and the
+project's own rules. **Wait for its hand-back** — the launch returns before the
+reading is done, and every step below works from what it hands back.
 
-Identify the constraints that genuinely bind here: security, tenancy,
-performance, and the project's own rules.
+**Hold its facts, not the files.** Do not open the files it read: their text
+would stay in this session through the comparison, the grilling and the plan,
+which is the cost the agent exists to keep out. Where a later step needs a fact
+the hand-back lacks, ask the same agent through SendMessage rather than reading
+the file here.
+
+The same in both modes: the person, when there is one, is in steps 3 and 4,
+never in the reading.
+
+Every claim that follows — in the comparison, a grilling assertion, the stored
+plan — cites the `file:line` the agent gave it.
 
 ## 2 — Place the behavior
 

@@ -173,6 +173,7 @@ agent.
 | `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone, one new spec file per criterion. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and commits what it wrote before `tdd`, which may not edit it. |
 | `kit:shape-reviewer` | Runs `kit:shape-review` on a PR or a pair of refs and hands back its marked comment. `kit:ticket-loop` launches it in `simplify` and `hand-off`. |
 | `kit:reshape-inventory` | Gathers the scope, shapes and ranked candidates `kit:reshape` decides on. |
+| `kit:design-grounding` | Reads the code a ticket will change and the conventions that bear on it, and hands back the facts it established, each cited `file:line`, without the text it read. `/kit:design` launches it in step 1, attended and unattended alike, so the design session holds facts rather than files through the comparison, the grilling and the plan. |
 | `kit:criteria-reviewer` | One of `kit:visual-review`'s three votes: the diff judged against the ticket's acceptance criteria, blind to the plan, the PR body and every review. |
 | `kit:stakes-reviewer` | One of `kit:visual-review`'s three votes: what being wrong would cost and whether the change can be undone, judged blind to the PR's intent. |
 
