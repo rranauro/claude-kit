@@ -1,6 +1,6 @@
 ---
 name: ticket-phase
-description: Run one phase of kit:ticket-loop — prepare, freeze, tdd, simplify, open-pr or hand-off — for one ticket, isolated from the orchestrating session, reading its inputs from the durable records, and hand back one phase hand-back. Use when kit:ticket-loop launches a phase. Runs on the orchestrating session's model even when the project sets CLAUDE_CODE_SUBAGENT_MODEL, unless CLAUDE_CODE_SUBAGENT_MODEL_FORCE is on; launch it with none.
+description: Run one phase of kit:ticket-loop — prepare, freeze, tdd, simplify, open-pr, hand-off or land — for one ticket, isolated from the orchestrating session, reading its inputs from the durable records, and hand back one phase hand-back. Use when kit:ticket-loop launches a phase. Runs on the orchestrating session's model even when the project sets CLAUDE_CODE_SUBAGENT_MODEL, unless CLAUDE_CODE_SUBAGENT_MODEL_FORCE is on; launch it with none.
 model: inherit
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---
@@ -47,7 +47,7 @@ hand back a `gate` with what the person should see. The orchestrator asks, and
 either resumes you with the answer or relaunches you with it among your inputs —
 so a relaunched phase finds the answer there and does not ask again. Where an
 answer calls for a conversation with the person — `kit:design`,
-`/kit:walkthrough`, `kit:reshape` — hand back a `gate` naming it instead of
+`/kit:walkthrough`, `kit:reshape`, `kit:resolve-conflict` — hand back a `gate` naming it instead of
 running it: those talk to the person, and only the orchestrator is talking to
 them.
 
@@ -70,12 +70,17 @@ not park again.
   `docs/commands.md` says why the file read fails.
 - **Worktree-prefixed paths.** Every Read/Edit/Write targets the worktree path.
   The tool cwd stays at the main checkout.
-- **Never merge locally, and never bring the base into the branch at all.** The
-  PR merges on GitHub, through the auto-merge `hand-off` arms. `git merge`, `git
-  rebase` and `gh pr update-branch` are one operation under three names, and a
-  PR that has fallen behind its base is the operator's to carry forward — one
-  stalled on a conflict through `/kit:resolve-conflict`. A pass that integrates
-  has moved the head its review round was decided against.
+- **Never merge locally, and never bring the base into the branch before the
+  review round closes.** The PR merges on GitHub, through the auto-merge
+  `hand-off` arms. Bringing the base in before then moves the head the round is
+  decided against, and makes the shape pass and the freeze check judge base
+  commits as the PR's. After `hand-off` has armed, `land` brings the base in
+  through `/kit:resolve-conflict`, as a merge commit on top. That is the only
+  integration a pass makes, and only for a conflict. A PR merely behind its
+  base is GitHub's to merge. `git rebase` and `gh pr update-branch` stay
+  refused at every point: a rebase rewrites the commits the round decided and
+  needs a force-push, and `update-branch` integrates on GitHub with no conflict
+  handling.
 - **A denied operation stays denied however it is spelled.** The grant denies
   operations rather than commands, so a command the deny list never named that
   produces a denied command's effect is denied too — `gh api` alone can merge a
@@ -112,7 +117,7 @@ phase: <id>
 status: gate
 question: <what the person should see, with the evidence they decide on>
 options: <each answer, as the person should read it>
-conversation: <kit:design <n> | /kit:walkthrough <n> | kit:reshape <pr>, only where the answer is one>
+conversation: <kit:design <n> | /kit:walkthrough <n> | kit:reshape <pr> | kit:resolve-conflict <pr>, only where the answer is one>
 ```
 
 ```

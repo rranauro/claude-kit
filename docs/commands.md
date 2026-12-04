@@ -40,7 +40,7 @@ ticket at a time. Run it directly in a terminal and leave; see
 |---|---|
 | `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body. A CI gate calls it with `unattended` once a review has landed on a PR — see [tending on a CI runner](tending-on-a-runner.md). |
 | `kit:visual-review` | A skill, listed here because it is the way to review a PR — the other side of the workflow: ask Claude to review PR `<n>`. Three independent votes give the advice; attended, it probes a code-only suspicion in a review worktree. On a colleague's PR it drafts questions for the author, and it posts nothing unasked on any PR; on your own, `/kit:review-copilot` is the fix loop. |
-| `/kit:resolve-conflict` | Unsticks a PR stalled on a merge conflict, attended only — a pass may not bring the base into its branch. Merges the base in, puts any resolution that changes behavior in front of you, checks only what the conflict touched, pushes, then runs the ship gate once on the pushed head. |
+| `/kit:resolve-conflict` | Unsticks a PR stalled on a merge conflict, after its review round has closed. Merges the base in, puts any resolution that changes behavior in front of you, checks only what the conflict touched, pushes, then runs the ship gate once on the pushed head. A ship pass's `land` phase runs it too: attended through you, unattended resolving only mechanical conflicts and parking, with nothing pushed, where the two sides disagree about behavior. |
 | `/kit:walkthrough` | Verifies a branch in-app one step at a time, against a checklist derived from the issue's acceptance criteria and the diff. The position lives in a file, so a bug found mid-walk detours into triage and returns to the same step. |
 
 ### Housekeeping
@@ -67,9 +67,10 @@ does not reach it at all.
 
 **The test is per call site, not a fixed list.** A command needs a description
 when some prompt tells the agent to invoke it; `design`, `commit`,
-`new-pull-request`, `review-copilot` and `worktree-gc` carry one because that is
-true of them today. Adding a handoff is what adds a target, so check the one you
-are writing rather than trusting this sentence to still be exhaustive.
+`new-pull-request`, `review-copilot`, `resolve-conflict` and `worktree-gc` carry
+one because that is true of them today. Adding a handoff is what adds a target,
+so check the one you are writing rather than trusting this sentence to still be
+exhaustive.
 
 **Naming a command is not handing off to it.** A prompt that offers the user a
 command, or cites one to say where a boundary falls, needs nothing from the
@@ -123,10 +124,10 @@ pins nothing.
 
 `scripts/lint.sh` fails on the fourth row and names the file. It does not hold
 the fifth: a `description` is the frontmatter sign of a handoff target, but
-`design`, `review-copilot` and `worktree-gc` carry one beside a model pin today,
-so a check would fail the kit as it stands. Those three are an open exception to
-this row, and until they are settled the row is this section's to carry when a
-handoff is added.
+`design`, `review-copilot`, `resolve-conflict` and `worktree-gc` carry one
+beside a model pin today, so a check would fail the kit as it stands. Those four
+are an open exception to this row, and until they are settled the row is this
+section's to carry when a handoff is added.
 
 ## Skills
 
@@ -147,7 +148,7 @@ handoff is added.
 | `kit:reshape` | The in-flight reshape a shape hold offers. Ranks moves across the namespaces the held PR touched, each with the call sites outside the diff it would reach, and commits the one the person picks on the held branch, with no ticket — or files it as a ticket blocked on the issues the held PR closes. `kit-hold` stays. |
 | `kit:startable-tickets` | What makes a ticket one an agent may pick up unbidden — the `ready-for-agent` candidate query, the five conditions, and what `epic`, `kit-blocked`, and the `kit-blocked-by` marker each mean. One home for a rule more than one command reads, and it owns the batched lookups too — the candidate query's explicit `--limit` matters, because `gh issue list` truncates at 30 newest-first and the tickets it drops are the lowest-numbered ones a sweep is defined to take. |
 | `kit:start-ticket` | Reads an issue, creates an isolated git worktree off the project's base branch — or delegates to your project's own worktree command — wires up gitignored runtime files, and applies the qualification test that decides whether the approach is settled: a **plan** must exist, as the marked comment or written inline in the body. A body that merely reads as settled does not qualify. Shared mechanism rather than an entry point — `kit:ticket-loop` invokes it as its first phase and goes further. |
-| `kit:ticket-loop` | The six phases between a chosen ticket and an open PR — `prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off` — and the one substitution that separates attended from unattended: a gate is a question when someone is there, a rule when nobody is, and a `kit:park` where no rule decides. Its `SKILL.md` is the orchestrator — flow, gates, parks, report — and each phase is a file beside it, run in its own `kit:ticket-phase` agent. Shared mechanism rather than an entry point; `/kit:ship-ticket` picks the ticket and invokes this. Its phase ids are the handle `/kit:polish-ticket` and `/kit:walkthrough` re-enter at. |
+| `kit:ticket-loop` | The seven phases between a chosen ticket and a merged PR — `prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off`, `land` — and the one substitution that separates attended from unattended: a gate is a question when someone is there, a rule when nobody is, and a `kit:park` where no rule decides. Its `SKILL.md` is the orchestrator — flow, gates, parks, report — and each phase is a file beside it, run in its own `kit:ticket-phase` agent. Shared mechanism rather than an entry point; `/kit:ship-ticket` picks the ticket and invokes this. Its phase ids are the handle `/kit:polish-ticket` and `/kit:walkthrough` re-enter at. |
 | `kit:park` | The stopping shape every unattended command uses: comment the *decision* the issue needs rather than the symptom, apply `kit-blocked` with the reason in the body, leave the worktree and its commits in place, report it. Owns the two failures either side of it — guessing to avoid a park, and parking to avoid thinking — and the rule that a park inside a nested command is not parked twice. Because it writes to GitHub it needs no memory, which is what makes `/loop` over an unattended pass safe. |
 | `kit:worktree-reclaim` | The other end: reclaiming a worktree, one named target or a sweep, attended or not. Splits the directory from the branch — a checkout is restorable in one command, so freeing one costs nothing, while a branch is deleted **only where GitHub accounts for its tip**. That test is why the skill exists: a squash-merge and work that was never pushed produce an identical `git branch -d` refusal, and every previous copy read it as the first and force-deleted the second. Its mechanical half is `scripts/worktree-reclaim.sh`, pinned by `tests/worktree-reclaim.sh` against throwaway repositories. |
 | `kit:worktree-conventions` | Where worktrees live and who creates them — delegates to the project's own command when it has one, and detects the resulting path from git rather than assuming it. See [worktrees](worktrees.md). |

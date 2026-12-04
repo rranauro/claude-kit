@@ -73,13 +73,16 @@ A flag that takes a set is this section going unread.
 
 **The loop itself is `kit:ticket-loop`.** This command owns only what happens once
 per invocation, before any ticket exists: the reclaim sweep, then selection. That
-skill owns the six phases and the one substitution that separates the modes — a
+skill owns the seven phases and the one substitution that separates the modes — a
 gate is a question attended, a rule-or-park unattended. Do not reproduce its
 phases here.
 
 The review round closes before the PR leaves draft — `kit:ticket-loop`
-`hand-off` says how — so what is left after it is CI, and Step 0 of the
-next invocation reclaims the worktree once the PR lands.
+`hand-off` says how — so what is left after it is CI. The pass stays with an
+armed PR until it merges, carrying it through a conflict a peer's merge leaves
+(`land`). So in a sweep, the next ticket starts only after this one's PR has
+merged or its wait has run out, and is cut from a base that already holds it.
+Step 0 of the next invocation reclaims the worktree once the PR lands.
 What is left for you is designing the tickets whose result someone has to look
 at, answering the parks, and walking the PRs that carry `kit-hold`.
 
@@ -218,8 +221,8 @@ by the real run once a stale worktree is reclaimed.
 ## Step 2 · `implement` — Run the loop
 
 Invoke `kit:ticket-loop` via the Skill tool with the selected issue number and
-the mode. It runs `prepare` → `freeze` → `tdd` → `simplify` → `open-pr` → `hand-off`,
-halting at its gates when attended and applying the matching rule when not.
+the mode. It runs `prepare` → `freeze` → `tdd` → `simplify` → `open-pr` → `hand-off`
+→ `land`, halting at its gates when attended and applying the matching rule when not.
 
 Unattended, where no rule decides, it parks via `kit:park` — the decision goes on
 the issue, `kit-blocked` goes on the label, and the worktree and its commits stay
@@ -232,8 +235,9 @@ rather than parking again.
 
 One paragraph. Which ticket was taken, what the PR number is, whether the plan
 was stored or designed by this run, whether it carries `kit-hold` and so needs
-you (a walkthrough, or the shape review the run posted), and — if it parked —
-the decision it is waiting on.
+you (a walkthrough, or the shape review the run posted), the loop's closing
+line — merged, parked on a conflict, or still unmerged with the PR's merge
+state — and, if it parked, the decision it is waiting on.
 
 **Name the bin a park is in.** `kit:park` states them; the bin is what tells you
 whether the answer is yours to give or the world's to deliver.
