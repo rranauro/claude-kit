@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make the server a project declares for one worktree answer at its declared
-# URL, booting it only when nothing answers there. Prints one tab-separated
+# URL, booting it only when nothing is there. Prints one tab-separated
 # record and never prompts; kit:worktree-conventions decides whether a pass may
 # boot at all. The trap is a second server: booting without asking first leaves
 # two processes contending for one URL.
@@ -23,16 +23,22 @@
 # declared — makes the boot the pass's own: a pass that must leave nothing
 # running needs `stop` rather than `remove`, and an empty one refuses. A boot
 # that starts a server marks it with the worktree's lease, which names the pass
-# holding it; finding one answering clears any mark. `stop` runs the `stop` line
+# holding it; finding one already there clears any mark. `stop` runs the `stop` line
 # only where the mark carries the lease standing now, so a later pass never
 # stops what an earlier one left, and keeps the mark until the URL stops
 # answering, so a stop that did not take is tried again. kit:worktree-conventions
 # says why.
 #
+# A server already there is used and left alone, answering or not: one that
+# takes the connection but is slow to reply launches nothing, and a launched
+# line that exits non-zero before anything answers leaves no mark.
+#
 # Records, and exit codes:
-#   answering<TAB>url              0  something already answers; nothing booted
+#   answering<TAB>url              0  something already answers, or the server line
+#                                     refused and then it did; nothing booted
 #   booted<TAB>url                 0  booted, and it answered within --wait
-#   not-answering<TAB>url<TAB>log  4  booted, but nothing answered within --wait
+#   not-answering<TAB>url<TAB>log  4  booted, or found a listener, but nothing
+#                                     answered within --wait
 #   not-started<TAB>reason         5  the server line did not parse or run
 #   no-remove<TAB>reason           6  no remove declared; nothing asked or booted
 #   no-stop<TAB>reason             7  a pass's boot or stop with no stop declared
@@ -98,6 +104,7 @@ fi
 log="$gitdir/kit-server.log"
 lock="$gitdir/kit-server.lock"
 mark="$gitdir/kit-server.pass"
+exited="$gitdir/kit-server.exit"
 
 # The address, written down or computed. Only a boot asks the command: a pass's
 # stop reads the address its boot recorded.
@@ -142,7 +149,26 @@ until ( set -o noclobber; : > "$lock" ) 2>/dev/null; do
 done
 trap 'rm -f "$lock"' EXIT
 
-answers() { curl -s -o /dev/null --max-time 2 "$url"; }
+# What the address says: `up` for any HTTP response; `listening` where the
+# connection was made but no reply came in time (timeout, empty reply, receive
+# failure); `down` for everything else — refused, unresolvable, never connected.
+probe() {
+  local connected code
+  connected="$(curl -s -o /dev/null -w '%{time_connect}' --max-time 2 "$url" 2>/dev/null)"
+  code=$?
+  [ "$code" -eq 0 ] && { echo up; return; }
+  case "$code" in
+    28|52|56) [ -n "${connected//[0.,]/}" ] && { echo listening; return; } ;;
+  esac
+  echo down
+}
+
+answers() { [ "$(probe)" = up ]; }
+
+# True once the launched server line has exited non-zero on its own: it started
+# nothing. A signal is not a refusal — a stop line that failed after killing the
+# server leaves one, and that server was the pass's.
+refused() { [ -s "$exited" ] && [ "$(<"$exited")" -gt 0 ]; }
 
 # 0 once the URL is `up` or `down`, as asked, within --wait.
 wait_for() {
@@ -157,6 +183,9 @@ wait_for() {
 
 if [ "$mode" = stop ]; then
   [ -e "$mark" ] && [ "$(sed -n 1p "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  # The line may have refused after the boot stopped waiting for it; what
+  # answers then was never the pass's.
+  refused && { rm -f "$mark"; printf 'none\t%s\n' "$url"; exit 0; }
   recorded="$(sed -n 2p "$mark")"
   url="${recorded:-$url}"
   [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
@@ -177,10 +206,15 @@ if [ "$mode" = stop ]; then
   exit 8
 fi
 
-if answers; then
+found="$(probe)"
+if [ "$found" != down ]; then
   rm -f "$mark"
-  printf 'answering\t%s\n' "$url"
-  exit 0
+  if [ "$found" = up ] || wait_for up; then
+    printf 'answering\t%s\n' "$url"
+    exit 0
+  fi
+  printf 'not-answering\t%s\t%s\n' "$url" "$log"
+  exit 4
 fi
 
 [ -z "$stop_given" ] || [ -n "$stop" ] || no_stop
@@ -191,24 +225,53 @@ if ! declared_argv "$server" "$branch" "$path"; then
 fi
 
 # A new session, so the server is not in the calling shell's process group and
-# outlives the pass that booted it — which is the whole point of booting it.
+# outlives the pass that booted it — which is the whole point of booting it. A
+# waiter forked into that session launches the line and records how it exited,
+# which is how a boot learns that the line refused because a server was there.
+rm -f "$exited"
 if ! reason="$(python3 -c '
-import subprocess, sys
-cwd, log, argv = sys.argv[1], sys.argv[2], sys.argv[3:]
+import os, subprocess, sys
+cwd, log, exited, argv = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+r, w = os.pipe()
+if os.fork():
+    os.close(w)
+    reason = os.read(r, 4096).decode()
+    print(reason, end="")
+    sys.exit(1 if reason else 0)
+os.close(r)
+os.setsid()
+devnull = os.open(os.devnull, os.O_RDWR)
+for fd in (0, 1, 2):
+    os.dup2(devnull, fd)
 try:
+    # Opened before the boot is released, so a later boot that unlinks the file
+    # leaves this waiter writing to the copy of its own launch, not the new one.
+    status = open(exited, "w")
     with open(log, "ab") as out:
-        subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out,
-                         stderr=subprocess.STDOUT, start_new_session=True)
+        server = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL,
+                                  stdout=out, stderr=subprocess.STDOUT)
 except OSError as e:
-    print(e.strerror or e, end="")
-    sys.exit(1)
-' "$path" "$log" "${DECLARED_ARGV[@]}" 2>&1)"; then
+    os.write(w, str(e.strerror or e).encode() or b"failed")
+    os._exit(1)
+os.close(w)
+code = server.wait()
+status.write("%d\n" % code)
+status.close()
+os._exit(0)
+' "$path" "$log" "$exited" "${DECLARED_ARGV[@]}" 2>&1)"; then
   printf 'not-started\t%s: %s\n' "${DECLARED_ARGV[0]}" "$reason"
   exit 5
 fi
 [ -z "$stop_given" ] || printf '%s\n%s\n' "$lease" "$url" > "$mark"
 
-if wait_for up; then
+# Up, or given up on — and where the line refused first, what answers is not
+# the pass's, so its mark goes.
+wait_for up && now=up || now=down
+if refused; then
+  rm -f "$mark"
+  [ "$now" = up ] && { printf 'answering\t%s\n' "$url"; exit 0; }
+fi
+if [ "$now" = up ]; then
   printf 'booted\t%s\n' "$url"
   exit 0
 fi
