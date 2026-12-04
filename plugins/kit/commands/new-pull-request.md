@@ -76,14 +76,16 @@ project with no hold label has no hold to carry; skip this step.
 gh issue view <issue-number> --json labels -q '.labels[].name'
 ```
 
-**Where step 2 found a walkthrough ticket, do not transcribe it**, and say in
+If it does not, there is no hold to carry; skip the rest of this step.
+
+**Where it does and step 2 found a walkthrough ticket, do not transcribe it**, and say in
 the confirmation that the issue's `kit-hold` was not carried onto the PR because
 walkthrough ticket #<w> takes this slice's look, after every slice merges.
 Leave the label on the issue: nothing unattended clears it, and a person who
 still wants this PR held adds the label to the PR. A walkthrough ticket stands
 in only for a look — never for a hold a later pass writes for doubt.
 
-Otherwise, apply the same label to the new PR immediately, before printing the
+Where it does and step 2 found none, apply the same label to the new PR immediately, before printing the
 URL:
 
 ```
