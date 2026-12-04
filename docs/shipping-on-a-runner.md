@@ -186,7 +186,7 @@ if a command does not resolve.
 
 ## The permission grant ships with the kit, and the project adds its checks
 
-`plugins/kit/scripts/ship-settings.json` is the grant every runner call runs
+`plugins/kit/scripts/ship-settings.json` is the grant the runner's list and ship calls run
 under. It grants `gh pr create`, `gh issue edit` (for `kit-blocked` and
 `kit-hold`), and the git write commands a full `kit:ticket-loop` pass needs to
 write code, commit, push and open the PR. It must also grant `gh pr merge` and
