@@ -5,8 +5,14 @@
 # boot at all. The trap is a second server: booting without asking first leaves
 # two processes contending for one URL.
 #
-#   worktree-server.sh [stop] --server LINE --url URL --remove LINE
-#                      [--stop LINE] --branch BRANCH --path PATH [--wait SECONDS]
+#   worktree-server.sh [stop] --server LINE (--url URL | --url-command LINE)
+#                      --remove LINE [--stop LINE] --branch BRANCH --path PATH
+#                      [--wait SECONDS]
+#
+# --url-command is the project's `url-command` line, for an address it computes
+# rather than writes down: run in the worktree, called as `server` is, and the
+# first non-empty line it prints is the address. --url wins where both are given.
+# A pass's boot records the address in its mark, so its stop asks no command.
 #
 # --remove is the project's `remove` line, passed so an empty one refuses here:
 # remove is the only teardown the kit runs for a server that lives as long as
@@ -34,6 +40,7 @@
 #   none<TAB>url                   0  stop: this pass started no server here
 #   still-answering<TAB>url<TAB>log 8 stop: ran the stop line; the URL still answers
 #   stop-failed<TAB>reason         9  stop: the stop line did not parse or run
+#   no-url<TAB>reason             10  the url-command gave no address; nothing booted
 #   (usage on stderr)              2
 #
 # Any HTTP response is an answer, a 500 included: the server is up, and what it
@@ -42,7 +49,7 @@ set -uo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/declared-call.sh"
 
-server="" url="" remove="" remove_given="" stop="" stop_given="" branch="" path="" wait=120
+server="" url="" url_command="" remove="" remove_given="" stop="" stop_given="" branch="" path="" wait=120
 mode=boot
 [ "${1:-}" = stop ] && { mode=stop; shift; }
 
@@ -52,6 +59,7 @@ while [ $# -gt 0 ]; do
     --remove) remove="$2"; remove_given=1; shift 2 ;;
     --stop)   stop="$2"; stop_given=1; shift 2 ;;
     --url)    url="$2"; shift 2 ;;
+    --url-command) url_command="$2"; shift 2 ;;
     --branch) branch="$2"; shift 2 ;;
     --path)   path="$2"; shift 2 ;;
     --wait)   wait="$2"; shift 2 ;;
@@ -60,7 +68,9 @@ while [ $# -gt 0 ]; do
 done
 
 usage() { echo "worktree-server: $1" >&2; exit 2; }
-for required in url branch path; do
+[ -n "$url" ] || [ -n "$url_command" ] || usage "--url or --url-command is required"
+[ -z "$url" ] || url_command=""
+for required in branch path; do
   [ -n "${!required}" ] || usage "--$required is required"
 done
 [ "$mode" = stop ] || [ -n "$server" ] || usage "--server is required"
@@ -79,8 +89,6 @@ no_stop() {
   exit 7
 }
 
-url="$(declared_text "$url" "$branch" "$path")"
-
 # The worktree's own git directory, not its tree: the log and the lock there are
 # never tracked, never show in `git status`, and go when the worktree does.
 if ! gitdir="$(git -C "$path" rev-parse --absolute-git-dir 2>/dev/null)"; then
@@ -90,6 +98,26 @@ fi
 log="$gitdir/kit-server.log"
 lock="$gitdir/kit-server.lock"
 mark="$gitdir/kit-server.pass"
+
+# The address, written down or computed. Only a boot asks the command: a pass's
+# stop reads the address its boot recorded.
+if [ -z "$url_command" ]; then
+  url="$(declared_text "$url" "$branch" "$path")"
+elif [ "$mode" = boot ]; then
+  if ! declared_argv "$url_command" "$branch" "$path"; then
+    printf 'no-url\turl-command line could not be parsed: %s\n' "$url_command"
+    exit 10
+  fi
+  if ! printed="$(cd "$path" && "${DECLARED_ARGV[@]}" 2>>"$log" </dev/null)"; then
+    printf 'no-url\t%s exited non-zero; its output is in %s\n' "${DECLARED_ARGV[*]}" "$log"
+    exit 10
+  fi
+  url="$(printf '%s\n' "$printed" | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } length { print; exit }')"
+  if [ -z "$url" ]; then
+    printf 'no-url\t%s printed no address\n' "${DECLARED_ARGV[*]}"
+    exit 10
+  fi
+fi
 
 # The lock reason git holds for this worktree: the lease of the pass in it, or
 # nothing where none is held.
@@ -128,7 +156,9 @@ wait_for() {
 }
 
 if [ "$mode" = stop ]; then
-  [ -e "$mark" ] && [ "$(cat "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  [ -e "$mark" ] && [ "$(sed -n 1p "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  recorded="$(sed -n 2p "$mark")"
+  url="${recorded:-$url}"
   [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
   if ! declared_argv "$stop" "$branch" "$path"; then
     printf 'stop-failed\tstop line could not be parsed: %s\n' "$stop"
@@ -176,7 +206,7 @@ except OSError as e:
   printf 'not-started\t%s: %s\n' "${DECLARED_ARGV[0]}" "$reason"
   exit 5
 fi
-[ -z "$stop_given" ] || printf '%s' "$lease" > "$mark"
+[ -z "$stop_given" ] || printf '%s\n%s\n' "$lease" "$url" > "$mark"
 
 if wait_for up; then
   printf 'booted\t%s\n' "$url"
