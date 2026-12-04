@@ -255,7 +255,7 @@ the subject-matter expert.
 
 ---
 
-<sub>kit commit `<the kit commit, as *Output* resolves it>`</sub>
+<sub>kit commit `<the kit commit, as *Output* resolves it>` (unconfirmed)</sub>
 ```
 
 ## Sections
@@ -346,10 +346,11 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 A missing section is not a question, attended or not: ask nothing.
 
 **The page always ends on the kit commit**, the one line that names which copy of the kit
-wrote it. Take it from `${CLAUDE_PLUGIN_ROOT}/scripts/kit-commit.sh`, which prints the
-commit of the copy this session loaded, or `unknown`; write what it prints, verbatim. Where
-the kit's commit is `unknown`, the page is written anyway, stamp and all. The HTML preview
-renders from the Markdown, so it ends on the same line.
+wrote it. Take it from `git -C "${CLAUDE_PLUGIN_ROOT}" rev-parse HEAD` — the commit the kit
+was merged at — and write it verbatim, or `unknown` where git cannot answer; the page is
+written anyway, stamp and all. The stamp is unconfirmed, and says so: a copy with no `.git`
+of its own reports whatever repository encloses it, so the developer reading the page
+confirms it. The HTML preview renders from the Markdown, so it ends on the same line.
 
 Then relay the advice line and each investigate reason in chat, one line each with the agent it came from, and the file path. Don't repeat the page.
 
@@ -421,14 +422,10 @@ round's Claude review. What changes:
 <Template's three agent sections>
 
 <the Footer argument, verbatim, from its `---` line to its last>
-<the session's own stamp, as the paragraph below says when: "<sub>kit commit loaded by this session `<sha>`</sub>">
 ```
 
-**The footer's `launcher kit commit` names the copy that launched the session**, and a
-session can load another copy. Run `${CLAUDE_PLUGIN_ROOT}/scripts/kit-commit.sh`; where what
-it prints differs from the footer's, end the comment on the line above, so a stale copy
-shows on the page. Where they match, the footer is the stamp — add nothing. The arguments
-block asks the same, so a copy too old to carry this paragraph still adds the line.
+**The footer's `kit commit` is the stamp** — the launcher's copy, unconfirmed, as *Output*
+says of the attended one. Add no line of your own.
 
 **`### Inline findings` is what the author's round addresses.** Put there every finding and
 every investigate reason, from all three agents, that names a `path:line` at the head —
