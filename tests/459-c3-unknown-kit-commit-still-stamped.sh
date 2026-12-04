@@ -36,7 +36,7 @@ cat > "$SANDBOX/bin/gh" <<'GH'
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "2"; echo "2 files changed, +5 -1"; echo "feature-7"; echo "main" ;;
+  *"--json author"*)    echo "me"; echo "2"; echo "2 files changed, +5 -1"; echo "feature-7"; echo "main" ;;
   *"/pulls/7/files"*)   echo "app/models/user.rb" ;;
 esac
 exit 0
@@ -74,7 +74,7 @@ else
   ok "the kit copy is outside any git checkout"
 fi
 
-OUT="$(cd "$MAIN" && "$SCRIPT" 7 2>&1)"
+OUT="$(cd "$MAIN" && "$SCRIPT" --no-post 7 2>&1)"
 code=$?
 FILE="$MAIN/tmp/reviews/pr-7/claude-review.md"
 

@@ -67,7 +67,7 @@ That's the shape. There are ~14 commands and 17 skills in all; the full list is 
 | [Why I built this](docs/why.md) | The reasoning behind the design commands, the review loop, and what orchestration adds over technique |
 | [Worktrees](docs/worktrees.md) | The default layout, and how to delegate to your project's own worktree recipe |
 | [Hooks](docs/hooks.md) | The PR-review and Rails-gate hooks, and how to register them per project |
-| [The reviewer script](docs/pr-review.md) | One shared review prompt behind three entry points |
+| [The reviewer script](docs/pr-review.md) | The headless review of your own PRs, from the on-create hook or a manual re-run |
 | [Labels](docs/labels.md) | Why every label is written after the record it stands for, and what a pass does when it cannot apply one |
 | [Tending on a CI runner](docs/tending-on-a-runner.md) | What happens to a PR after it opens: which command CI calls, the credential every act needs, and the trigger that never fires |
 | [Companion skills](docs/companion-skills.md) | The upstream skills forked into the kit — mattpocock/skills and humanlayer/skills — and how each fork tracks its upstream |

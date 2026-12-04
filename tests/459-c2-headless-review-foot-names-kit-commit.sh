@@ -27,13 +27,13 @@ SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
 MAIN="$SANDBOX/repo"
 mkdir -p "$SANDBOX/bin" "$SANDBOX/home" "$MAIN"
 
-# Somebody else's PR, so the script writes the review to a file.
+# The runner's own PR, written to a file by --no-post so the comment can be read.
 cat > "$SANDBOX/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
   "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "colleague"; echo "2"; echo "2 files changed, +5 -1"; echo "feature-7"; echo "main" ;;
+  *"--json author"*)    echo "me"; echo "2"; echo "2 files changed, +5 -1"; echo "feature-7"; echo "main" ;;
   *"/pulls/7/files"*)   echo "app/models/user.rb" ;;
 esac
 exit 0
@@ -68,7 +68,7 @@ REVIEWED_SHORT="$(git -C "$MAIN" rev-parse HEAD | cut -c1-7)"
 
 echo "==> the headless review comment's foot"
 
-OUT="$(cd "$MAIN" && "$SCRIPT" 7 2>&1)"
+OUT="$(cd "$MAIN" && "$SCRIPT" --no-post 7 2>&1)"
 FILE="$MAIN/tmp/reviews/pr-7/claude-review.md"
 
 if [ -f "$FILE" ]; then

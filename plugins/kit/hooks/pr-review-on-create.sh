@@ -12,8 +12,8 @@
 # docs/hooks.md. Registered, it still reviews only where the project names
 # claude-review under ## Review sources — pr-review.sh checks, on --if-opted-in —
 # and only when the session's folder is a checkout of the PR's repository. A project that ships its own PR-review hook keeps it — this one
-# never competes with it. The posting rule in pr-review.sh is what keeps a review
-# off other people's work: it posts only when the PR author is you.
+# never competes with it. pr-review.sh is what keeps a review off other people's
+# work: it refuses any PR whose author is not you.
 # Kill switch: export SKIP_PR_REVIEW=1.
 #
 # Removed once (docs/adr/0003), restored once (docs/adr/0004).
