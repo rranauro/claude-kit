@@ -106,12 +106,19 @@ So the override belongs only where the turn it governs is the file's own:
 | A skill that runs inline | No — run it isolated instead, as either of the first two. |
 | A command another prompt hands off to | No — the Skill tool runs it inside its caller's turn, which makes it inline. |
 
-**A subagent's pin is a default, not a lock.** A model passed for it — on the
-Agent call, or through the environment's subagent-model override — wins over
-its frontmatter. So a prompt that launches a pinned subagent passes no model:
-the pin is the kit's choice and the override is the operator's, and a model
-written into the call replaces the first with whatever the caller happened to
-run.
+**A subagent's pin is a default, not a lock.** Claude Code runs a subagent on
+the first of these that names a model: a model passed on the Agent call, then
+the `model` in the agent's own frontmatter, then the
+`CLAUDE_CODE_SUBAGENT_MODEL` environment variable, then the model of the session
+that launched it. So a prompt that launches a pinned subagent passes no model —
+the pin is the kit's choice, and a model written into the call puts whatever the
+caller happened to run in its place.
+
+The operator's lever sits outside that order. With
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` set to `1`, Claude Code ignores every agent's
+`model` field and refuses a model on the call, and runs each subagent on
+`CLAUDE_CODE_SUBAGENT_MODEL`. The variable set alone reaches only an agent that
+pins nothing.
 
 `scripts/lint.sh` fails on the fourth row and names the file. It does not hold
 the fifth: a `description` is the frontmatter sign of a handoff target, but
