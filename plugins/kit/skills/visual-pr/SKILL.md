@@ -258,10 +258,12 @@ the head you are writing against; nothing stores it. Put long output in a collap
 green." Both N count frozen files, not criteria, and the first is the files the After run
 showed green.
 
-**An empty `files` list** — every criterion came back already met, so `freeze` ran
-nothing — drops the Gist line and the frozen Before and After runs, and Evidence is
-written as it is without a freeze. Each criterion line still reads **already met, no
-frozen test**: a count of nothing reads as a claim of coverage.
+**An empty `files` list** — every criterion came back already met, or was ruled on
+without a test, so `freeze` ran nothing — drops the Gist line and the frozen Before and
+After runs, since a count of nothing reads as a claim of coverage. Evidence is written as
+it is without a freeze, and each criterion line still reads as the table gives it: an
+already-met criterion as **already met, no frozen test**, a ruled one as **no frozen
+test** with its ruling.
 
 **Write it once.** Nothing rewrites the body when a review round moves the head;
 `kit:ticket-loop` `hand-off` checks the frozen files against the head that merges.
