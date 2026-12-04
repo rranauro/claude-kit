@@ -212,12 +212,29 @@ fi
 # from ~/.zshrc would bill the headless `claude -p` below to another account.
 # Clearing the set leaves the CLI on the OAuth login in ~/.claude/.
 #
-# The footer always reads plain "subscription" — the rail is what matters, and
-# the PR comment is public. What happened to be exported is local environment
-# trivia; that goes to the log only.
-AUTH="subscription"
+# A route set in Claude Code's own settings — an `env` entry or an
+# `apiKeyHelper` — never passes through the shell, so clearing it is not enough.
+# Settings handed over with --settings outrank the user, project and local files,
+# so the session gets one that blanks the set and the helper, as the runner's do.
+#
+# The footer claims "subscription" only once that file exists to be passed; a
+# review that could not build it still runs, and says the rail is unverified.
+# The footer is public: what was exported, and why the file is missing, go to
+# the log only.
 kit_clear_billing_env
 AUTH_NOTE="${KIT_BILLING_CLEARED:+ (cleared ${KIT_BILLING_CLEARED})}"
+SETTINGS_FILE="$(mktemp "${TMPDIR:-/tmp}/pr-review-settings.XXXXXX" 2>/dev/null)"
+if [ -n "$SETTINGS_FILE" ] &&
+   printf '{"apiKeyHelper": ""}' | kit_blank_billing_settings >"$SETTINGS_FILE" 2>/dev/null; then
+  AUTH="subscription"
+  SETTINGS_ARGS=(--settings "$SETTINGS_FILE")
+else
+  [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
+  SETTINGS_FILE=""
+  AUTH="unverified"
+  AUTH_NOTE="${AUTH_NOTE} (no billing-blank settings file could be built)"
+  SETTINGS_ARGS=()
+fi
 
 # --- Provenance footer --------------------------------------------------------
 # Computed here because the shell knows the invocation context and the headless
@@ -327,11 +344,14 @@ run_review() {
   if ! git fetch --quiet "$REMOTE" "+refs/heads/${BASE}:refs/remotes/${REMOTE}/${BASE}" \
        "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
     echo "$NOT_FETCHED" | tee -a "$LOG"
+    [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
     return 2
   fi
   body="$("$CLAUDE_BIN" -p --model "$MODEL" --max-turns "$MAX_TURNS" \
+    ${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"} \
     --dangerously-skip-permissions "$PROMPT" 2>>"$LOG" </dev/null)"
   status=$?
+  [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
   printf '%s\n' "$body" >>"$LOG"
   if [ "$status" -ne 0 ] || [ -z "$body" ]; then
     echo "FAILED: claude exited ${status} with ${#body} bytes of review" >>"$LOG"
