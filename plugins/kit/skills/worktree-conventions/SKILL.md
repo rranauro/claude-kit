@@ -176,9 +176,10 @@ only to capture, and leaves none running.** A process nobody watches must never
 outlive the pass on a machine nobody is at, so an unattended pass boots only
 where `kit:visual-pr` needs the server for a screenshot, only where the project
 declares `stop`, and stops it in the same step — *A pass's own server* below.
-Every other unattended step boots nothing. A runner session boots nothing at
-all: its grant denies the script. Whether a server boots turns on the
-declaration, the mode and that grant. No label enters into it — `kit-hold`
+Every other unattended step boots nothing. A runner session is unattended
+too, and its grant enforces the rule: it allows the script only in a call
+carrying `--stop`, so only this boot and its stop. Whether a server boots turns
+on the declaration and the mode. No label enters into it — `kit-hold`
 included.
 
 **No `remove`, no boot.** The kit never stops a server itself: the project's
@@ -259,8 +260,8 @@ worktree's lease, so a later pass never stops a server an earlier one left. It p
 `still-answering` with the log, or as `stop-failed` with its reason. A failure
 keeps the mark, so a later stop by the same pass tries again. Calling it twice
 costs nothing, which is why `kit:ticket-loop` calls it again however the pass
-ends. **A call the grant refuses**, as a runner's is, booted nothing and has
-nothing to stop: read it as `none`, never as a failure.
+ends. **A call the grant refuses** booted nothing and has nothing to stop: read it
+as `none`, never as a failure.
 
 ## The sweep rule
 

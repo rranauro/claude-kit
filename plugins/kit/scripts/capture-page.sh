@@ -12,7 +12,8 @@ set -uo pipefail
 # page shows the base branch's code under the branch's caption. So a page is
 # taken only when it can be traced to the worktree being shipped — a file in
 # it, or a local server whose working directory is in it — and nothing here
-# boots a server: that is worktree-server.sh's.
+# boots a server: that is worktree-server.sh's, which the runner's grant names
+# only for the boot-and-stop calls of an unattended pass.
 #
 # Exit codes: 2 usage, 3 no Chrome, 4 no server answered, 5 not this
 # worktree's (or cannot tell), 6 Chrome wrote nothing.
