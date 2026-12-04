@@ -204,13 +204,14 @@ are linked, since an app missing its credentials boots into an error:
 ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --branch <branch> --path <worktree>
 ```
 
-It asks the URL first and boots only when nothing answers, so calling it on a
+It asks the URL first and boots only when nothing is listening there, so calling it on a
 worktree whose server is up is free and never starts a second one — which is why
 a pass that needs the server calls it every time rather than remembering what
 was running. It prints one record:
 
 - `answering` / `booted` — the server is up at the URL it names. Say which.
-- `not-answering` — it booted, but nothing answered in time. Say so with the
+- `not-answering` — it booted, or found a server that took the connection,
+  but nothing answered in time. Say so with the
   log path it names; the worktree is still usable, and the server may only be
   slow.
 - `not-started` — the line did not parse or the command did not run. Quote the
@@ -238,8 +239,14 @@ the records are the ones above, with one more:
 - `no-stop` — nothing was booted, since nothing could stop it. The project
   needs a `stop` line in `## Worktrees`.
 
-Only a server this boot started is marked as the pass's; one already answering
-is used and left alone. Once capture is done, stop it with the same call and a
+Only a server this boot started is marked as the pass's; one already there is
+used and left alone, answering or not. A server that takes the connection but
+is slow to reply is already there, so nothing is launched. One not yet
+listening cannot be told from no server by its address, so the line is
+launched — and where it exits non-zero before anything answers, it started
+nothing and is not marked. A start command that exits 0 on a server already
+running is the one case left: from outside it looks like one that started a
+server, so the pass's stop would stop it. Once capture is done, stop it with the same call and a
 leading `stop`:
 
 ```

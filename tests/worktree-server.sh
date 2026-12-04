@@ -319,6 +319,63 @@ assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3000/')" "boots at the
 assert_eq "$(cat "$SANDBOX/urls" 2>/dev/null)" "" "and never runs the command"
 reap
 
+# A server that took the connection but has not replied: curl connects, then
+# times out — exit 28 with a connect time — until $SANDBOX/slow goes.
+slow_listener() {
+  : > "$SANDBOX/slow"
+  cat > "$SANDBOX/bin/curl" <<'SH'
+#!/usr/bin/env bash
+w=""; for a in "$@"; do [ "$a" = -w ] && w=1; done
+if [ -e "$SANDBOX/slow" ]; then
+  n=$(( $(cat "$SANDBOX/probes" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$SANDBOX/probes"
+  [ "$n" -ge "${SLOW_FOR:-1000}" ] && { rm -f "$SANDBOX/slow"; : > "$SANDBOX/up"; }
+  [ -z "$w" ] || printf '0.000412'; exit 28
+fi
+[ -e "$SANDBOX/up" ] || { [ -z "$w" ] || printf '0.000000'; exit 7; }
+exit 0
+SH
+  chmod +x "$SANDBOX/bin/curl"
+}
+
+new_sandbox "a pass finding a slow listener boots nothing, marks nothing, and stops nothing"
+pass_stop_line
+slow_listener
+export SLOW_FOR=3
+for_pass
+unset SLOW_FOR
+assert_eq "$OUT_LINE" "$(printf 'answering\thttp://localhost:3000/')" "says it already answers once the listener replies"
+assert_eq "$(boots)" 0 "launches no server line"
+for_pass stop
+assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "its stop finds nothing of the pass's"
+assert_eq "$(cat "$SANDBOX/stops" 2>/dev/null)" "" "and never runs the stop line"
+reap
+
+new_sandbox "a listener that never replies is not-answering, and still not the pass's"
+pass_stop_line
+slow_listener
+for_pass
+assert_eq "$CODE" 4 "exits 4"
+assert_eq "$(boots)" 0 "launches no server line"
+for_pass stop
+assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "its stop finds nothing of the pass's"
+reap
+
+new_sandbox "a server line that exits non-zero before anything answers leaves no mark"
+pass_stop_line
+cat > "$SANDBOX/bin/fake-server" <<'SH'
+#!/usr/bin/env bash
+printf '%s|%s\n' "$PWD" "$*" >> "$SANDBOX/boots"
+echo "A server is already running"
+( sleep 1; : > "$SANDBOX/up" ) &
+exit 1
+SH
+for_pass
+assert_eq "$OUT_LINE" "$(printf 'answering\thttp://localhost:3000/')" "says it answers, not that it booted"
+for_pass stop
+assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "its stop finds nothing of the pass's"
+assert_eq "$(cat "$SANDBOX/stops" 2>/dev/null)" "" "and never runs the stop line"
+reap
+
 new_sandbox "a missing argument is a usage error"
 OUT_LINE="$("$SCRIPT" --server fake-server --branch b --path "$WT" 2>/dev/null)"; CODE=$?
 assert_eq "$CODE" 2 "exits 2 without --url"
