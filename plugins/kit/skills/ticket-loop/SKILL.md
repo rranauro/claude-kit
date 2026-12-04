@@ -76,14 +76,16 @@ model*). Give it:
   phase;
 - the inputs the table below names, copied from the hand-backs that carried them.
 
-| Phase | Consumes | Hands back when `done` |
-|---|---|---|
-| `prepare` | — | the worktree and branch; the plan's kind (settled by a person, derived by this run, or derived earlier); the slugs of any store records `kit:design` appended |
-| `freeze` | — | the frozen files, or that it did not run |
-| `tdd` | — | the commits it made |
-| `simplify` | — | the path of the carried shape comment and the head SHA it judged; any `/simplify` suggestion left unapplied for contradicting the plan |
-| `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the unapplied suggestions | the PR number; whether it carries `kit-hold` |
-| `hand-off` | from `simplify`, the carried comment's path and SHA | the closing line its step 6 writes, and any review source that was missing or not run |
+| Phase | Consumes |
+|---|---|
+| `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the suggestions it left unapplied |
+| `hand-off` | from `simplify`, the carried comment's path and the SHA it judged |
+
+What each phase hands back when `done` is its file's to say.
+
+**Skip `freeze` when `prepare` hands back a plan settled by a person** — it runs
+only for a derived plan, so launching it would buy one "did not run". Starting
+past `prepare`, with no kind in hand, launch it and let it decide.
 
 **Wait for each hand-back before launching the next phase.** The Agent tool
 returns when the agent is *launched*; the hand-back arrives when it finishes, and
@@ -111,8 +113,6 @@ for the rest.
     `kit:reshape` — and the person takes it: run it here through the Skill tool,
     with the person, since it talks to them and a phase agent cannot. Its
     finishing is then the answer — "`kit:reshape` ran", say — carried as below.
-    With no stored plan, `prepare` hands back `kit:design` this way; afterwards
-    `prepare` finds the plan it stored.
   - **Carry the answer** to the same agent through `SendMessage`, so the phase
     keeps its working context. Where the resume is unavailable or fails,
     relaunch the phase with every answer given so far among its inputs; it picks
@@ -129,10 +129,9 @@ worktree unlock <worktree>`. `hand-off` does both itself as its step 6, and both
 are safe to run again.
 
 A park or a failure between capture's boot and its stop is the one way an
-unattended pass could leave a server running. `kit:park` leaves the worktree and
-its commits in place, and the commits are what survive a later reclaim; holding
-the directory as well would leave a worktree no sweep can ever take. A resumed
-pass takes the lease again in `prepare`.
+unattended pass could leave a server running, and a park keeps the worktree
+(`kit:park`) but must not keep the lease, or no sweep could ever take it. A
+resumed pass takes the lease again in `prepare`.
 
 **Interrupted mid-phase**, the commits and the worktree leave the workspace
 recoverable: re-run this loop for the issue. Each phase is idempotent at its

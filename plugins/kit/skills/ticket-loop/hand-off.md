@@ -411,14 +411,10 @@ or, when it carries `kit-hold`:
 Where a held PR takes the reads-off line or the left-for-a-person line, use
 that line with the hold's reason added.
 
-Unattended, the same line goes in the report `/kit:ship-ticket` Step 3 writes.
-Drop the `/kit:reshape` clause where the third answer already ran it.
+Unattended, hand back the same line. Drop the `/kit:reshape` clause where the third answer already ran it.
 
 ## Hand back
 
 `done`, with the closing line above, and any declared review source that did not
-arrive and any the project does not run. A park on the ship gate or a vanished
-worktree hands back `parked`.
-
-Then stop. Nothing local picks it up from here.
+arrive and any the project does not run.
 

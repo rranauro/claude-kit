@@ -80,5 +80,4 @@ Every disputed test goes in **one comment**, the same in both modes. Ask as
 
 ## Hand back
 
-`done`, with the commits this phase made, one line each. A claim against a
-frozen test hands back `parked`, or attended a `gate` carrying the claim.
+`done`, with the commits this phase made, one line each.

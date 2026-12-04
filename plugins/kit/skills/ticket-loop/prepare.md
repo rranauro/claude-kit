@@ -29,11 +29,9 @@ and its `handoff` is a no-op here — `tdd` owns the placement check.
 
 **Gate:** attended, do not hand back `done` until the user has accepted the plan.
 
-**Attended with no plan**, `kit:start-ticket` would invoke `kit:design`, which is
-a conversation with the person. Do not invoke it: hand back a `gate` naming
-`kit:design <number>` as its conversation, and stop. The orchestrator runs it
-with the person; resumed or relaunched afterwards, read the plan it stored and
-carry on from the "If the plan is present" branch.
+**Attended with no plan**, do not invoke `kit:design` as `kit:start-ticket` says:
+hand back a `gate` naming `kit:design <number>` as its conversation. Told it ran,
+read the plan it stored and carry on from the "If the plan is present" branch.
 
 ## Unattended with no plan: design it, or park
 

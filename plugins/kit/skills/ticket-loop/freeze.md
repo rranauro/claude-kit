@@ -158,6 +158,5 @@ A replacement that came back untestable goes to step 6; otherwise hand back
 
 ## Hand back
 
-`done`, with the frozen files and the freeze commit's SHA — or that this phase
-did not run, the plan not being derived. A park asking for a ruling hands back
-`parked`; attended, the ruling is a `gate`.
+`done`, with the frozen files and the freeze commit's SHA, or that it did not
+run.
