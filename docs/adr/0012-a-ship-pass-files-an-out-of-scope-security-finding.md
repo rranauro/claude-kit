@@ -16,7 +16,9 @@ is, rather than the grant.
 
 This supersedes ADR 0008's rule that filing stays out of ship passes, for this
 one case, and ADR 0009's rule that a filed ticket carries no `ready-for-agent`
-and no marker, for the tickets the round files.
+and no marker, for the tickets the round files. It narrows `kit:startable-tickets`'
+*Never write what you read* the same way: the round writes the label and the
+empty marker only onto a ticket it creates.
 
 ## Considered Options
 

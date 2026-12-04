@@ -131,4 +131,7 @@ Two exclusions carry more than a condition number:
 Report what the labels and the marker say. Applying one, removing one, or
 writing an empty marker onto a ticket that lacks one is this rule granting itself
 the permission the marker exists to give. `kit:park` is the one place
-`kit-blocked` is written.
+`kit-blocked` is written. The one ticket created with the label and an empty
+marker is the one `/kit:review-copilot` Step 3.5 files for an out-of-scope
+security or privacy finding — a ticket the round itself creates, never one it
+reads (ADR 0012).
