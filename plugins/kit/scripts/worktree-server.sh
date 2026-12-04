@@ -29,14 +29,9 @@
 # answering, so a stop that did not take is tried again. kit:worktree-conventions
 # says why.
 #
-# A server already there is used and left alone, answering or not: the trap is
-# stopping a person's server that was only slow. One that accepts the probe but
-# does not reply in time is listening, so nothing is launched. One not yet
-# listening cannot be told from no server by its address, so the line is
-# launched — and where it exits non-zero before anything answers, it started
-# nothing, and the boot leaves no mark. A start command that exits 0 on a
-# running server is the gap left: from outside, it looks like one that started
-# a server and daemonized.
+# A server already there is used and left alone, answering or not: one that
+# takes the connection but is slow to reply launches nothing, and a launched
+# line that exits non-zero before anything answers leaves no mark.
 #
 # Records, and exit codes:
 #   answering<TAB>url              0  something already answers, or the server line
@@ -154,8 +149,6 @@ until ( set -o noclobber; : > "$lock" ) 2>/dev/null; do
 done
 trap 'rm -f "$lock"' EXIT
 
-answers() { curl -s -o /dev/null --max-time 2 "$url"; }
-
 # What the address says: `up` for any HTTP response; `listening` where the
 # connection was made but no reply came in time (timeout, empty reply, receive
 # failure); `down` for everything else — refused, unresolvable, never connected.
@@ -165,13 +158,15 @@ probe() {
   code=$?
   [ "$code" -eq 0 ] && { echo up; return; }
   case "$code" in
-    28|52|56) awk -v t="${connected:-0}" 'BEGIN { exit !(t + 0 > 0) }' && { echo listening; return; } ;;
+    28|52|56) [ -n "${connected//[0.,]/}" ] && { echo listening; return; } ;;
   esac
   echo down
 }
 
+answers() { [ "$(probe)" = up ]; }
+
 # Non-zero once the launched server line has exited non-zero: it started nothing.
-refused() { [ -s "$exited" ] && [ "$(cat "$exited")" != 0 ]; }
+refused() { [ -s "$exited" ] && [ "$(<"$exited")" != 0 ]; }
 
 # 0 once the URL is `up` or `down`, as asked, within --wait.
 wait_for() {
@@ -207,14 +202,9 @@ if [ "$mode" = stop ]; then
 fi
 
 found="$(probe)"
-if [ "$found" = up ]; then
+if [ "$found" != down ]; then
   rm -f "$mark"
-  printf 'answering\t%s\n' "$url"
-  exit 0
-fi
-if [ "$found" = listening ]; then
-  rm -f "$mark"
-  if wait_for up; then
+  if [ "$found" = up ] || wait_for up; then
     printf 'answering\t%s\n' "$url"
     exit 0
   fi
@@ -268,9 +258,7 @@ fi
 
 # Up, or given up on — and where the line refused first, what answers is not
 # the pass's, so its mark goes.
-deadline=$((SECONDS + wait))
-while ! answers && [ "$SECONDS" -lt "$deadline" ]; do sleep 0.2; done
-answers && now=up || now=down
+wait_for up && now=up || now=down
 if refused; then
   rm -f "$mark"
   [ "$now" = up ] && { printf 'answering\t%s\n' "$url"; exit 0; }

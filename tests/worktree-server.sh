@@ -347,7 +347,7 @@ assert_eq "$OUT_LINE" "$(printf 'answering\thttp://localhost:3000/')" "says it a
 assert_eq "$(boots)" 0 "launches no server line"
 for_pass stop
 assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "its stop finds nothing of the pass's"
-assert_eq "$(cat "$SANDBOX/stops" 2>/dev/null)" "" "and never runs the stop line"
+assert_eq "$(stops)" 0 "and never runs the stop line"
 reap
 
 new_sandbox "a listener that never replies is not-answering, and still not the pass's"
@@ -373,7 +373,7 @@ for_pass
 assert_eq "$OUT_LINE" "$(printf 'answering\thttp://localhost:3000/')" "says it answers, not that it booted"
 for_pass stop
 assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "its stop finds nothing of the pass's"
-assert_eq "$(cat "$SANDBOX/stops" 2>/dev/null)" "" "and never runs the stop line"
+assert_eq "$(stops)" 0 "and never runs the stop line"
 reap
 
 new_sandbox "a missing argument is a usage error"
