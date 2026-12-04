@@ -106,9 +106,9 @@ done
 # One interpreter per call reads the whole grant: this stub runs on every call
 # the runner makes, and an interpreter start per question was most of the
 # test's wall time once nothing slept.
-files=no denies_writes=no blanks=no write=none
+files=no denies_writes=no blanks=no write=none skips=no
 if [ -n "$settings" ]; then
-  read -r files denies_writes blanks write < <(python3 -c '
+  read -r files denies_writes blanks write skips < <(python3 -c '
 import json, os, sys
 grant = json.load(open(sys.argv[1]))
 allow = grant["permissions"]["allow"]
@@ -125,6 +125,7 @@ print(
     # is what has to blank every one; this stub cannot prove the inheritance.
     yn(all(env.get(n) == "" for n in os.environ["KIT_BILLING_NAMES"].split())),
     "bare" if "Write" in w or "Edit" in w else ",".join(w) or "none",
+    yn(env.get("SKIP_PR_REVIEW") == "1"),
 )
 ' "$settings")
 fi
@@ -132,7 +133,7 @@ fi
 # every session on the subscription login, whatever its caller exported.
 auth="$(for v in $KIT_BILLING_NAMES; do
   [ -n "${!v-}" ] && printf '%s,' "$v"; done)"
-echo "$mode files-issues=$files write=$write denies-all-writes=$denies_writes told=$told auth=${auth:-none} blanks-auth=$blanks $prompt" >> "$CALLS"
+echo "$mode files-issues=$files write=$write denies-all-writes=$denies_writes told=$told auth=${auth:-none} blanks-auth=$blanks skips-review=$skips $prompt" >> "$CALLS"
 
 after() { printf '%s\n' "$prompt" | sed -n "s/.*$1 \([^ ]*\).*/\1/p"; }
 case "$prompt" in
@@ -707,6 +708,32 @@ assert_has "$(grep '/kit:observe file' "$CALLS")" "auth=none" "the filing sessio
 assert_lacks "$(cat "$CALLS")" "blanks-auth=no" "every session's settings blank the whole set"
 assert_has "$(grep 'ship-ticket\|/kit:list' "$CALLS")" "blanks-auth=yes" "the ship grant blanks them"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "blanks-auth=yes" "the filing grant blanks them"
+end_sandbox
+
+# ========================================================================
+# The runner's PRs get no Claude review, and so no round waits on one: every
+# session that can open a PR loads SKIP_PR_REVIEW from its settings, which a
+# --bg session reads where it never sees this shell's environment.
+# ========================================================================
+
+new_sandbox "every ship session carries the review kill switch"
+reply <<'R'
+<!-- kit-startable: begin -->
+bug: 52
+<!-- kit-startable: end -->
+R
+run bug >/dev/null
+assert_has "$(grep 'ship-ticket 52' "$CALLS")" "skips-review=yes" "a print-mode ship session"
+end_sandbox
+
+new_sandbox "every background ship session carries it too"
+reply <<'R'
+<!-- kit-startable: begin -->
+bug: 52
+<!-- kit-startable: end -->
+R
+run bug --bg >/dev/null
+assert_has "$(grep 'ship-ticket 52' "$CALLS")" "skips-review=yes" "a background ship session"
 end_sandbox
 
 new_sandbox "an unset key is not reported as cleared"

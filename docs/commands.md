@@ -38,7 +38,7 @@ ticket at a time. Run it directly in a terminal and leave; see
 
 | Command | What it does |
 |---|---|
-| `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body. A CI gate calls it with `unattended` once a review has landed on a PR — see [tending on a CI runner](tending-on-a-runner.md). |
+| `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body. |
 | `kit:visual-review` | A skill, listed here because it is the way to review a PR — the other side of the workflow: ask Claude to review PR `<n>`. Three independent votes give the advice; attended, it probes a code-only suspicion in a review worktree. On a colleague's PR it drafts questions for the author, and it posts nothing unasked on any PR; on your own, `/kit:review-copilot` is the fix loop. |
 | `/kit:resolve-conflict` | Unsticks a PR stalled on a merge conflict, after its review round has closed. Merges the base in, puts any resolution that changes behavior in front of you, checks only what the conflict touched, pushes, then runs the ship gate once on the pushed head. A ship pass's `land` phase runs it too: attended through you, unattended resolving only mechanical conflicts and parking, with nothing pushed, where the two sides disagree about behavior. |
 | `/kit:walkthrough` | Verifies a branch in-app one step at a time, against a checklist derived from the issue's acceptance criteria and the diff. The position lives in a file, so a bug found mid-walk detours into triage and returns to the same step. |
@@ -205,13 +205,14 @@ caller, `/kit:resolve-conflict` included, runs it once after the last push, and
 the status being required is what makes pushing first safe: a head that breaks
 something can be pushed, but it can't merge.
 
-**Review sources are declared too.** `## Review sources` in `CLAUDE.md` lists the
-automated reviews a project runs (`- copilot`, `- claude-review`); absent, both
-are expected. `hand-off` waits only on what it lists, and the round reports an
-unlisted source as not run rather than missing. Naming `claude-review` is also
-what opts a project into the on-create review, and an absent section is not an
-opt-in — so a project running the hook names both sources, or `hand-off` waits
-for a review nobody posts.
+**Whether Copilot reviews is declared too.** `## Review sources` in `CLAUDE.md`
+lists `- copilot` where the project runs it; absent, it is expected. `hand-off`
+waits on it only where it is expected, and the round reports it not run rather
+than missing where the section leaves it out. The Claude review is not declared:
+`/kit:new-pull-request` starts it on every PR it opens and stamps the PR as it
+does, and the round waits for it exactly where the stamp is
+([pr-review.md](pr-review.md)). A `- claude-review` line is accepted and changes
+nothing.
 
 **So are a project's own review triggers.** `## Review triggers` holds one bullet
 per case where the project wants a person to look, in its own words. A bullet may

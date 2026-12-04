@@ -25,7 +25,8 @@
 # and dropped once its issue has a PR or a park, before the next is filed — so
 # the tracker never holds the queue. See docs/shipping-on-a-runner.md.
 # --project-settings merges a project's own test/lint permission grant over
-# ship-settings.json, the same split scripts/tending-settings.json uses.
+# ship-settings.json: the kit's file says what shipping may do in any repo, the
+# project's adds how it verifies a change.
 #
 # Run it directly in a terminal and leave — nothing here schedules itself, no
 # cron, no cloud runner. A crashed or killed per-ticket call needs no cleanup
@@ -112,6 +113,11 @@ if project_path:
             if item not in combined:
                 combined.append(item)
         perms[key] = combined
+# The runner's PRs get no Claude review until its own discussion settles
+# whether they should; with the kill switch set, pr-review.sh posts no stamp,
+# so no review round waits on a review nobody started. It goes in the settings
+# rather than this shell's environment because a --bg session never sees that.
+merged.setdefault("env", {})["SKIP_PR_REVIEW"] = "1"
 json.dump(merged, sys.stdout, indent=2)
 PY
 
@@ -192,7 +198,7 @@ kit_clear_billing_env
 log "starting: label=${LABEL} repo=${REPO} max=${MAX} poll-seconds=${POLL_SECONDS} model=${MODEL} bg=${BG} observations=${OBS}"
 
 # A per-ticket or list call that returns in under this floor with nothing to
-# show is the failure docs/tending-on-a-runner.md calls the worst kind: the
+# show is the worst kind of failure for a run nobody watches: the
 # process exited fast having done nothing, which looks identical to a clean
 # "nothing startable" unless something asserts on the duration.
 #
