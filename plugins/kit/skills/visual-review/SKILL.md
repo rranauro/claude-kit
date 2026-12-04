@@ -424,10 +424,11 @@ round's Claude review. What changes:
 <the session's own stamp, as the paragraph below says when: "<sub>kit commit loaded by this session `<sha>`</sub>">
 ```
 
-**The footer names the kit commit of the copy that launched the session**, and a session
-can load another copy. Run `${CLAUDE_PLUGIN_ROOT}/scripts/kit-commit.sh`; where what it
-prints differs from the footer's `kit commit`, end the comment on the line above, so a stale
-copy shows on the page. Where they match, the footer is the stamp — add nothing.
+**The footer's `launcher kit commit` names the copy that launched the session**, and a
+session can load another copy. Run `${CLAUDE_PLUGIN_ROOT}/scripts/kit-commit.sh`; where what
+it prints differs from the footer's, end the comment on the line above, so a stale copy
+shows on the page. Where they match, the footer is the stamp — add nothing. The arguments
+block asks the same, so a copy too old to carry this paragraph still adds the line.
 
 **`### Inline findings` is what the author's round addresses.** Put there every finding and
 every investigate reason, from all three agents, that names a `path:line` at the head —
