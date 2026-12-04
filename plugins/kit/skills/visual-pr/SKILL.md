@@ -447,7 +447,7 @@ Read the `## Visual PR and review output` section of the project's rules, found 
 - Location: docs/reviews/pr-<n>/
 ```
 
-- **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it and open it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md --pr <n>`. `--pr` leads the browser tab's title with the PR number, so several open previews tell apart; before the PR exists, drop it rather than pass the branch name, and the tab is titled as the file is.
+- **Format** — `markdown` or `html`, `markdown` when the section does not say. Always write `visual-pr-body.md`; it is what goes to GitHub. With `html`, also render a preview beside it: `python3 -I <this skill's base directory>/scripts/render_html.py <location>/visual-pr-body.md --pr <n>`. On macOS that command opens the preview itself, so do not open it again; elsewhere, open the path it prints. `--pr` leads the browser tab's title with the PR number, so several open previews tell apart; before the PR exists, drop it rather than pass the branch name, and the tab is titled as the file is.
 - **Location** — the review output `kit:working-files` resolves, with `<n>` the PR number. Before a PR exists, use the branch name for `<n>`.
 
 A missing section is not a question, attended or not: ask nothing.
