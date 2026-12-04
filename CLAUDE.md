@@ -9,19 +9,31 @@ vocabulary those files read off an issue; `docs/commands.md` lists the surface;
 
 ## Non-negotiable project rules
 
-- **The deliverable is prose an agent reads, not code a machine runs.** There is
-  no test suite and nothing to unit-test. Do not offer to add specs, and do not
-  treat their absence as a gap.
-- **`scripts/lint.sh` is the whole automated check** — shell parses, JSON
-  manifests are JSON, skill frontmatter matches its directory, the kit declares
-  no version, every skill, command and agent carries its notice, kit
-  scripts are named from `${CLAUDE_PLUGIN_ROOT}`, and every `kit:` name a prompt
-  uses resolves to a piece the kit ships, with none naming the separately
-  installed maintenance plugin. The first three fail at harness load time rather
-  than at review; the version fails silently at update time; a dropped notice
-  fails nowhere at all; a checkout path fails only in someone else's project; a
-  name that resolves to nothing is dropped without a word. Run it before opening a PR;
-  `.github/workflows/lint.yml` runs it again on the PR.
+- **The deliverable is prose an agent reads, not code a machine runs.** The
+  prompt files have no specs and nothing to unit-test. Do not offer to add specs
+  for them, and do not treat their absence as a gap.
+- **Two kinds of automated check run in CI**, both from
+  `.github/workflows/lint.yml`: `scripts/lint.sh`, and a behaviour suite per
+  kit script under `tests/`, each building throwaway repositories to drive its
+  script.
+  - `scripts/lint.sh` checks shape — shell parses, JSON manifests are JSON,
+    skill frontmatter matches its directory, the kit declares no version, every
+    skill, command and agent carries its notice, kit scripts are named from
+    `${CLAUDE_PLUGIN_ROOT}`, and every `kit:` name a prompt uses resolves to a
+    piece the kit ships, with none naming the separately installed maintenance
+    plugin. The first three fail at harness load time rather than at review; the
+    version fails silently at update time; a dropped notice fails nowhere at
+    all; a checkout path fails only in someone else's project; a name that
+    resolves to nothing is dropped without a word.
+  - The per-script suites (`tests/<script>.sh`, each named by a `run:` step in
+    the workflow) check what a script does. Run `./scripts/lint.sh`, and the
+    `tests/` suite of every script your change touches, by name, before opening
+    a PR; CI runs all of them again on the PR.
+- **Frozen acceptance tests are per-ticket and do not stay.** The test writer's
+  `tests/<issue>-c<n>-*` files prove a ticket at hand-off — the reviewer sees
+  each one and its run on the PR — and `## Frozen tests` below removes them
+  from the branch before it merges, so none reaches `main`. A behaviour worth
+  guarding after the merge goes into its script's suite on purpose.
 - **The design skills this plugin ships do not govern this plugin.**
   `kit:rails-codebase-design` and `kit:behavior-placement` are the axis for the
   Rails projects that consume the kit. Nothing here is a Rails class, so there is
@@ -67,6 +79,10 @@ vocabulary those files read off an issue; `docs/commands.md` lists the surface;
 ## Draft checks
 
 - full
+
+## Frozen tests
+
+- leave
 
 ## Where a fact goes
 
