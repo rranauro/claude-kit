@@ -44,6 +44,7 @@
       "Bash(*/scripts/observe.sh*)",
       "Bash(*/scripts/pr-body-left.sh*)",
       "Bash(*/scripts/pr-body-pinned.sh*)",
+      "Bash(*/scripts/pr-body-attach.sh*)",
       "Bash(*/scripts/capture-page.sh*)",
       "Bash(*/scripts/base-show.sh*)"
     ],

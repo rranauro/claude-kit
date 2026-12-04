@@ -43,6 +43,17 @@ descriptions**, or none if it prescribes none. Never a `Co-Authored-By` line:
 that is a commit trailer (`kit:commit` writes it), inert in a PR body and at odds
 with the host's footer.
 
+**Step 3a — Attach the screenshots:**
+
+Right after the PR exists, attended or not, run from the worktree:
+
+```
+${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr-number>
+```
+
+A non-zero exit means the body could not be read or written: report it and
+carry on, since the PR stands.
+
 **Step 3b — Carry a hold forward, if the issue asked for one:**
 
 If this PR names an issue — `Closes` or `Part of` — check whether that issue
