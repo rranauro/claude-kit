@@ -246,6 +246,77 @@ assert_eq "$(stops)" 0 "and runs no stop line"
 git -C "$WT" worktree unlock "$LINKED"
 reap
 
+# A computed address: `fake-url` is the project's url-command, run in the
+# worktree with the placeholders replaced, and prints the address on stdout.
+url_command() { # stdout-line [exit]
+  cat > "$SANDBOX/bin/fake-url" <<SH
+#!/usr/bin/env bash
+printf '%s|%s\n' "\$PWD" "\$*" >> "\$SANDBOX/urls"
+printf '%s' "$1"
+echo "noise on stderr" >&2
+exit ${2:-0}
+SH
+  chmod +x "$SANDBOX/bin/fake-url"
+}
+
+new_sandbox "a url-command's address is the one asked and booted at"
+url_command $'\n  http://localhost:3042/  \nignored\n'
+OUT_LINE="$("$SCRIPT" --server fake-server --url-command "fake-url <branch>" --remove "just del <branch>" \
+  --branch 42-feature --path "$WT")"; CODE=$?
+assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3042/')" "boots at the address the command printed"
+assert_eq "$(cat "$SANDBOX/urls")" "$WT|42-feature" "runs the command in the worktree with placeholders replaced"
+assert_eq "$(sort -u "$SANDBOX/asked")" "http://localhost:3042/" "asks that address and no other"
+reap
+
+new_sandbox "a pass's own boot and stop find a url-command's address"
+pass_stop_line
+url_command "http://localhost:3042/"
+OUT_LINE="$("$SCRIPT" --server fake-server --url-command fake-url --remove "" \
+  --stop fake-stop --branch 42-feature --path "$WT" --wait 2)"
+assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3042/')" "the pass boots there"
+OUT_LINE="$("$SCRIPT" stop --url-command fake-url --stop fake-stop \
+  --branch 42-feature --path "$WT" --wait 2)"
+assert_eq "$OUT_LINE" "$(printf 'stopped\thttp://localhost:3042/')" "and stops what it booted there"
+reap
+
+new_sandbox "a url-command that fails boots nothing and names itself"
+url_command "http://localhost:3042/" 3
+OUT_LINE="$("$SCRIPT" --server fake-server --url-command "fake-url <branch>" --remove "just del <branch>" \
+  --branch 42-feature --path "$WT")"; CODE=$?
+assert_eq "$CODE" 10 "exits 10"
+assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "no-url" "says it has no address"
+case "$OUT_LINE" in *"fake-url 42-feature"*) ok "names the command" ;; *) bad "names the command: $OUT_LINE" ;; esac
+assert_eq "$(boots)" 0 "boots nothing"
+reap
+
+new_sandbox "a url-command that prints nothing boots nothing"
+url_command ""
+OUT_LINE="$("$SCRIPT" --server fake-server --url-command fake-url --remove "just del <branch>" \
+  --branch 42-feature --path "$WT")"; CODE=$?
+assert_eq "$CODE" 10 "exits 10"
+assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "no-url" "says it has no address"
+assert_eq "$(boots)" 0 "boots nothing"
+reap
+
+new_sandbox "a pass's stop still runs when the url-command stops giving an address"
+pass_stop_line
+url_command "http://localhost:3042/"
+"$SCRIPT" --server fake-server --url-command fake-url --remove "" \
+  --stop fake-stop --branch 42-feature --path "$WT" --wait 2 >/dev/null
+url_command "" 1
+OUT_LINE="$("$SCRIPT" stop --url-command fake-url --stop fake-stop \
+  --branch 42-feature --path "$WT" --wait 2)"; CODE=$?
+assert_eq "$CODE" 9 "exits 9"
+assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "stop-failed" "says the stop is unconfirmed"
+assert_eq "$(stops)" 1 "but runs the stop line"
+reap
+
+new_sandbox "url and url-command together is a usage error"
+OUT_LINE="$("$SCRIPT" --server fake-server --url "http://x/" --url-command fake-url --remove "r" \
+  --branch b --path "$WT" 2>/dev/null)"; CODE=$?
+assert_eq "$CODE" 2 "exits 2"
+reap
+
 new_sandbox "a missing argument is a usage error"
 OUT_LINE="$("$SCRIPT" --server fake-server --branch b --path "$WT" 2>/dev/null)"; CODE=$?
 assert_eq "$CODE" 2 "exits 2 without --url"
