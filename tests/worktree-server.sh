@@ -260,7 +260,7 @@ SH
 }
 
 new_sandbox "a url-command's address is the one asked and booted at"
-url_command $'\n  http://localhost:3042/  \nignored\n'
+url_command $'\r\n  http://localhost:3042/  \r\nignored\n'
 OUT_LINE="$("$SCRIPT" --server fake-server --url-command "fake-url <branch>" --remove "just del <branch>" \
   --branch 42-feature --path "$WT")"; CODE=$?
 assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3042/')" "boots at the address the command printed"

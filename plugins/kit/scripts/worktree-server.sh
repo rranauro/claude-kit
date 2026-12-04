@@ -112,7 +112,7 @@ elif [ "$mode" = boot ]; then
     printf 'no-url\t%s exited non-zero; its output is in %s\n' "${DECLARED_ARGV[*]}" "$log"
     exit 10
   fi
-  url="$(printf '%s\n' "$printed" | awk 'NF { gsub(/^[ \t\r]+|[ \t\r]+$/, ""); print; exit }')"
+  url="$(printf '%s\n' "$printed" | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } length { print; exit }')"
   if [ -z "$url" ]; then
     printf 'no-url\t%s printed no address\n' "${DECLARED_ARGV[*]}"
     exit 10
