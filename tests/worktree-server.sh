@@ -212,6 +212,40 @@ for_pass stop
 assert_eq "$OUT_LINE" "$(printf 'stopped\thttp://localhost:3000/')" "a later stop still runs it"
 reap
 
+new_sandbox "a stop that leaves the URL answering keeps the mark"
+pass_stop_line
+for_pass
+cat > "$SANDBOX/bin/fake-stop" <<'SH'
+#!/usr/bin/env bash
+echo "stopping" >> "$SANDBOX/stops"
+exit 0
+SH
+for_pass stop
+assert_eq "$CODE" 8 "exits 8"
+assert_eq "$(printf '%s' "$OUT_LINE" | cut -f1)" "still-answering" "says it still answers"
+pass_stop_line
+for_pass stop
+assert_eq "$OUT_LINE" "$(printf 'stopped\thttp://localhost:3000/')" "a later stop runs the line again"
+reap
+
+new_sandbox "a later pass never stops the server an earlier pass left"
+pass_stop_line
+git -C "$WT" commit -q --allow-empty -m base
+LINKED="$SANDBOX/linked"
+git -C "$WT" worktree add -q --detach "$LINKED"
+git -C "$WT" worktree lock --reason "kit:ship #42 since earlier" "$LINKED"
+OUT_LINE="$("$SCRIPT" --server fake-server --url "http://localhost:3000/" --remove "" \
+  --stop fake-stop --branch 42-feature --path "$LINKED" --wait 2)"
+assert_eq "$OUT_LINE" "$(printf 'booted\thttp://localhost:3000/')" "the earlier pass boots"
+git -C "$WT" worktree unlock "$LINKED"
+git -C "$WT" worktree lock --reason "kit:ship #42 since later" "$LINKED"
+OUT_LINE="$("$SCRIPT" stop --url "http://localhost:3000/" --stop fake-stop \
+  --branch 42-feature --path "$LINKED" --wait 2)"
+assert_eq "$OUT_LINE" "$(printf 'none\thttp://localhost:3000/')" "the later pass finds nothing of its own"
+assert_eq "$(stops)" 0 "and runs no stop line"
+git -C "$WT" worktree unlock "$LINKED"
+reap
+
 new_sandbox "a missing argument is a usage error"
 OUT_LINE="$("$SCRIPT" --server fake-server --branch b --path "$WT" 2>/dev/null)"; CODE=$?
 assert_eq "$CODE" 2 "exits 2 without --url"

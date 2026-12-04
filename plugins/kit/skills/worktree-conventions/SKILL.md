@@ -228,7 +228,8 @@ leading `stop`:
 ${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop '<stop line>' --branch <branch> --path <worktree>
 ```
 
-It runs the `stop` line only where the pass's mark is. It prints `stopped`, or
+It runs the `stop` line only where the pass's mark is — the mark carries the
+worktree's lease, so a later pass never stops a server an earlier one left. It prints `stopped`, or
 `none` where the pass started nothing, and reports a failure as
 `still-answering` with the log, or as `stop-failed` with its reason. A failure
 keeps the mark, so a later stop by the same pass tries again. Calling it twice

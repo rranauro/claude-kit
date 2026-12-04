@@ -16,9 +16,12 @@
 # --stop is the project's `stop` line, and passing it — empty when none is
 # declared — makes the boot the pass's own: a pass that must leave nothing
 # running needs `stop` rather than `remove`, and an empty one refuses. A boot
-# that starts a server marks it; finding one answering clears any mark.
-# `stop` runs the `stop` line only where the mark is, then waits up to --wait
-# for the URL to stop answering. kit:worktree-conventions says why.
+# that starts a server marks it with the worktree's lease, which names the pass
+# holding it; finding one answering clears any mark. `stop` runs the `stop` line
+# only where the mark carries the lease standing now, so a later pass never
+# stops what an earlier one left, and keeps the mark until the URL stops
+# answering, so a stop that did not take is tried again. kit:worktree-conventions
+# says why.
 #
 # Records, and exit codes:
 #   answering<TAB>url              0  something already answers; nothing booted
@@ -88,6 +91,14 @@ log="$gitdir/kit-server.log"
 lock="$gitdir/kit-server.lock"
 mark="$gitdir/kit-server.pass"
 
+# The lock reason git holds for this worktree: the lease of the pass in it, or
+# nothing where none is held.
+top="$(git -C "$path" rev-parse --show-toplevel)"
+lease="$(git -C "$path" worktree list --porcelain | awk -v wt="worktree $top" '
+  $0 == wt { here = 1; next }
+  /^worktree / { here = 0 }
+  here && /^locked/ { sub(/^locked ?/, ""); print; exit }')"
+
 # Held from the first probe to the last poll, so a second caller asks the URL
 # only once the first has booted or given up — and finds its server. Probing
 # outside it lets two callers both see nothing and boot one each. No holder
@@ -117,7 +128,7 @@ wait_for() {
 }
 
 if [ "$mode" = stop ]; then
-  [ -e "$mark" ] || { printf 'none\t%s\n' "$url"; exit 0; }
+  [ -e "$mark" ] && [ "$(cat "$mark")" = "$lease" ] || { printf 'none\t%s\n' "$url"; exit 0; }
   [ -n "$stop" ] || no_stop   # the declaration lost `stop` since the boot
   if ! declared_argv "$stop" "$branch" "$path"; then
     printf 'stop-failed\tstop line could not be parsed: %s\n' "$stop"
@@ -127,8 +138,8 @@ if [ "$mode" = stop ]; then
     printf 'stop-failed\t%s exited non-zero; its output is in %s\n' "${DECLARED_ARGV[0]}" "$log"
     exit 9
   fi
-  rm -f "$mark"
   if wait_for down; then
+    rm -f "$mark"
     printf 'stopped\t%s\n' "$url"
     exit 0
   fi
@@ -165,7 +176,7 @@ except OSError as e:
   printf 'not-started\t%s: %s\n' "${DECLARED_ARGV[0]}" "$reason"
   exit 5
 fi
-[ -z "$stop_given" ] || : > "$mark"
+[ -z "$stop_given" ] || printf '%s' "$lease" > "$mark"
 
 if wait_for up; then
   printf 'booted\t%s\n' "$url"
