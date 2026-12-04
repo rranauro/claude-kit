@@ -20,7 +20,7 @@
 #
 #   --repo <owner/name>   default: inferred from cwd by gh
 #   --detach              run in background; log to ~/.claude/logs/pr-review
-#   --post                post the review as a PR comment
+#   --post                post the review as a PR comment (the default)
 #   --no-post             write to a local file instead
 #   --out-dir <path>      where --no-post writes; default the project's declared
 #                         review Location, else <project>/tmp/reviews/pr-<n>
@@ -28,9 +28,6 @@
 #   --model <id>          model to run the review on
 #   --if-opted-in         review only where the project names claude-review
 #                         under ## Review sources; the on-create hook passes it
-#
-# Posting default: post. Your login is detected via `gh api user`; where it
-# cannot be, or the PR's author is someone else, nothing is reviewed.
 #
 # Everything is detected at runtime. There is no config file to write.
 
@@ -43,7 +40,7 @@ SOURCE="manual"
 REPO=""
 OUT_DIR=""
 DETACH=0
-POST="auto"
+POST="yes"
 IF_OPTED_IN=0
 PR_ARG=""
 
@@ -57,7 +54,7 @@ while [ $# -gt 0 ]; do
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
     --if-opted-in) IF_OPTED_IN=1; shift ;;
-    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^$/p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
 done
@@ -201,22 +198,20 @@ BASE="$(printf '%s\n' "$PR_INFO" | sed -n 5p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
 
 # --- Whose PR -----------------------------------------------------------------
-# The review is the comment the author's own review round consumes. On someone
-# else's PR the runner is its reviewer, kit:visual-review forbids feeding that
-# round a colleague's automated findings, and this session would read a diff the
-# runner did not write with every permission skipped. So it refuses here, before
-# anything is fetched, run, posted or written, and --post grants no exemption. A
-# login that cannot be resolved cannot show the PR is the runner's, so it refuses too.
+# Refused before the PR's refs are fetched or a session runs, and --post grants
+# no exemption; docs/pr-review.md says why. An unresolved login cannot show the
+# PR is the runner's, so it refuses too.
 ME="$(gh api user -q .login 2>/dev/null)"
+WHY=""
 if [ -z "$ME" ]; then
-  echo "not reviewed: whose PR #${PR_NUM} is could not be determined, since your GitHub login could not be resolved; this script reviews only your own PRs, and a colleague's is kit:visual-review's, in a Claude session"
+  WHY="whose PR it is could not be determined, since your GitHub login could not be resolved"
+elif [ "$AUTHOR" != "$ME" ]; then
+  WHY="it is ${AUTHOR}'s, not yours"
+fi
+if [ -n "$WHY" ]; then
+  echo "not reviewed: PR #${PR_NUM}: ${WHY}; this script reviews only your own PRs, so review a colleague's with kit:visual-review in a Claude session"
   exit 0
 fi
-if [ "$AUTHOR" != "$ME" ]; then
-  echo "not reviewed: PR #${PR_NUM} is ${AUTHOR}'s, not yours; this script reviews only your own PRs, so review a colleague's with kit:visual-review in a Claude session"
-  exit 0
-fi
-[ "$POST" = "auto" ] && POST="yes"
 
 # --- Force subscription auth --------------------------------------------------
 # Hooks and shells inherit whatever is exported, and a key or a provider switch
