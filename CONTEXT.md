@@ -97,7 +97,7 @@ the plan was designed unattended for a kind whose acceptance is a look. A slice
 whose set has an open walkthrough ticket is not held for a look: the walkthrough
 ticket stands in for it, taking the look once over the composed feature after
 every slice merges. Holds for doubt still apply to it — frozen tests that fail
-the hand-off check, review advice to investigate, a finding left for the person. A question the review pass
+the hand-off check, a finding left for the person. A question the review pass
 left for the person sits at the top of the PR body, above the Gist. Set at
 triage on the issue and transcribed onto the PR, or written straight onto the PR
 when the decision is made after it exists — by a person, the review pass, or `kit:ticket-loop`.
