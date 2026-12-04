@@ -82,7 +82,11 @@ GH
 #!/usr/bin/env bash
 for arg; do prompt="$arg"; done
 printf '%s' "$prompt" > "$PROMPT_SEEN"
-while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shift; done
+while [ $# -gt 0 ]; do
+  [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"
+  [ "$1" = --settings ] && cat "$2" > "$SETTINGS_SEEN"
+  shift
+done
 for v in $KIT_BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
@@ -104,6 +108,7 @@ GIT
   export PROMPT_SEEN="$SANDBOX/prompt-seen"
   export TURNS_SEEN="$SANDBOX/turns-seen"
   export AUTH_SEEN="$SANDBOX/auth-seen"
+  export SETTINGS_SEEN="$SANDBOX/settings-seen"
   export COMMENT_SEEN="$SANDBOX/comment-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
@@ -470,6 +475,35 @@ assert_lacks "$log" "billing-test-" "and no value"
 footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
 assert_has "$footer" "auth **subscription**" "the footer reads plain subscription"
 assert_lacks "$footer" "CLAUDE_CODE_USE_VERTEX" "and names no cleared variable"
+end_sandbox
+
+# A route in Claude Code's own settings never passes through the shell, so the
+# session is handed settings that outrank them. The stub reads what it was handed;
+# whether the CLI honours the blank is Claude Code's, not this repo's, to test.
+new_sandbox "the session is handed settings that blank every billing route"
+rails_project
+mkdir -p "$SANDBOX/tmp"
+(export TMPDIR="$SANDBOX/tmp"; review)
+blanked="$(python3 -c '
+import json, os, sys
+s = json.load(open(sys.argv[1]))
+env = s.get("env", {})
+print("helper" if s.get("apiKeyHelper", None) == "" else "")
+print(" ".join(v for v in os.environ["KIT_BILLING_NAMES"].split() if env.get(v, None) == ""))
+' "$SETTINGS_SEEN" 2>/dev/null)"
+assert_eq "$(printf '%s\n' "$blanked" | sed -n 1p)" "helper" "apiKeyHelper is blanked"
+assert_eq "$(printf '%s\n' "$blanked" | sed -n 2p)" "$KIT_BILLING_NAMES" "every variable in the set is blanked in env"
+assert_eq "$(ls "$SANDBOX"/tmp/pr-review-settings.* 2>/dev/null)" "" "no settings file is left behind"
+end_sandbox
+
+new_sandbox "without the settings file, the footer does not claim the subscription"
+rails_project
+(export TMPDIR="$SANDBOX/no-such-dir"; review)
+assert_file "$PROMPT_SEEN" "the review still runs"
+footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
+assert_lacks "$footer" "subscription" "the footer claims no subscription"
+assert_has "$footer" "auth **unverified**" "it says the auth is unverified"
+assert_has "$(cat "$HOME"/.claude/logs/pr-review/*.log)" "no billing-blank settings file" "the log says why"
 end_sandbox
 
 # --- turn budget --------------------------------------------------------
