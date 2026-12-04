@@ -116,10 +116,9 @@ if project_path:
 json.dump(merged, sys.stdout, indent=2)
 PY
 
-# Filing is the one call that creates an issue, and ship-settings.json denies
-# that on purpose: a ship pass that files is the backlog drawer ADR 0008
-# rejects. So filing gets a grant of its own — a project's test and lint
-# commands have nothing to do there.
+# Filing a record gets a grant of its own, narrower than a ship pass's: it may
+# create one issue and write its reply, and a project's test and lint commands
+# have nothing to do there.
 OBSERVE="$SCRIPT_DIR/observe.sh"
 
 # Every session runs in don't-ask mode, where a Bash call that redirects to a

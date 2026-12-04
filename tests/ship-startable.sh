@@ -387,7 +387,7 @@ assert_has "$(grep '/kit:observe file' "$CALLS")" "bg " "the filing call is a ba
 assert_has "$out" "claude attach" "the operator is told how to attach"
 end_sandbox
 
-new_sandbox "only the filing session may file an issue"
+new_sandbox "the filing session and the ship grant may file an issue"
 seed_store
 reply <<'R'
 <!-- kit-startable: begin -->
@@ -402,8 +402,8 @@ pr_list <<'J'
 J
 out="$(drain)"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "files-issues=yes" "filing runs under a grant that files"
-assert_has "$(grep '/kit:ship-ticket' "$CALLS")" "files-issues=no" "shipping does not"
-assert_has "$(grep '/kit:list' "$CALLS")" "files-issues=no" "and neither does listing"
+assert_has "$(grep '/kit:ship-ticket' "$CALLS")" "files-issues=yes" "shipping may file too, for its review round"
+assert_has "$(grep '/kit:list' "$CALLS")" "files-issues=yes" "and listing, which runs under the ship grant"
 assert_lacks "$(grep '/kit:observe file' "$CALLS")" "write=bare" "the filing grant cannot write anywhere it likes"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "write=Edit(//" "only under the run's reply directory"
 assert_has "$(grep '/kit:observe file' "$CALLS")" "denies-all-writes=no" "and no deny cancels that rule"

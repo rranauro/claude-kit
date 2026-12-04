@@ -1,5 +1,5 @@
 {
-  "_comment": "The permission grant an unattended `claude -p \"/kit:ship-ticket <n> unattended\"` call runs under, invoked once per ticket by ship-startable.sh. Shipping a ticket writes code, creates a worktree, commits, pushes, opens the PR itself, closes its review round and arms auto-merge, so the grant covers all of it. A consuming project's own settings file merges its test and lint commands over this one before a run — this file says what shipping a ticket may do in any repo; the project's file adds how it verifies the change before pushing. Deny beats allow in the merged result, so a project can widen this but cannot unlock anything refused here.",
+  "_comment": "The permission grant an unattended `claude -p \"/kit:ship-ticket <n> unattended\"` call runs under, invoked once per ticket by ship-startable.sh. Shipping a ticket writes code, creates a worktree, commits, pushes, opens the PR itself, closes its review round — which files an out-of-scope security or privacy finding as an issue — and arms auto-merge, so the grant covers all of it. A consuming project's own settings file merges its test and lint commands over this one before a run — this file says what shipping a ticket may do in any repo; the project's file adds how it verifies the change before pushing. Deny beats allow in the merged result, so a project can widen this but cannot unlock anything refused here.",
   "permissions": {
     "allow": [
       "Read",
@@ -21,6 +21,7 @@
       "Bash(gh pr ready:*)",
       "Bash(gh issue view:*)",
       "Bash(gh issue list:*)",
+      "Bash(gh issue create:*)",
       "Bash(gh issue comment:*)",
       "Bash(gh issue edit:*)",
       "Bash(gh label list:*)",
@@ -53,7 +54,6 @@
       "Bash(*/scripts/walkthrough-ticket.sh*)"
     ],
     "deny": [
-      "Bash(gh issue create:*)",
       "Bash(gh issue close:*)",
       "Bash(gh label create:*)",
       "Bash(gh label edit:*)",
