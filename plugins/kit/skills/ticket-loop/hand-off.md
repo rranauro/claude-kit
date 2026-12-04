@@ -56,8 +56,7 @@ with the PR number, against the local branch, adding `unattended` when this pass
 is. Tell it this round is `/kit:ship-ticket`'s, so it stops at its Step 8 and
 returns: readiness and arming are this phase's, after the shape, the freeze and
 the ship gate, and nothing reaches it from the command but what you say. It triages both sources and pushes what it fixes; that push is its own and
-this phase is built around it, not against it. Without the token, the Claude
-review's requires-investigation advice cannot hold the PR.
+this phase is built around it, not against it.
 
 **Where it reports a hold it meant to write and could not, the PR stays in
 draft.** Skip to step 6 and say the hold is not in place. Step 5 reads the
@@ -357,7 +356,6 @@ placed on it.
 **And a check that goes red after arming is not this pass's to repair.** Step 4's
 gate ran before the PR left draft; a failure after that is a red PR, which is
 visible to the operator without anything here acting on it.
-`docs/tending-on-a-runner.md` says the same of the runner, for the same reason.
 
 **6 · Stop the pass's server, release the lease, then report the PR as you find
 it.** Unattended, where the project declares a worktree server, run

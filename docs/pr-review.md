@@ -2,7 +2,8 @@
 
 `plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and two
 entry points share it: `/kit:new-pull-request`, right after `gh pr create`, and
-a manual run — a colleague's PR, or a re-run after you push fixes. The review is the
+a manual re-run on your own PR after you push fixes. Both review your own PRs
+only; a colleague's is `kit:visual-review`'s, in a session. The review is the
 skill's — three independent votes and the advice taken from them — and keeping
 one copy is what makes a second pass comparable to the first.
 
@@ -15,14 +16,14 @@ script, or the session is told to use a value nobody gave it.
 **Nothing re-runs the votes automatically.** The review starts when the PR opens
 and not again, so the advice describes the head the PR opened with. A fix pushed by the
 review round moves the head without a second review: `/kit:review-copilot`
-verifies each fix against the code and records it, and an investigate advice has
-already held the PR for a person. A re-run is the manual entry point, and it runs
+verifies each fix against the code and records it. A re-run is the manual entry
+point, and it runs
 all three agents — the advice is only ever taken from three votes on one head, so
 re-running one of them would put two heads under one advice line.
 
 **Every PR the kit opens pays for three agents**, where the single prompt this
 replaced was one session, in every project with nothing to set up — see
-[ADR 0011](adr/0011-the-kit-starts-the-claude-review.md). Nothing narrows it per
+[ADR 0012](adr/0012-the-kit-starts-the-claude-review.md). Nothing narrows it per
 project: a review that ran on some PRs and not others would leave a missing one
 meaning either skipped or failed. The one exception is the kill switch,
 `SKIP_PR_REVIEW=1`, which the unattended runner sets for its own sessions.
@@ -59,18 +60,27 @@ The turn budget grows with the PR's changed-file count, between a floor and a
 cap the script sets. `PR_REVIEW_MAX_TURNS` overrides it, and the log line
 records the budget used.
 
-It decides delivery by authorship. Your own PR gets the review posted as a
-comment; a colleague's gets a file, and posting to it requires an explicit
-`--post`. An unresolved login falls to the
-file side — the failure mode should be a review you have to go read, not an
-uninvited comment on someone else's work.
+It reviews only your own PR. The review is the comment your own review round
+consumes, and on a colleague's PR you are its reviewer, not its author:
+`kit:visual-review` forbids handing a colleague's automated findings to that
+round, so a review written for them has no reader. A colleague's PR also needs
+what a headless run lacks — findings drafted as questions to the author, and the
+probe — and the run skips every permission over a diff you did not write. So on
+a PR whose author is not your login the script prints a `not reviewed:` line
+naming `kit:visual-review`, exits 0, and fetches, runs, posts and writes
+nothing; `--post` grants no exemption. A login it cannot resolve refuses the same
+way, saying whose PR it is could not be determined. The check sits after the
+checkout and opt-in checks, so those keep their own reasons.
+
+Your own PR gets the review posted as a comment. `--no-post` writes it to a file
+instead, and `--out-dir` says where.
 
 Everything is detected at runtime — repo via `gh`, your login via `gh api user`,
 the main checkout via `git rev-parse --git-common-dir` so artifacts survive the
 worktree they were produced in. There is no config file to write. Run it by hand
 with `pr-review.sh --help`.
 
-The file lands in the main checkout, under the project the PR changes — found
+A `--no-post` file lands in the main checkout, under the project the PR changes — found
 from the PR's own file list, not the local diff, because a manual run starts
 from the main checkout where that diff is empty. A project that declares
 a `Location:` under `## Visual PR and review output`, in the files and order

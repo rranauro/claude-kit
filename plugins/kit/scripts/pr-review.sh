@@ -6,8 +6,12 @@
 # entry points:
 #   1. /kit:new-pull-request, right after `gh pr create` — your own PRs, posts a
 #                                             PR comment
-#   2. a manual run                         — a colleague's PR to a file, or a
-#                                             second pass on an updated HEAD
+#   2. a manual run                         — a second pass on your own PR's
+#                                             updated HEAD
+#
+# It reviews only your own PRs, and refuses a colleague's: the comment is the one
+# the author's review round consumes. Review a colleague's PR with
+# kit:visual-review in a Claude session.
 #
 # Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh".
 #
@@ -15,17 +19,12 @@
 #
 #   --repo <owner/name>   default: inferred from cwd by gh
 #   --detach              run in background; log to ~/.claude/logs/pr-review
-#   --post                post the review as a PR comment
+#   --post                post the review as a PR comment (the default)
 #   --no-post             write to a local file instead
 #   --out-dir <path>      where --no-post writes; default the project's declared
 #                         review Location, else <project>/tmp/reviews/pr-<n>
 #   --source <label>      provenance label for the footer (default: manual)
 #   --model <id>          model to run the review on
-#
-# Posting default: post when the PR author is you (self-review), write to a
-# file otherwise. Your login is detected via `gh api user`. A colleague's PR is
-# never commented on without an explicit --post — outward-facing comments on
-# someone else's work are the user's call, not the tool's.
 #
 # A review that will post first stamps the PR with a placeholder comment, which
 # the review replaces when it lands. The stamp is how the review round knows a
@@ -45,7 +44,7 @@ SOURCE="manual"
 REPO=""
 OUT_DIR=""
 DETACH=0
-POST="auto"
+POST="yes"
 PR_ARG=""
 
 while [ $# -gt 0 ]; do
@@ -57,7 +56,7 @@ while [ $# -gt 0 ]; do
     --no-post) POST="no"; shift ;;
     --source)  SOURCE="$2"; shift 2 ;;
     --model)   MODEL="$2"; shift 2 ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^$/p' "$0"; exit 0 ;;
     *)         PR_ARG="$1"; shift ;;
   esac
 done
@@ -183,13 +182,20 @@ BRANCH="$(printf '%s\n' "$PR_INFO" | sed -n 4p)"
 BASE="$(printf '%s\n' "$PR_INFO" | sed -n 5p)"
 [ -n "$AUTHOR" ] || { echo "error: could not fetch PR #${PR_NUM} in ${REPO}" >&2; exit 1; }
 
+# --- Whose PR -----------------------------------------------------------------
+# Refused before the PR's refs are fetched or a session runs, and --post grants
+# no exemption; docs/pr-review.md says why. An unresolved login cannot show the
+# PR is the runner's, so it refuses too.
 ME="$(gh api user -q .login 2>/dev/null)"
-
-# An unresolved login is treated as "not mine" — the conservative side of the
-# fork, since the consequence is writing a file instead of posting to someone
-# else's PR.
-if [ "$POST" = "auto" ]; then
-  if [ -n "$ME" ] && [ "$AUTHOR" = "$ME" ]; then POST="yes"; else POST="no"; fi
+WHY=""
+if [ -z "$ME" ]; then
+  WHY="whose PR it is could not be determined, since your GitHub login could not be resolved"
+elif [ "$AUTHOR" != "$ME" ]; then
+  WHY="it is ${AUTHOR}'s, not yours"
+fi
+if [ -n "$WHY" ]; then
+  echo "not reviewed: PR #${PR_NUM}: ${WHY}; this script reviews only your own PRs, so review a colleague's with kit:visual-review in a Claude session"
+  exit 0
 fi
 
 # --- Force subscription auth --------------------------------------------------
@@ -197,12 +203,29 @@ fi
 # from ~/.zshrc would bill the headless `claude -p` below to another account.
 # Clearing the set leaves the CLI on the OAuth login in ~/.claude/.
 #
-# The footer always reads plain "subscription" — the rail is what matters, and
-# the PR comment is public. What happened to be exported is local environment
-# trivia; that goes to the log only.
-AUTH="subscription"
+# A route set in Claude Code's own settings — an `env` entry or an
+# `apiKeyHelper` — never passes through the shell, so clearing it is not enough.
+# Settings handed over with --settings outrank the user, project and local files,
+# so the session gets one that blanks the set and the helper, as the runner's do.
+#
+# The footer claims "subscription" only once that file exists to be passed; a
+# review that could not build it still runs, and says the rail is unverified.
+# The footer is public: what was exported, and why the file is missing, go to
+# the log only.
 kit_clear_billing_env
 AUTH_NOTE="${KIT_BILLING_CLEARED:+ (cleared ${KIT_BILLING_CLEARED})}"
+SETTINGS_FILE="$(mktemp "${TMPDIR:-/tmp}/pr-review-settings.XXXXXX" 2>/dev/null)"
+if [ -n "$SETTINGS_FILE" ] &&
+   printf '{"apiKeyHelper": ""}' | kit_blank_billing_settings >"$SETTINGS_FILE" 2>/dev/null; then
+  AUTH="subscription"
+  SETTINGS_ARGS=(--settings "$SETTINGS_FILE")
+else
+  [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
+  SETTINGS_FILE=""
+  AUTH="unverified"
+  AUTH_NOTE="${AUTH_NOTE} (no billing-blank settings file could be built)"
+  SETTINGS_ARGS=()
+fi
 
 # --- Provenance footer --------------------------------------------------------
 # Computed here because the shell knows the invocation context and the headless
@@ -309,14 +332,23 @@ NOT_FETCHED="not reviewed: PR #${PR_NUM}'s base and head could not be fetched fr
 
 run_review() {
   local body status
+  # An interrupted review would otherwise leave its settings file behind. The
+  # trap is set in whichever process runs the review, never the detached
+  # launcher, whose immediate exit would delete the file its worker still needs.
+  trap '[ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   if ! git fetch --quiet "$REMOTE" "+refs/heads/${BASE}:refs/remotes/${REMOTE}/${BASE}" \
        "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
     echo "$NOT_FETCHED" | tee -a "$LOG"
+    [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
     return 2
   fi
   body="$("$CLAUDE_BIN" -p --model "$MODEL" --max-turns "$MAX_TURNS" \
+    ${SETTINGS_ARGS[@]+"${SETTINGS_ARGS[@]}"} \
     --dangerously-skip-permissions "$PROMPT" 2>>"$LOG" </dev/null)"
   status=$?
+  [ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"
   printf '%s\n' "$body" >>"$LOG"
   if [ "$status" -ne 0 ] || [ -z "$body" ]; then
     echo "FAILED: claude exited ${status} with ${#body} bytes of review" >>"$LOG"

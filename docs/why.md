@@ -32,8 +32,9 @@ ticket it closes.
 **Reviewing became the bottleneck.** Once construction got cheap, review was what
 ate my time. GitHub is the substrate here, so the workflow automates that phase
 where it can: Copilot reviews the PR the moment it opens, a headless Claude
-review does too on every PR the kit opens, and a CI gate
-triages whatever landed through `/kit:review-copilot` — with nobody watching.
+review does too on every PR the kit opens from a person's session, and a ship
+pass triages whatever landed through `/kit:review-copilot` before it takes its
+own PR out of draft — with nobody watching.
 
 **A bot review before a human one changes what humans do.** Findings verified
 against the code land while the PR is still warm, so reviewers stop requesting

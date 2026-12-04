@@ -62,16 +62,16 @@ new_sandbox() {
   MAIN="$SANDBOX/repo"
   mkdir -p "$SANDBOX/bin" "$SANDBOX/home" "$MAIN"
 
-  # The PR's file list is the fixture the placement is decided from; the author
-  # is somebody else unless the case says otherwise, so the script takes its
-  # file-writing side. Every write to GitHub is recorded, with the body it
-  # carried, so a case can read what was posted and where.
+  # The PR's file list is the fixture the placement is decided from. The PR is the
+  # runner's own unless a case names another author, or leaves the login unresolved.
+  # Every write to GitHub is recorded, with the body it carried, so a case can read
+  # what was posted and where, or assert that nothing was.
   cat > "$SANDBOX/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$*" in
   "repo view"*)         echo "owner/repo" ;;
-  "api user"*)          echo "me" ;;
-  *"--json author"*)    echo "${PR_AUTHOR:-colleague}"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7"; echo "main" ;;
+  "api user"*)          [ -n "${GH_LOGIN_FAIL:-}" ] || echo "me" ;;
+  *"--json author"*)    echo "${PR_AUTHOR:-me}"; echo "${PR_CHANGED:-2}"; echo "${PR_CHANGED:-2} files changed, +5 -1"; echo "feature-7"; echo "main" ;;
   # The REST endpoint pages; `gh pr view --json files` would stop at 100.
   *"/pulls/7/files"*)   [ -n "${PR_FILES_FAIL:-}" ] && exit 1; cat "$PR_FILES" ;;
   *"--method POST"*"/issues/7/comments"*)
@@ -89,7 +89,11 @@ GH
 #!/usr/bin/env bash
 for arg; do prompt="$arg"; done
 printf '%s' "$prompt" > "$PROMPT_SEEN"
-while [ $# -gt 0 ]; do [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"; shift; done
+while [ $# -gt 0 ]; do
+  [ "$1" = --max-turns ] && echo "$2" > "$TURNS_SEEN"
+  [ "$1" = --settings ] && cat "$2" > "$SETTINGS_SEEN"
+  shift
+done
 for v in $KIT_BILLING_NAMES; do [ -n "${!v-}" ] && printf '%s\n' "$v"; done > "$AUTH_SEEN"
 printf '<!-- claude-pr-review -->\n## Automated review\nfine\n'
 CLAUDE
@@ -112,6 +116,7 @@ GIT
   export TURNS_SEEN="$SANDBOX/turns-seen"
   export AUTH_SEEN="$SANDBOX/auth-seen"
   export GH_WRITES="$SANDBOX/gh-writes"
+  export SETTINGS_SEEN="$SANDBOX/settings-seen"
   export PATH="$SANDBOX/bin:$ORIG_PATH"
   export HOME="$SANDBOX/home"
 
@@ -129,7 +134,7 @@ review() { OUT="$(cd "${RUN_FROM:-$MAIN}" && "$SCRIPT" "$@" 7 2>&1)"; }
 end_sandbox() {
   PATH="$ORIG_PATH"
   HOME="$ORIG_HOME"
-  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL GIT_FETCH_FAIL PR_AUTHOR STAMP_FAIL SKIP_PR_REVIEW
+  unset RUN_FROM PR_CHANGED PR_REVIEW_MAX_TURNS PR_FILES_FAIL GIT_FETCH_FAIL PR_AUTHOR STAMP_FAIL SKIP_PR_REVIEW GH_LOGIN_FAIL
   rm -rf "$SANDBOX"
 }
 
@@ -138,7 +143,7 @@ end_sandbox() {
 new_sandbox "a single app lands at its root"
 touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
-review
+review --no-post
 assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "written under the root's tmp/reviews"
 assert_has "$OUT" "$MAIN/tmp/reviews/pr-7/claude-review.md" "prints the path it wrote"
 end_sandbox
@@ -148,14 +153,14 @@ end_sandbox
 new_sandbox "a monorepo review lands under the project the PR changes"
 mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
 pr_files web/app/models/user.rb web/app/views/users/show.html.erb
-review
+review --no-post
 assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "written under web/, though main's diff is empty"
 end_sandbox
 
 new_sandbox "a PR past 100 files is placed from all of them"
 mkdir -p "$MAIN/web" "$MAIN/admin"; touch "$MAIN/web/Gemfile" "$MAIN/admin/package.json"; echo "tmp/" > "$MAIN/.gitignore"; commit
 pr_files $(for i in $(seq 1 120); do echo "web/app/models/m$i.rb"; done) admin/src/index.ts
-review
+review --no-post
 assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "a PR spanning two projects lands at the root"
 end_sandbox
 
@@ -163,7 +168,7 @@ new_sandbox "a review run from a linked worktree still lands in the main checkou
 mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"; echo "tmp/" > "$MAIN/.gitignore"; commit
 git -C "$MAIN" worktree add -q "$SANDBOX/wt" -b review-7
 pr_files web/app/models/user.rb
-RUN_FROM="$SANDBOX/wt" review
+RUN_FROM="$SANDBOX/wt" review --no-post
 assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "written in the main checkout"
 end_sandbox
 
@@ -174,7 +179,7 @@ touch "$MAIN/Gemfile"
 printf '## Visual PR and review output\n- Format: markdown\n- Location: reviews/pr-<n>/\n' > "$MAIN/CLAUDE.md"
 commit
 pr_files app/models/user.rb
-review
+review --no-post
 assert_file "$MAIN/reviews/pr-7/claude-review.md" "written to the declared Location with <n> filled"
 end_sandbox
 
@@ -183,7 +188,7 @@ mkdir -p "$MAIN/web"; touch "$MAIN/web/Gemfile"
 printf '## Visual PR and review output\n- Location: tmp/reviews/pr-<n>/\n' > "$MAIN/CLAUDE.md"
 commit
 pr_files web/app/models/user.rb
-review
+review --no-post
 assert_file "$MAIN/web/tmp/reviews/pr-7/claude-review.md" "relative to the project, not the root"
 end_sandbox
 
@@ -194,7 +199,7 @@ printf '## Visual PR and review output\n- Location: project-wide/pr-<n>/\n' > "$
 commit
 printf '## Visual PR and review output\n- Location: mine/pr-<n>/\n' > "$MAIN/web/CLAUDE.local.md"
 pr_files web/app/models/user.rb
-review
+review --no-post
 assert_file "$MAIN/web/mine/pr-7/claude-review.md" "the sub-project's CLAUDE.local.md decided it"
 end_sandbox
 
@@ -203,14 +208,14 @@ mkdir -p "$MAIN/web/engines/billing"; touch "$MAIN/web/engines/billing/Gemfile"
 printf '## Visual PR and review output\n- Location: from-web/pr-<n>/\n' > "$MAIN/web/CLAUDE.md"
 commit
 pr_files web/engines/billing/lib/invoice.rb
-review
+review --no-post
 assert_file "$MAIN/web/engines/billing/from-web/pr-7/claude-review.md" "web/CLAUDE.md applied above the engine"
 end_sandbox
 
 new_sandbox "the logged size is the PR's, not the empty local diff"
 touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
-review
+review --no-post
 assert_has "$(cat "$HOME"/.claude/logs/pr-review/*.log)" "changed=[2 files changed, +5 -1]" "the log carries the PR's size"
 end_sandbox
 
@@ -219,7 +224,7 @@ end_sandbox
 new_sandbox "a detached launch names the file it will write"
 touch "$MAIN/Gemfile"; echo "/tmp" > "$MAIN/.gitignore"; commit
 pr_files app/models/user.rb
-review --detach
+review --no-post --detach
 assert_has "$OUT" "writing to: $MAIN/tmp/reviews/pr-7/claude-review.md" "the launch line carries the path"
 end_sandbox
 
@@ -306,14 +311,6 @@ rails_project
 PR_AUTHOR=me STAMP_FAIL=1 review
 assert_has "$(writes)" "COMMENT" "the review posts as a comment of its own"
 assert_lacks "$(writes)" "PATCH" "with no stamp to replace"
-end_sandbox
-
-new_sandbox "a colleague's PR gets no stamp and no comment"
-rails_project
-review
-assert_lacks "$(writes)" "STAMP" "posts no stamp"
-assert_lacks "$(writes)" "COMMENT" "posts no review"
-assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "the review goes to a file"
 end_sandbox
 
 new_sandbox "SKIP_PR_REVIEW starts nothing and stamps nothing"
@@ -410,6 +407,58 @@ RUN_FROM="$SANDBOX/home" review --repo owner/repo
 assert_has "$OUT" "not reviewed" "says it did not review"
 end_sandbox
 
+# --- whose PR -----------------------------------------------------------
+
+# The review is the comment the author's own review round consumes, so it runs
+# only on the runner's own PR. A colleague's is kit:visual-review's, in a session.
+
+refused_cleanly() { # label prefix
+  [ -e "$PROMPT_SEEN" ] && bad "$1: a session ran" || ok "$1: no session ran"
+  [ -e "$FETCH_SEEN" ] && bad "$1: the PR was fetched" || ok "$1: nothing fetched"
+  [ -s "$GH_WRITES" ] && bad "$1: something was written to the PR" || ok "$1: no stamp and no comment"
+  assert_eq "$(find "$MAIN/tmp" "$MAIN/.git/kit-reviews" -name claude-review.md 2>/dev/null)" "" "$1: no review written"
+  assert_has "$OUT" "not reviewed" "$1: says it did not review"
+  assert_has "$OUT" "kit:visual-review" "$1: points to kit:visual-review"
+}
+
+new_sandbox "a colleague's PR is refused, with or without --post"
+rails_project
+PR_AUTHOR=colleague review
+refused_cleanly "by default"
+assert_has "$OUT" "colleague" "names whose PR it is"
+PR_AUTHOR=colleague review --post
+refused_cleanly "with --post"
+PR_AUTHOR=colleague review --no-post
+refused_cleanly "with --no-post"
+end_sandbox
+
+new_sandbox "a colleague's PR is refused when started detached, as /kit:new-pull-request starts it"
+rails_project copilot claude-review
+PR_AUTHOR=colleague review --detach
+refused_cleanly "detached"
+end_sandbox
+
+new_sandbox "a PR whose author cannot be told from the runner is refused, saying why"
+rails_project
+GH_LOGIN_FAIL=1 review --post
+refused_cleanly "login unresolved"
+assert_has "$OUT" "could not" "says whose PR it is could not be determined"
+end_sandbox
+
+new_sandbox "your own PR is reviewed and posted by default"
+rails_project
+review
+[ -e "$PROMPT_SEEN" ] && ok "the session ran" || bad "no session ran"
+assert_has "$(writes)" "<!-- claude-pr-review -->" "the review is posted on the PR"
+end_sandbox
+
+new_sandbox "your own PR with --no-post is written to a file, not posted"
+rails_project
+review --no-post
+assert_file "$MAIN/tmp/reviews/pr-7/claude-review.md" "written to the file"
+[ -s "$GH_WRITES" ] && bad "something was written to the PR" || ok "nothing posted"
+end_sandbox
+
 # --- footer -------------------------------------------------------------
 
 new_sandbox "the footer names the PR's branch, and no local path or host"
@@ -432,6 +481,35 @@ assert_lacks "$log" "billing-test-" "and no value"
 footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
 assert_has "$footer" "auth **subscription**" "the footer reads plain subscription"
 assert_lacks "$footer" "CLAUDE_CODE_USE_VERTEX" "and names no cleared variable"
+end_sandbox
+
+# A route in Claude Code's own settings never passes through the shell, so the
+# session is handed settings that outrank them. The stub reads what it was handed;
+# whether the CLI honours the blank is Claude Code's, not this repo's, to test.
+new_sandbox "the session is handed settings that blank every billing route"
+rails_project
+mkdir -p "$SANDBOX/tmp"
+(export TMPDIR="$SANDBOX/tmp"; review)
+blanked="$(python3 -c '
+import json, os, sys
+s = json.load(open(sys.argv[1]))
+env = s.get("env", {})
+print("helper" if s.get("apiKeyHelper", None) == "" else "")
+print(" ".join(v for v in os.environ["KIT_BILLING_NAMES"].split() if env.get(v, None) == ""))
+' "$SETTINGS_SEEN" 2>/dev/null)"
+assert_eq "$(printf '%s\n' "$blanked" | sed -n 1p)" "helper" "apiKeyHelper is blanked"
+assert_eq "$(printf '%s\n' "$blanked" | sed -n 2p)" "$KIT_BILLING_NAMES" "every variable in the set is blanked in env"
+assert_eq "$(ls "$SANDBOX"/tmp/pr-review-settings.* 2>/dev/null)" "" "no settings file is left behind"
+end_sandbox
+
+new_sandbox "without the settings file, the footer does not claim the subscription"
+rails_project
+(export TMPDIR="$SANDBOX/no-such-dir"; review)
+assert_file "$PROMPT_SEEN" "the review still runs"
+footer="$(sed -n '/^- Footer:/,$p' "$PROMPT_SEEN" 2>/dev/null)"
+assert_lacks "$footer" "subscription" "the footer claims no subscription"
+assert_has "$footer" "auth **unverified**" "it says the auth is unverified"
+assert_has "$(cat "$HOME"/.claude/logs/pr-review/*.log)" "no billing-blank settings file" "the log says why"
 end_sandbox
 
 # --- turn budget --------------------------------------------------------

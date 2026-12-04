@@ -371,7 +371,7 @@ written anyway, stamp and all. The stamp is unconfirmed, and says so: a copy wit
 of its own reports whatever repository encloses it, so the developer reading the page
 confirms it. The HTML preview renders from the Markdown, so it ends on the same line.
 
-Then relay the advice line and each investigate reason in chat, one line each with the agent it came from, and the file path. Don't repeat the page.
+Then relay the advice line and each investigate reason in chat, one line each with the agent it came from, and the file path. Don't repeat the page. Put no hold on the PR, whatever the advice: the person decides whether to hold it after reading the page.
 
 ### Post the probe
 

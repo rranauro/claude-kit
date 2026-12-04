@@ -155,7 +155,7 @@ can move.
 
 The consequence a producer has to act on: **a pass whose checkout is discarded
 records nothing that survives**, so a record that has to outlive a runner is
-copied onto its PR, as *Pinning the PR it was written on* says. `docs/tending-on-a-runner.md` owns that case.
+copied onto its PR, as *Pinning the PR it was written on* says.
 
 ## What is not an observation
 

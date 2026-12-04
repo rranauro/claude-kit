@@ -7,7 +7,7 @@ input and exits 0. It stays because projects that registered it point their
 `.claude/settings.json` at the copy inside the installed kit: a deleted file would
 fail each of those registrations on every Bash call, and a working one would
 review each PR twice. A registration can be removed at leisure; until then it
-does nothing. [ADR 0011](adr/0011-the-kit-starts-the-claude-review.md) says why
+does nothing. [ADR 0012](adr/0012-the-kit-starts-the-claude-review.md) says why
 the review moved, and [pr-review.md](pr-review.md) how it runs now.
 
 ## Why a commit gate is a hook and not a command
