@@ -341,6 +341,12 @@ NOT_FETCHED="not reviewed: PR #${PR_NUM}'s base and head could not be fetched fr
 
 run_review() {
   local body status
+  # An interrupted review would otherwise leave its settings file behind. The
+  # trap is set in whichever process runs the review, never the detached
+  # launcher, whose immediate exit would delete the file its worker still needs.
+  trap '[ -n "$SETTINGS_FILE" ] && rm -f "$SETTINGS_FILE"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   if ! git fetch --quiet "$REMOTE" "+refs/heads/${BASE}:refs/remotes/${REMOTE}/${BASE}" \
        "pull/${PR_NUM}/head" >>"$LOG" 2>&1; then
     echo "$NOT_FETCHED" | tee -a "$LOG"
