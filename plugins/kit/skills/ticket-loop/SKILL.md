@@ -66,9 +66,8 @@ worktree list --porcelain` — the branch carrying the `<issue>-` prefix — sin
 
 For each phase, launch the `kit:ticket-phase` subagent through the **Agent tool**,
 passing no model. Its own `model: inherit` runs it on this session's model,
-ahead of a project's `CLAUDE_CODE_SUBAGENT_MODEL`, which is for discovery agents
-rather than the implementer. The operator's levers over a phase are this
-session's model — `/kit:ship-ticket`'s pin, or `ship-startable.sh --model` — and
+ahead of a project's `CLAUDE_CODE_SUBAGENT_MODEL`. The operator's levers over a
+phase are this session's model — `/kit:ship-ticket`'s pin, or `ship-startable.sh --model` — and
 `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` (`docs/commands.md` *Only work that starts its
 own turn names a model*). Give it:
 

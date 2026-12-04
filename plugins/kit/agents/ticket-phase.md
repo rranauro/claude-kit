@@ -1,6 +1,6 @@
 ---
 name: ticket-phase
-description: Run one phase of kit:ticket-loop — prepare, freeze, tdd, simplify, open-pr or hand-off — for one ticket, isolated from the orchestrating session, reading its inputs from the durable records, and hand back one phase hand-back. Use when kit:ticket-loop launches a phase. Runs on the orchestrating session's model, even when the project sets CLAUDE_CODE_SUBAGENT_MODEL; CLAUDE_CODE_SUBAGENT_MODEL_FORCE overrides it. Launch it with no model.
+description: Run one phase of kit:ticket-loop — prepare, freeze, tdd, simplify, open-pr or hand-off — for one ticket, isolated from the orchestrating session, reading its inputs from the durable records, and hand back one phase hand-back. Use when kit:ticket-loop launches a phase. Runs on the orchestrating session's model even when the project sets CLAUDE_CODE_SUBAGENT_MODEL, unless CLAUDE_CODE_SUBAGENT_MODEL_FORCE is on; launch it with none.
 model: inherit
 license: MIT — Copyright (c) 2026 Ron Ranauro, https://github.com/rranauro/claude-kit
 ---

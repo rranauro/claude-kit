@@ -111,10 +111,9 @@ the first of these that names a model: a model passed on the Agent call, then
 the `model` in the agent's own frontmatter, then the
 `CLAUDE_CODE_SUBAGENT_MODEL` environment variable, then the model of the session
 that launched it. A frontmatter `model: inherit` counts as naming one — the
-launching session's — and outranks the variable. A prompt that launches a
-pinned subagent therefore passes no model —
-the pin is the kit's choice, and a model written into the call puts whatever the
-caller happened to run in its place.
+launching session's — and outranks the variable. So a prompt that launches a
+pinned subagent passes no model — the pin is the kit's choice, and a model
+written into the call puts whatever the caller happened to run in its place.
 
 The operator's lever sits outside that order. With
 `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` set to `1`, Claude Code ignores every agent's
@@ -169,7 +168,7 @@ agent.
 
 | Agent | What it does |
 |---|---|
-| `kit:ticket-phase` | Runs one `kit:ticket-loop` phase from its file, in a context holding only the flow, what it reads from the durable records and the earlier phases' hand-backs, and returns one phase hand-back. The loop launches one per phase, so a long run follows every phase's instructions as reliably as a short one. Pins `inherit`, so it runs on the session's model whatever `CLAUDE_CODE_SUBAGENT_MODEL` says: work this long is sized by the session — `/kit:ship-ticket`'s pin, or `ship-startable.sh --model` — or by `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`. |
+| `kit:ticket-phase` | Runs one `kit:ticket-loop` phase from its file, in a context holding only the flow, what it reads from the durable records and the earlier phases' hand-backs, and returns one phase hand-back. The loop launches one per phase, so a long run follows every phase's instructions as reliably as a short one. Pins `inherit`: it runs on the session's model — `/kit:ship-ticket`'s pin, or `ship-startable.sh --model` — unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is on. |
 | `kit:reclaim-sweep` | Runs `kit:worktree-reclaim` as an unattended sweep and hands back what it reclaimed and held. `/kit:ship-ticket` launches it before selection. |
 | `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone, one new spec file per criterion. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and commits what it wrote before `tdd`, which may not edit it. |
 | `kit:shape-reviewer` | Runs `kit:shape-review` on a PR or a pair of refs and hands back its marked comment. `kit:ticket-loop` launches it in `simplify` and `hand-off`. |
