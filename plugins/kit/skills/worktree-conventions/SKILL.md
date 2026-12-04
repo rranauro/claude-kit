@@ -26,6 +26,7 @@ Look for a `## Worktrees` section in the project's rules, found as
 - provisions: yes
 - server: `bin/dev`
 - url: `http://<branch>.localhost`
+- stop: `bin/dev-stop <path>`
 ```
 
 - **create** — makes the worktree for a branch. May do far more than
@@ -47,6 +48,9 @@ Look for a `## Worktrees` section in the project's rules, found as
   the same placeholders, the same quoting, never a shell — except that a line
   naming neither placeholder gets nothing appended, since it runs from inside
   the worktree. *The worktree's server* below says when it runs.
+- **stop** — stops that server and leaves the worktree standing. Called exactly
+  as `server` is. Only an unattended pass's own boot needs it — *The worktree's
+  server* below.
 - **url** — where that server answers, with `<branch>` and `<path>` substituted
   and nothing else. The kit never derives a port or a hostname, so a port per
   worktree and a subdomain proxy are both just a URL the project writes down.
@@ -157,13 +161,18 @@ A project declaring `server` and `url` has a server that lives as long as its
 worktree: an attended pass that creates the worktree boots it, and any later pass
 that needs it makes sure it answers. It stops when the project's `remove` runs.
 
-**Only an attended pass boots.** A pass handed `unattended`, and every runner
-session, boots nothing, so a process nobody watches is never left running on a
-machine nobody is at. Whether a server boots turns on the declaration and the
-mode alone. No label enters into it — `kit-hold` included.
+**An attended pass boots a server that stays up; an unattended pass boots one
+only to capture, and leaves none running.** A process nobody watches must never
+outlive the pass on a machine nobody is at, so an unattended pass boots only
+where `kit:visual-pr` needs the server for a screenshot, only where the project
+declares `stop`, and stops it in the same step — *A pass's own server* below.
+Every other unattended step boots nothing. A runner session boots nothing at
+all: its grant denies the script. Whether a server boots turns on the
+declaration and the mode alone. No label enters into it — `kit-hold` included.
 
 **No `remove`, no boot.** The kit never stops a server itself: the project's
-`remove` owns teardown, and reclaim runs that and nothing else. The script
+`remove` owns teardown of a server that lives as long as its worktree, and
+reclaim runs that and nothing else. The script
 refuses a server with no `remove`, so pass the declared line, or `''` when
 there is none, and let it say so.
 
@@ -194,6 +203,37 @@ was running. It prints one record:
 
 None of these stops the pass. A server that does not come up is the person's to
 look at, and the work in the worktree does not depend on it.
+
+### A pass's own server
+
+An unattended pass that boots for capture passes the project's `stop` line too,
+`''` when there is none:
+
+```
+${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --stop '<stop line>' --branch <branch> --path <worktree>
+```
+
+`--stop` is what makes the boot the pass's. `stop` stands in for `remove`, and
+the records are the ones above, with one more:
+
+- `no-stop` — nothing was booted, since nothing could stop it. The project
+  needs a `stop` line in `## Worktrees`.
+
+A server already answering is used and never marked as the pass's. Only a server
+this boot started is marked. Then, once capture is done, stop it with the same
+call and a leading `stop`:
+
+```
+${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop '<stop line>' --branch <branch> --path <worktree>
+```
+
+It runs the `stop` line only where the pass's mark is, so a server that was
+already answering when the pass began is still answering after it. It prints
+`stopped`, or `none` where the pass started nothing, and reports a failure as
+`still-answering` with the log, or as `stop-failed` with its reason. A failure
+keeps the mark, so a later stop by the same pass tries again. Calling it twice
+costs nothing, which is why `kit:ticket-loop` calls it again however the pass
+ends.
 
 ## The sweep rule
 

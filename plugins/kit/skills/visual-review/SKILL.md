@@ -106,7 +106,7 @@ running the app, tag it `[suspected-from-code]` and give it a Walkthrough step. 
 ## Probe
 
 Settle a suspicion by running the app — attended only, since `kit:worktree-conventions`
-*The worktree's server* boots only for a person who is there. Unattended, every suspicion
+*The worktree's server* boots for nothing but capture when nobody is there. Unattended, every suspicion
 keeps its Walkthrough step.
 
 **Probe only what is still suspected:** each `[suspected-from-code]` finding — the

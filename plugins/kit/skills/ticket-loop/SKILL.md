@@ -835,8 +835,12 @@ gate ran before the PR left draft; a failure after that is a red PR, which is
 visible to the operator without anything here acting on it.
 `docs/tending-on-a-runner.md` says the same of the runner, for the same reason.
 
-**6 · Release the lease, then report the PR as you find it:** `git worktree
-unlock <worktree>`. The pass is over, so the worktree is an ordinary sweep
+**6 · Stop the pass's server, release the lease, then report the PR as you find
+it.** Unattended, where the project declares a worktree server, run
+`kit:worktree-conventions` *A pass's own server*'s `stop` call first: `kit:visual-pr`
+already stopped what it booted, so this is `none` unless capture was cut short, and
+a server left running by a pass nobody watches is what that section exists to
+prevent. Then `git worktree unlock <worktree>`. The pass is over, so the worktree is an ordinary sweep
 candidate again and the next `/kit:ship-ticket` reclaims it once the PR merges.
 
 **Then read the PR once.** Having armed auto-merge is not evidence that it is on:
@@ -903,8 +907,10 @@ Then stop. Nothing local picks it up from here.
 - **A phase fails** — the spec will not go green, a gate will not pass, the push
   is rejected. Stop at that phase and surface the state attended, park
   unattended. Never skip ahead.
-- **However the pass ends, release the lease** — `git worktree unlock
-  <worktree>` — including on a park. `kit:park` leaves the worktree and its
+- **However the pass ends, stop the pass's server and release the lease** —
+  unattended, the `stop` call step 6 names, then `git worktree unlock
+  <worktree>` — including on a park. A park or a failure between capture's boot
+  and its stop is the one way an unattended pass could leave a server running. `kit:park` leaves the worktree and its
   commits in place, and the commits are what survive a later reclaim; holding the
   directory as well would leave a worktree no sweep can ever take. A resumed pass
   takes the lease again in `prepare`.
