@@ -123,7 +123,7 @@ revision are evidence about a PR that no longer exists.
 **locally only** — nothing reaches GitHub before *Post the probe*'s yes. Capture with the
 project's `## Screenshot capture` `capture` line, else `capture-page.sh`, each as
 `kit:visual-pr` *Screenshots* says, and read each image as it says. A `pr-screenshots` skill
-uploads as it captures, so the probe does not use one. Each suspicion is then:
+may upload as it captures, so the probe does not use one. Each suspicion is then:
 
 - **Reproduced** — a Probe row, its screenshot named, with a drafted author comment.
 - **Cleared** — a Probe row as cleared, its screenshot named.
@@ -349,17 +349,18 @@ If the probe reproduced or cleared anything, ask once:
 
 > "Post the probe's screenshots on #<n>?"
 
-The default is no. On yes, upload the images as `kit:visual-pr` *Screenshots* says, then
-post one comment whose first line is `<!-- kit-probe -->`, each image captioned with the
-suspicion it reproduced or cleared. In a repo other than the session's, the comment follows
+The default is no. On yes, post one comment whose first line is `<!-- kit-probe -->`, each
+image referenced by its local path on a line of its own and captioned with the suspicion it
+reproduced or cleared, and attach every image with the post — `gh` uploads each one and
+rewrites its reference. In a repo other than the session's, the comment follows
 `kit:writing-tickets` *Writing into another repo*.
 
 ```
-gh pr comment <n> --body-file <the comment>
+gh pr comment <n> --body-file <the comment> --attach <image> [--attach <image> …]
 ```
 
-Leave out unavailable probes and author comments. With nothing to upload through, post
-nothing and give the local paths, as that section says.
+Leave out unavailable probes and author comments. If the post fails, or an image's
+reference comes back unrewritten, give the person the local paths.
 
 ## Headless
 

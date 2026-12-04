@@ -219,8 +219,11 @@ other kit scripts. A runner session boots no server, a declared worktree server
 included, so on a project that needs one a visual PR still reads "Not captured"
 unless the project's own skill boots it — with the reason being that no server
 answered, not a missing grant. Upload
-stays unavailable on the runner: nothing here drives the operator's signed-in
-browser, so the PR names the images' local paths.
+needs nothing declared: this file grants `pr-body-attach.sh`, which uploads each
+captured image through `gh --attach` on the token the runner already pushes with,
+so an image captured on the runner reaches the PR inline. One that does not
+arrive — a `gh` too old to attach, an upload refused — reads "Not captured" with
+its local path, and the run carries on.
 
 ## Don't-ask mode refuses more than the grant says
 
