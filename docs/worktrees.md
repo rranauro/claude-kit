@@ -39,11 +39,17 @@ A project can declare how its app boots in a worktree and where it answers:
 - remove: `just del-worktree <branch>`
 - server: `bin/dev`
 - url: `http://<branch>.localhost`
+- stop: `bin/dev-stop <path>`
 ```
 
 Declare `remove` too, and make it stop the server: it is the only teardown the
-kit runs, so a project without one gets no server at all. Only attended passes
-boot. `kit:worktree-conventions` *The worktree's server* says when and how.
+kit runs for a server that lives as long as its worktree, so a project without
+one gets no such server at all. An attended pass boots one that stays up.
+
+An unattended pass boots the server only to take a screenshot, and leaves none
+running, so it needs `stop` — a line that stops the server and leaves the
+worktree standing. Without one, an unattended PR captures nothing that needs the
+server. `kit:worktree-conventions` *The worktree's server* says when and how.
 
 ## Ownership while a pass is working
 

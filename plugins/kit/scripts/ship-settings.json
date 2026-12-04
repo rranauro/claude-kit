@@ -64,6 +64,7 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(rm -rf /:*)",
+      "Bash(*/scripts/worktree-server.sh*)",
       "WebFetch",
       "WebSearch"
     ]

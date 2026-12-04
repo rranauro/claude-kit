@@ -297,10 +297,11 @@ that. Look for the project's answer in this order, each read **from the base bra
 own branch is one the pass could have written to authorize itself.
 
 **First, make the worktree's server answer**, if the project declares one. Read
-`## Worktrees` from the base branch too — its `server` line is a command this pass runs.
-With both `server` and `url` declared, and attended, run `kit:worktree-conventions` *The
-worktree's server* against the worktree. `answering` or `booted` gives the URL of a running
-server, which is **the worktree's server URL** below. Any other record is a "Not captured"
+`## Worktrees` from the base branch too — its `server` and `stop` lines are commands this
+pass runs. With both `server` and `url` declared, run `kit:worktree-conventions` *The
+worktree's server* against the worktree — attended as that section's first call, and
+unattended as *A pass's own server*, passing the `stop` line. `answering` or `booted`
+gives the URL of a running server, which is **the worktree's server URL** below. Any other record is a "Not captured"
 line for every page that needed the server, naming why:
 
 - `not-answering` — "Not captured — the worktree's server did not answer at <url>; its log
@@ -308,11 +309,21 @@ line for every page that needed the server, naming why:
 - `not-started` — "Not captured — the worktree's server did not start: <reason>"
 - `no-remove` — "Not captured — the project declares a worktree server but no remove, so
   the kit boots none"
+- `no-stop` — "Not captured — the project declares a worktree server but no `stop` in
+  `## Worktrees`, so an unattended pass boots none"
 
-Unattended, boot nothing — that section says why — and take the declared `url`, with its
-placeholders replaced, as the worktree's server URL as it stands: capture finds out whether
-anything answers there. With no `url` declared, there is no worktree's server URL, and
-capture runs as if this step were not here.
+**A boot the permission grant refuses**, as a runner session's is, is no record at all:
+take the declared `url`, with its placeholders replaced, as the worktree's server URL as it
+stands, and capture finds out whether anything answers there.
+
+**Unattended, stop it as soon as capture is done** — after the last screenshot, before
+the body is written, and whether capture succeeded or not — with *A pass's own server*'s
+`stop` call. A `still-answering` or `stop-failed` record goes in the body under the
+screenshots as one line, with the log or reason, so the reviewer knows a process may
+still be running. Neither stops the pass.
+
+With no `url` declared, there is no worktree's server URL, and capture runs as if this
+step were not here.
 
 1. **A `pr-screenshots` skill.** When `.claude/skills/pr-screenshots/SKILL.md` exists on
    the base branch (`${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<base> .claude/skills/pr-screenshots/SKILL.md`,
@@ -326,7 +337,7 @@ capture runs as if this step were not here.
 
    Follow it with the worktree path, the acceptance criteria, and the worktree's server URL
    when there is one, telling the skill to boot none of its own. Say the server is running
-   there only after `answering` or `booted`; an unattended URL is unchecked, so say so, and
+   there only after `answering` or `booted`; a URL taken as it stands is unchecked, so say so, and
    that nothing answering there is a "Not captured". It owns reading its
    own images. It returns one entry per criterion it has something to show for, in one
    of three forms:

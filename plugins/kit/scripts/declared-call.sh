@@ -1,5 +1,5 @@
 # How a command a project declares in `## Worktrees` is called. Sourced, never
-# run: worktree-reclaim.sh calls `remove` and worktree-server.sh calls `server`,
+# run: worktree-reclaim.sh calls `remove` and worktree-server.sh calls `server` and `stop`,
 # and a tokeniser spelled twice lets one line mean two different calls.
 #
 # The declared line is the call, so the documented example and what runs are the
