@@ -1,6 +1,6 @@
 # The reviewer script
 
-`plugins/kit/scripts/pr-review.sh` runs `kit:visual-review` headless, and two
+`plugins/kit/agent-scripts/pr-review.sh` runs `kit:visual-review` headless, and two
 entry points share it: `/kit:new-pull-request`, right after `gh pr create`, and
 a manual re-run on your own PR after you push fixes. Both review your own PRs
 only; a colleague's is `kit:visual-review`'s, in a session. The review is the

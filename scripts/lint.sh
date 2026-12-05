@@ -8,8 +8,8 @@ set -euo pipefail
 # plugin version that would stop installs from updating at all, a piece that
 # would leave the kit without saying who wrote it, a vendored skill that dropped
 # the notice its licence requires, an inline skill whose model pin would
-# outlive it, a kit script named by a path only this checkout has, and a `kit:`
-# name that resolves to no piece the kit ships.
+# outlive it, a kit script named by any path but the plugin's agent-scripts/,
+# and a `kit:` name that resolves to no piece the kit ships.
 #
 # Shape only, and it stays under a second so it is worth running before every
 # push. Behaviour is asserted in tests/, which CI runs as its own step.
@@ -190,22 +190,26 @@ done
 echo "==> kit script paths"
 # A prompt file runs in whatever project installed the plugin, where a
 # repo-relative path to a kit script names nothing — and it still works from
-# this checkout, so nothing here would ever notice. ship-startable.sh is the one
-# script a person types from a claude-kit checkout, so its path is right as
-# written.
+# this checkout, so nothing here would ever notice. The grant allows a kit
+# script only under agent-scripts/, so a prompt naming one from anywhere else
+# is refused unattended. A kit script is known by its name, wherever in the
+# plugin it sits: checking only names the expected directory holds would pass
+# every prompt still naming a directory the script has left.
+# ship-startable.sh is the one script a person types from a checkout, so its
+# path is right as written, and tests/<name>.sh is a script's suite, not it.
 this_failed=0
+kit_scripts="$(find plugins/kit/agent-scripts plugins/kit/run plugins/kit/lib -name '*.sh' -type f -exec basename {} \; 2>/dev/null | sort -u)"
 while IFS= read -r hit; do
   path="${hit#*:*:}"
   name="${path##*/}"
-  [ -f "plugins/kit/scripts/$name" ] || continue
+  printf '%s\n' "$kit_scripts" | grep -qxF "$name" || continue
   [ "$name" = "ship-startable.sh" ] && continue
-  case "$path" in
-    '${CLAUDE_PLUGIN_ROOT}/scripts/'*) ;;
-    *) fail "${hit%:"$path"} runs $path by a repo-relative path — name it \${CLAUDE_PLUGIN_ROOT}/scripts/$name" ;;
-  esac
-done < <(grep -rnoE --include='*.md' '[^[:space:]`(]*scripts/[A-Za-z0-9_-]+\.sh' \
+  [ "$path" = "tests/$name" ] && continue
+  [ "$path" = "\${CLAUDE_PLUGIN_ROOT}/agent-scripts/$name" ] ||
+    fail "${hit%:"$path"} runs $path — name it \${CLAUDE_PLUGIN_ROOT}/agent-scripts/$name"
+done < <(grep -rnoE --include='*.md' '[^[:space:]`"'"'"'(]*/[A-Za-z0-9_.-]+\.sh' \
   plugins/kit/commands plugins/kit/agents plugins/kit/skills)
-[ "$this_failed" -eq 1 ] || echo "  ok   prompt files name kit scripts from \${CLAUDE_PLUGIN_ROOT}"
+[ "$this_failed" -eq 1 ] || echo "  ok   prompt files name kit scripts from \${CLAUDE_PLUGIN_ROOT}/agent-scripts/"
 
 echo "==> kit names resolve"
 # A `kit:` name that matches no piece of the kit is loaded by nothing and says

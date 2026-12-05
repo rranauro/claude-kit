@@ -101,7 +101,7 @@ drift from it.
 the work outstanding, and the ticket is startable.
 
 This rule is cited rather than restated — `/kit:ship-ticket` applies it to a
-directly named ticket, and `plugins/kit/scripts/ship-startable.sh` reads the same
+directly named ticket, and `plugins/kit/run/ship-startable.sh` reads the same
 field. A second copy is a second rule.
 
 **The label requirement in Step 1 is deliberate, and is not the one

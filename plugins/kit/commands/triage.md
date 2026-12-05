@@ -402,7 +402,7 @@ moment that context is in front of you. Default to no.
 someone looking:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
 ```
 
 Both labels in the project's spelling (`kit:project-rules` *Labels*), empty for

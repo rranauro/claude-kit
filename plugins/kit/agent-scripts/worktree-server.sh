@@ -53,7 +53,7 @@
 # serves is the caller's to judge.
 set -uo pipefail
 
-. "$(dirname "${BASH_SOURCE[0]}")/declared-call.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/declared-call.sh"
 
 server="" url="" url_command="" remove="" remove_given="" stop="" stop_given="" branch="" path="" wait=120
 mode=boot

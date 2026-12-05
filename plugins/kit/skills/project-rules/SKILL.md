@@ -68,7 +68,7 @@ developer's.
 **Every read from the base branch goes through one script:**
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<base> <path> [<out>]
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/base-show.sh origin/<base> <path> [<out>]
 ```
 
 It writes the file to stdout, or to `<out>` when one is given, and exits 0 only

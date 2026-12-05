@@ -17,12 +17,13 @@ vocabulary those files read off an issue; `docs/commands.md` lists the surface;
   - `scripts/lint.sh` checks shape — shell parses, JSON manifests are JSON,
     skill frontmatter matches its directory, the kit declares no version, every
     skill, command and agent carries its notice, kit scripts are named from
-    `${CLAUDE_PLUGIN_ROOT}`, and every `kit:` name a prompt uses resolves to a
-    piece the kit ships, with none naming the separately installed maintenance
-    plugin. The first three fail at harness load time rather than at review; the
-    version fails silently at update time; a dropped notice fails nowhere at
-    all; a checkout path fails only in someone else's project; a name that
-    resolves to nothing is dropped without a word.
+    `${CLAUDE_PLUGIN_ROOT}/agent-scripts/`, and every `kit:` name a prompt
+    uses resolves to a piece the kit ships, with none naming the separately
+    installed maintenance plugin. The first three fail at harness load time
+    rather than at review; the version fails silently at update time; a
+    dropped notice fails nowhere at all; any other script path fails only in
+    someone else's project or under the runner's grant; a name that resolves
+    to nothing is dropped without a word.
   - A behaviour suite per kit script, `tests/<script>.sh`, each named by a
     `run:` step in the workflow, builds throwaway repositories to check what
     its script does. Run `./scripts/lint.sh`, and the `tests/` suite of every
@@ -100,7 +101,7 @@ writing anything down.
 
 - These files are read by a model under load. Invoke the `writing-for-agents`
   skill before creating or substantially editing a command, skill, or hook.
-- Comment the *why*, never the *what*. The scripts in `plugins/kit/scripts/` and
+- Comment the *why*, never the *what*. The scripts under `plugins/kit/` and in
   `scripts/` are the pattern: a header saying what the file is for and which trap
   it exists to avoid, never a narration of the lines below.
 - No ticket-number banners and no file-level prose headers on new code. The PR

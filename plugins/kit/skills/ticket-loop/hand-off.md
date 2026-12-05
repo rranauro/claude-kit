@@ -22,7 +22,7 @@ nothing and Copilot is expected. The Claude review is expected exactly when the 
 itself.
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/await-reviews.sh <pr-number> [--sources <listed>]
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/await-reviews.sh <pr-number> [--sources <listed>]
 ```
 
 It waits for CI to complete, requests the Copilot review, then blocks until
@@ -189,7 +189,7 @@ Two reasons then hold it, each on its own:
   criterion. **Nor does it apply to a slice whose set has a walkthrough
   ticket** — not held unattended, not asked attended. Only where the reason
   otherwise applies, ask once, both labels in the project's spelling, empty for
-  one it has none of: `${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+  one it has none of: `${CLAUDE_PLUGIN_ROOT}/agent-scripts/walkthrough-ticket.sh <issue> --kind
   <user-experience> --human <ready-for-human>`. A number is that ticket, which
   takes the look over the composed feature once every slice merges. Where the
   lookup fails, this reason applies and the report says the lookup failed.

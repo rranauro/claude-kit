@@ -13,7 +13,7 @@
 # the author's review round consumes. Review a colleague's PR with
 # kit:visual-review in a Claude session.
 #
-# Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh".
+# Inside a Claude session the path is "${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-review.sh".
 #
 # Usage: pr-review.sh [options] <pr-url-or-number>
 #
@@ -37,8 +37,8 @@
 
 set -uo pipefail
 
-. "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
-. "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/default-model.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/subscription-auth.sh"
 MODEL="$KIT_DEFAULT_MODEL"
 SOURCE="manual"
 REPO=""

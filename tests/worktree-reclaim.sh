@@ -11,7 +11,7 @@ set -uo pipefail
 # and a fixture is the only way to hold that answer still while asserting both.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/worktree-reclaim.sh"
+SCRIPT="$ROOT/plugins/kit/agent-scripts/worktree-reclaim.sh"
 ORIG_PATH="$PATH"
 
 passed=0

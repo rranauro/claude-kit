@@ -7,7 +7,7 @@ set -uo pipefail
 # the query's, so the stub records them — and a failed lookup read as "none".
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/walkthrough-ticket.sh"
+SCRIPT="$ROOT/plugins/kit/agent-scripts/walkthrough-ticket.sh"
 
 passed=0
 failed=0
