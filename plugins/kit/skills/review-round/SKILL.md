@@ -24,7 +24,7 @@ Pull from these sources in parallel:
 
 - **Copilot inline:** `gh api repos/{owner}/{repo}/pulls/{number}/comments --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-inline", id, path, line, body, diff_hunk}'`
 - **Copilot top-level review:** `gh api repos/{owner}/{repo}/pulls/{number}/reviews --jq '.[] | select(.user.login | test("copilot|github-actions"; "i")) | {source: "copilot-review", id, state, body}'`
-- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not be the one Step 5 quotes. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted by the review `/kit:new-pull-request` starts, or by a manual `pr-review.sh` run; absent both, treat that like any empty source. A review that started stamps the PR first with a comment opening on `<!-- claude-pr-review-started -->`, which the review replaces when it lands — so a stamp still standing is a review that started and never landed.
+- **Claude review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- claude-pr-review -->")) | {source: "claude-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the latest only, as the shape review below picks it: a re-run posts a second marked comment, and the superseded one's advice must not be the one Step 5 quotes. Note this hits the **issues** endpoint (PR-level comments), not pulls/comments. The reviewer posts under the human user's gh account, so the `<!-- claude-pr-review -->` HTML marker (set by `kit:visual-review` *Headless*, which `${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-review.sh` runs) is the authoritative way to find it. It's posted by the review `/kit:new-pull-request` starts, or by a manual `pr-review.sh` run; absent both, treat that like any empty source. A review that started stamps the PR first with a comment opening on `<!-- claude-pr-review-started -->`, which the review replaces when it lands — so a stamp still standing is a review that started and never landed.
 - **Shape review:** `gh api --paginate repos/{owner}/{repo}/issues/{number}/comments --jq '.[] | select(.body | startswith("<!-- kit-shape-review -->")) | {source: "shape-review", id, updated_at, body}' | jq -s 'max_by(.updated_at) // empty'` — the same endpoint as the Claude review. `--paginate` applies `--jq` page by page, so the latest is picked by the second `jq` over every page's matches; picking it inside `--jq` sees only one page of thirty. **Find it by the marker, never by author**: the common case is a reviewer who edited what `kit:shape-review` printed and posted it from their own account. Address the body as GitHub returns it, edits included, and never re-run the shape pass to regenerate it. **Where several marked comments exist, the most recently updated is the review** — a reviewer who reposts rather than edits means the new one, and addressing both applies the wording they replaced.
 
 > **Match logins case-insensitively** (the `"i"` flag is required). Copilot's *inline* comments are authored by login `Copilot` (capital C), while its top-level review bot is `copilot-pull-request-reviewer[bot]` (lowercase). Without `"i"` the inline pass silently returns nothing — the most important findings get missed.
@@ -107,7 +107,7 @@ For each item, in order:
    once (`git diff origin/<baseRefName>...HEAD`); a finding inside a hunk
    usually settles from it. Where it does not — the finding sits outside every hunk, or turns on
    reachability or a widened exposure — read the base branch's version of the
-   code it names, `${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<baseRefName> <path>`
+   code it names, `${CLAUDE_PLUGIN_ROOT}/agent-scripts/base-show.sh origin/<baseRefName> <path>`
    (`kit:project-rules` says why not `git show`). Never run anything to
    decide it. **A base that cannot be fetched or compared is a gate that could
    not run** (Step 6): say so in the summary rather than guessing which findings
@@ -273,7 +273,7 @@ as one numbered item — what to look at, then what would settle it — into a
 file, and run:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-left.sh <N> <items-file>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-body-left.sh <N> <items-file>
 ```
 
 The script puts them at the top of the body, above the Gist: they are what the

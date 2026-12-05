@@ -13,14 +13,14 @@ set -uo pipefail
 # and whose closing link does.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/ship-startable.sh"
+SCRIPT="$ROOT/plugins/kit/run/ship-startable.sh"
 ORIG_PATH="$PATH"
 ORIG_HOME="$HOME"
 
 # The billing set comes from the guard itself, so a variable added there is
 # exported at the runner here without this file changing.
 # shellcheck source=/dev/null
-. "$ROOT/plugins/kit/scripts/subscription-auth.sh"
+. "$ROOT/plugins/kit/lib/subscription-auth.sh"
 
 passed=0
 failed=0

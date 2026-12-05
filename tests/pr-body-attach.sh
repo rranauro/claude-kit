@@ -8,7 +8,7 @@ set -uo pipefail
 # image's own line may move.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${PR_BODY_ATTACH_SCRIPT:-$ROOT/plugins/kit/scripts/pr-body-attach.sh}"
+SCRIPT="${PR_BODY_ATTACH_SCRIPT:-$ROOT/plugins/kit/agent-scripts/pr-body-attach.sh}"
 ORIG_PATH="$PATH"
 
 passed=0

@@ -8,7 +8,7 @@ set -uo pipefail
 # rather than as an image.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${CAPTURE_PAGE_SCRIPT:-$ROOT/plugins/kit/scripts/capture-page.sh}"
+SCRIPT="${CAPTURE_PAGE_SCRIPT:-$ROOT/plugins/kit/agent-scripts/capture-page.sh}"
 ORIG_PATH="$PATH"
 
 passed=0

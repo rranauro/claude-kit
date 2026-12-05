@@ -97,7 +97,7 @@ acceptance tests* below.
 this slice is not held for a look, because walkthrough ticket #<w> is where it will
 be looked at, over the composed feature, once every slice has merged. Take the
 answer from the `walkthrough` argument; without one, run
-`${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue> --kind
+`${CLAUDE_PLUGIN_ROOT}/agent-scripts/walkthrough-ticket.sh <issue> --kind
 <user-experience> --human <ready-for-human>`, both labels in the project's
 spelling (`kit:project-rules` *Labels*), empty for one it has none of, and write
 no line where it prints nothing or fails. The line claims nothing about any other hold.
@@ -335,7 +335,7 @@ With no address declared, there is no worktree's server URL, and capture runs as
 step were not here.
 
 1. **A `pr-screenshots` skill.** When `.claude/skills/pr-screenshots/SKILL.md` exists on
-   the base branch (`${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh origin/<base> .claude/skills/pr-screenshots/SKILL.md`,
+   the base branch (`${CLAUDE_PLUGIN_ROOT}/agent-scripts/base-show.sh origin/<base> .claude/skills/pr-screenshots/SKILL.md`,
    which follows a tracked symlink), it owns capture. A project writes one when its policy needs more than three lines:
    booting a server, a sign-in it does for itself, state a criterion needs before it can
    be shown.
@@ -378,7 +378,7 @@ step were not here.
    A line that is missing allows nothing. There is no upload line: how an image
    reaches the PR is the kit's, and the same in every project.
 3. **Neither: the kit's default.** Capture each page that needs no sign-in with
-   `${CLAUDE_PLUGIN_ROOT}/scripts/capture-page.sh <url> <out.png>`, run from the
+   `${CLAUDE_PLUGIN_ROOT}/agent-scripts/capture-page.sh <url> <out.png>`, run from the
    worktree, writing to a fresh temporary directory outside it — not the output
    location below, which can sit inside the worktree. It drives
    headless Chrome and prints the image path, or a `Not captured — <why>` line to write
@@ -403,7 +403,7 @@ its own, as a local reference captioned with its criterion:
 ```
 
 Nothing here uploads, and no browser is opened for it, attended or not.
-`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr>` runs once the PR exists —
+`${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-body-attach.sh <pr>` runs once the PR exists —
 `/kit:new-pull-request` runs it after creating the PR, and *Writing to an existing PR*
 after its edit. It uploads each reference through `gh` and rewrites any that did not
 arrive to "Not captured — <why>", naming the local path and what it would have shown. So
@@ -468,7 +468,7 @@ and show them. Start from the PR's current body (`gh pr view <n> --json body`), 
 body file written before the PR opened: that copy still points at local images that may
 be gone, and the attach script would turn screenshots already uploaded into "Not
 captured". Run `gh pr edit <n> --body-file …` only on approval, then
-`${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <n>` for any new screenshot it
+`${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-body-attach.sh <n>` for any new screenshot it
 references locally. Carry any
 `<!-- kit-review-left -->` block over unchanged as the first thing in the body, above the
 issue reference and the Gist: it holds the questions the review round left for the person

@@ -27,7 +27,7 @@ so far among its inputs. A resumed run with none starts at zero.
 ## 1 · Wait
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/await-merge.sh <pr-number>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/await-merge.sh <pr-number>
 ```
 
 It blocks until the PR has merged, has closed, has turned conflicting, has had

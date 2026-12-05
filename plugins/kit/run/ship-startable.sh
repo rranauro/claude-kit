@@ -31,8 +31,8 @@
 # what shipped, what parked, and what (if anything) was still open.
 set -uo pipefail
 
-. "$(dirname "${BASH_SOURCE[0]}")/default-model.sh"
-. "$(dirname "${BASH_SOURCE[0]}")/subscription-auth.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/default-model.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/subscription-auth.sh"
 
 LABEL=""
 REPO="$PWD"
@@ -86,7 +86,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # This script lives in the plugin it has to load, so the plugin root is its
 # own parent — correct from any checkout, with nothing registered anywhere.
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
-BASE_SETTINGS="$SCRIPT_DIR/ship-settings.json"
+BASE_SETTINGS="$PLUGIN_DIR/lib/ship-settings.json"
 SETTINGS_FILE="$(mktemp -t ship-startable-settings.XXXXXX)"
 
 python3 - "$BASE_SETTINGS" "${PROJECT_SETTINGS:-}" <<'PY' | kit_blank_billing_settings >"$SETTINGS_FILE"

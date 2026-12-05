@@ -202,7 +202,7 @@ runs no command.
 are linked, since an app missing its credentials boots into an error:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --branch <branch> --path <worktree>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --branch <branch> --path <worktree>
 ```
 
 It asks the URL first and boots only when nothing is listening there, so calling it on a
@@ -231,7 +231,7 @@ An unattended pass that boots for capture passes the project's `stop` line too,
 `''` when there is none:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --stop '<stop line>' --branch <branch> --path <worktree>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-server.sh --server '<server line>' --url '<url line>' --remove '<remove line>' --stop '<stop line>' --branch <branch> --path <worktree>
 ```
 
 `--stop` is what makes the boot the pass's. Keep every value single-quoted, as
@@ -253,7 +253,7 @@ server, so the pass's stop would stop it. Once capture is done, stop it with the
 leading `stop`:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/worktree-server.sh stop --url '<url line>' --stop '<stop line>' --branch <branch> --path <worktree>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-server.sh stop --url '<url line>' --stop '<stop line>' --branch <branch> --path <worktree>
 ```
 
 It runs the `stop` line only where the pass's mark is — the mark carries the

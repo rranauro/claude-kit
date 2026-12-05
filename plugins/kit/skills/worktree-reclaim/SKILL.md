@@ -63,7 +63,7 @@ including when GitHub could not be reached, the branch stays and is reported.
 argument and the alternatives it beat; do not re-derive it here.
 
 Any other caller that deletes a branch asks the same way, through
-`${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --account <branch>`.
+`${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-reclaim.sh --account <branch>`.
 
 ## Phases
 
@@ -91,7 +91,7 @@ stopped does it in its own remove command.
 ### 2 · `inventory` and 3 · `verdicts` — run the script
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --repo <main-checkout> [--target <branch|path>] \
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-reclaim.sh --repo <main-checkout> [--target <branch|path>] \
   [--worktree-root <dir>] [--remove-cmd <cmd>]
 ```
 

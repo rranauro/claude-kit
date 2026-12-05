@@ -23,7 +23,7 @@ for a pull request.
   project has none of — skip it, as *none*, where there is no issue:
 
   ```
-  ${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <issue-number> --kind <user-experience> --human <ready-for-human>
+  ${CLAUDE_PLUGIN_ROOT}/agent-scripts/walkthrough-ticket.sh <issue-number> --kind <user-experience> --human <ready-for-human>
   ```
 
   A number is the walkthrough ticket; nothing is *none*; a failure is *none*,
@@ -60,7 +60,7 @@ with the host's footer.
 Right after the PR exists, attended or not, run from the worktree:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-attach.sh <pr-number>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-body-attach.sh <pr-number>
 ```
 
 A non-zero exit means the body could not be read or written: report it and
@@ -69,7 +69,7 @@ carry on, since the PR stands.
 Then start the Claude review, attended or not, from the same folder:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh --detach --source /kit:new-pull-request <pr-url>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-review.sh --detach --source /kit:new-pull-request <pr-url>
 ```
 
 Every PR this command opens gets it, in any project; nothing the project

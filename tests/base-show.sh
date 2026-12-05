@@ -8,7 +8,7 @@ set -uo pipefail
 # pass's own branch. Git's verdict on the base tree is the only one allowed.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${BASE_SHOW_SCRIPT:-$ROOT/plugins/kit/scripts/base-show.sh}"
+SCRIPT="${BASE_SHOW_SCRIPT:-$ROOT/plugins/kit/agent-scripts/base-show.sh}"
 
 passed=0
 failed=0

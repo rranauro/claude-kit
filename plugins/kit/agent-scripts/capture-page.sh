@@ -6,7 +6,7 @@ set -uo pipefail
 # the PR body takes as written, and exits non-zero.
 #
 # A script rather than a browser tool named in prose, so the runner's grant can
-# name it (ship-settings.json, by the */scripts/ wildcard) and every pass words
+# name it (ship-settings.json, by the */agent-scripts/ wildcard) and every pass words
 # a refusal the same way. The trap it exists for is a screenshot that is not
 # evidence: a server already running is usually the main checkout's, and its
 # page shows the base branch's code under the branch's caption. So a page is

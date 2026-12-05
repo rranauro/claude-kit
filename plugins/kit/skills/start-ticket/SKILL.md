@@ -75,7 +75,7 @@ Either way, hold the resulting absolute path as `<worktree>`. Everything downstr
 **Then take the lease on it:**
 
 ```
-git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --lease <issue-number>)" <worktree>
+git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-reclaim.sh --lease <issue-number>)" <worktree>
 ```
 
 It prints `kit:ship #<issue-number> since <timestamp> awake <reading>`. Take the

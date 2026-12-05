@@ -24,7 +24,7 @@ the prefix comes from the `name` field in `plugins/kit/.claude-plugin/plugin.jso
 | `/kit:commit` | Focused commit with a real message. Reads the test, lint, and security gates of each app a change touches, so a Rails app nested below the root counts, from `CLAUDE.md`/manifest/CI, and runs them from that app on what changed. |
 | `/kit:new-pull-request` | Opens a PR whose body `kit:visual-pr` writes — the Gist-first sections `kit:visual-review` reads — wired to the issue. |
 
-`plugins/kit/scripts/ship-startable.sh <label>` is the runner that works a whole
+`plugins/kit/run/ship-startable.sh <label>` is the runner that works a whole
 label without a human re-invoking `/kit:ship-ticket` after every ticket — a
 fresh `claude -p` per ticket, so none of them runs in a context that carried a
 previous one, taken from `/kit:list`'s output rather than parsed from
@@ -121,9 +121,9 @@ pins nothing.
 
 `scripts/lint.sh` fails on the fourth row and names the file. It does not hold
 the fifth: a `description` is the frontmatter sign of a handoff target, but
-`design`, `resolve-conflict` and `worktree-gc` carry one beside a model pin
-today, so a check would fail the kit as it stands. Those three are an open
-exception to this row, and until they are settled the row is this
+`design` and `resolve-conflict` carry one beside a model pin today, so a
+check would fail the kit as it stands. Those two are an open exception to this
+row, and until they are settled the row is this
 section's to carry when a handoff is added.
 
 ## Skills
@@ -148,7 +148,7 @@ section's to carry when a handoff is added.
 | `kit:start-ticket` | Reads an issue, creates an isolated git worktree off the project's base branch — or delegates to your project's own worktree command — wires up gitignored runtime files, and applies the qualification test that decides whether the approach is settled: a **plan** must exist, as the marked comment or written inline in the body. A body that merely reads as settled does not qualify. Shared mechanism rather than an entry point — `kit:ticket-loop` invokes it as its first phase and goes further. |
 | `kit:ticket-loop` | The seven phases between a chosen ticket and a merged PR — `prepare`, `freeze`, `tdd`, `simplify`, `open-pr`, `hand-off`, `land` — and the one substitution that separates attended from unattended: a gate is a question when someone is there, a rule when nobody is, and a `kit:park` where no rule decides. Its `SKILL.md` is the orchestrator — flow, gates, parks, report — and each phase is a file beside it, run in its own `kit:ticket-phase` agent. Shared mechanism rather than an entry point; `/kit:ship-ticket` picks the ticket and invokes this. Its phase ids are the handle `/kit:polish-ticket` and `/kit:walkthrough` re-enter at. |
 | `kit:park` | The stopping shape every unattended command uses: comment the *decision* the issue needs rather than the symptom, apply `kit-blocked` with the reason in the body, leave the worktree and its commits in place, report it. Owns the two failures either side of it — guessing to avoid a park, and parking to avoid thinking — and the rule that a park inside a nested command is not parked twice. Because it writes to GitHub it needs no memory, which is what makes `/loop` over an unattended pass safe. |
-| `kit:worktree-reclaim` | The other end: reclaiming a worktree, one named target or a sweep, attended or not. Splits the directory from the branch — a checkout is restorable in one command, so freeing one costs nothing, while a branch is deleted **only where GitHub accounts for its tip**. That test is why the skill exists: a squash-merge and work that was never pushed produce an identical `git branch -d` refusal, and every previous copy read it as the first and force-deleted the second. Its mechanical half is `scripts/worktree-reclaim.sh`, pinned by `tests/worktree-reclaim.sh` against throwaway repositories. |
+| `kit:worktree-reclaim` | The other end: reclaiming a worktree, one named target or a sweep, attended or not. Splits the directory from the branch — a checkout is restorable in one command, so freeing one costs nothing, while a branch is deleted **only where GitHub accounts for its tip**. That test is why the skill exists: a squash-merge and work that was never pushed produce an identical `git branch -d` refusal, and every previous copy read it as the first and force-deleted the second. Its mechanical half is `agent-scripts/worktree-reclaim.sh`, pinned by `tests/worktree-reclaim.sh` against throwaway repositories. |
 | `kit:worktree-conventions` | Where worktrees live and who creates them — delegates to the project's own command when it has one, and detects the resulting path from git rather than assuming it. See [worktrees](worktrees.md). |
 | `kit:project-rules` | One lookup for every kit section — the toplevel and sub-project `CLAUDE.md` and the `CLAUDE.local.md` beside either, read once per pass. **Per section, the nearer file wins, and at the same level `CLAUDE.local.md` beats `CLAUDE.md`**; sections are never merged. It is also the one translation from a canonical label name to the project's own, or to none. It exists so a rule a developer wrote somewhere reasonable is not honoured by one reader and missed by the next, and so a setting the kit remembers lands in `CLAUDE.local.md` rather than a file the project tracks. |
 | `kit:working-files` | Where the kit keeps a project's working files — the plan cache, the PR scratch notes, the glossary, the ADR directory and the pages `kit:visual-pr` and `kit:visual-review` write — read from `## Working files`, or `## Visual PR and review output` for the pages, each with a default. Every reader asks it rather than building the path, so a project that moves one moves it for all of them. It also keeps a local one out of git through the clone's `info/exclude`, **never a tracked `.gitignore`**: these writes run from the main checkout, where an added line is a change no ticket owns. |

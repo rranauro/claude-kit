@@ -38,7 +38,7 @@
 # whose answer is "no", and a non-zero exit is that answer rather than a fault.
 set -uo pipefail
 
-. "$(dirname "${BASH_SOURCE[0]}")/declared-call.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/declared-call.sh"
 
 repo="$PWD"
 target=""

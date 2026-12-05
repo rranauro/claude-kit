@@ -11,7 +11,7 @@ set -uo pipefail
 # going rather than read as clean or as conflicting.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/await-merge.sh"
+SCRIPT="$ROOT/plugins/kit/agent-scripts/await-merge.sh"
 ORIG_PATH="$PATH"
 
 passed=0

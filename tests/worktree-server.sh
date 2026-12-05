@@ -7,7 +7,7 @@ set -uo pipefail
 # for one URL, and the one the person sees may be serving the other checkout.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/worktree-server.sh"
+SCRIPT="$ROOT/plugins/kit/agent-scripts/worktree-server.sh"
 ORIG_PATH="$PATH"
 
 passed=0

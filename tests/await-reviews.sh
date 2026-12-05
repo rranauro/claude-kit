@@ -13,7 +13,7 @@ set -uo pipefail
 # a model alike, turning "carry on with what landed" into an escalation.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/plugins/kit/scripts/await-reviews.sh"
+SCRIPT="$ROOT/plugins/kit/agent-scripts/await-reviews.sh"
 ORIG_PATH="$PATH"
 
 passed=0
