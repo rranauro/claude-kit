@@ -75,7 +75,9 @@ new_sandbox() {
   # Every call returns at once, which clears the runner's too-fast floor only
   # because the sandbox below turns it off. A `--bg` launch does its work at once,
   # and `agents --json` then reports every session it launched as done. Each call
-  # is logged with its launcher and what its grant carries.
+  # is logged with its launcher, whether it was told what don't-ask mode
+  # refuses, and whether its grant files issues, blanks billing and skips the
+  # review.
   cat > "$SANDBOX/bin/claude" <<'CLAUDE'
 #!/usr/bin/env bash
 if [ "${1-}" = agents ]; then
@@ -98,7 +100,7 @@ while [ $# -gt 0 ]; do
     --name)            name="$2"; shift 2 ;;
     --settings)        settings="$2"; shift 2 ;;
     --append-system-prompt) case "$2" in *redirect*) told=yes ;; esac; shift 2 ;;
-    --model|--plugin-dir|--permission-mode|--add-dir) shift 2 ;;
+    --model|--plugin-dir|--permission-mode) shift 2 ;;
     *)                 prompt="$1"; shift ;;
   esac
 done
@@ -313,6 +315,10 @@ assert_has "$(cat "$CALLS")" "p files-issues" "the list call is a -p call"
 assert_lacks "$(grep '/kit:list' "$CALLS")" "bg " "no list call is a background session"
 assert_has "$(grep 'ship-ticket 52' "$CALLS")" "bg " "the ship call is a background session"
 assert_lacks "$(cat "$SESSIONS" 2>/dev/null)" "list-" "no list session is left to stop"
+assert_has "$out" "claude attach" "the operator is told how to attach"
+assert_has "$(grep 'ship-ticket 52' "$CALLS")" "files-issues=yes" "shipping may file, for its review round"
+assert_has "$(grep '/kit:list' "$CALLS")" "files-issues=no" "but listing may not"
+assert_lacks "$(cat "$CALLS")" "told=no" "every session is told what don't-ask mode refuses"
 end_sandbox
 
 # ========================================================================

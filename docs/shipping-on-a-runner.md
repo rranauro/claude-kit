@@ -20,10 +20,10 @@ here sleeps between one ticket finishing and the next one starting.
 
 ## `--bg` keeps the process boundary and changes only the launcher
 
-With `--bg`, every call that does work — each `/kit:ship-ticket` — runs as a
-`claude --bg` session, not a `claude -p` call: an interactive session started in the background, billed the way any
-interactive session is rather than as API usage, and one the operator can
-`claude attach` to while it works. The runner still blocks on it, polling
+With `--bg`, each `/kit:ship-ticket` runs as a `claude --bg` session, not a
+`claude -p` call: an interactive session started in the background, billed the
+way any interactive session is rather than as API usage, and one the operator
+can `claude attach` to while it works. The runner still blocks on it, polling
 `claude agents --json` until the session stops working, so the pacing and the
 fresh-context-per-ticket guarantee above are unchanged.
 
@@ -194,9 +194,9 @@ Two refusals look like a missing grant and are not:
   allowed: the redirect is a write no Bash rule names. Background sessions are
   told to keep scratch files under `$CLAUDE_JOB_DIR/tmp`, so a session batching
   its lookups into files is refused, and one that stops there ends with the work
-  undone. Every session the runner starts
-  is told so at launch with `--append-system-prompt`: pipe instead of saving,
-  and split a refused call before concluding it is blocked.
+  undone. Every session the runner starts is told so at launch with
+  `--append-system-prompt`: pipe instead of saving, and split a refused call
+  before concluding it is blocked.
 - **A quoted argument holding a line that starts with `#` is refused** —
   every issue or pull request body with a Markdown heading, passed inline with
   `--body`. The launch prompt says to use `--body-file`.

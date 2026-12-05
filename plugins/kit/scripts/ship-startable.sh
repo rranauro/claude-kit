@@ -15,7 +15,7 @@
 # notice a blocker closing well inside the ~15-minute round trip #101's own
 # text observed. Not meant to be tuned; the flag exists for the rare case a
 # consuming project's CI is unusually slow or fast.
-# --bg runs every call that does work as a `claude --bg` session instead of
+# --bg runs each /kit:ship-ticket as a `claude --bg` session instead of
 # `claude -p`, in don't-ask mode so the grant stays the boundary. /kit:list
 # stays on -p either way: it only reads, and a session per poll would leave a
 # trail of finished list sessions behind the ones worth attaching to.
@@ -130,10 +130,10 @@ PY
 
 # Every session runs in don't-ask mode, where a Bash call that redirects to a
 # file is refused even when its command is allowed: the redirect is a write no
-# Bash rule names. A session that saves output to
-# scratch files, as background sessions are told to, is refused, and one that
-# reads the refusal as a wall ends with no reply. Told once, at launch, so it
-# holds for every command a session runs rather than the ones a prompt foresaw.
+# Bash rule names. A session that saves output to scratch files, as background
+# sessions are told to, is refused, and one that reads the refusal as a wall
+# ends with the work undone. Told once, at launch, so it holds for every command
+# a session runs rather than the ones a prompt foresaw.
 UNATTENDED_PROMPT="This session runs unattended in don't-ask mode. A Bash call that writes a file by redirect (>, >>, tee) is refused even when its command is allowed: pipe output into the next command instead of saving it. Pass multi-line text (an issue, pull request or comment body) with --body-file, never inline: a quoted argument holding a line that starts with # is refused. When a call is refused, retry it split into separate calls, each one allowed command, before concluding you are blocked."
 
 # --- logging -----------------------------------------------------------

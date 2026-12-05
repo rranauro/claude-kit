@@ -295,9 +295,8 @@ gh pr list --state merged --label kit-shape-lead \
 
 Drop the `merged:` term when there is no epic. **`fetched` equal to the limit
 means the window was cut off**. Split it by merge date and run the call once
-per part. A PR left out now falls behind the epic this run may
-file, and no later window reaches it. Where a PR carries one marked
-comment, that comment is the review. Where it carries several, which one is the
+per part. A PR left out now falls behind the epic this run may file, and no
+later window reaches it. Where a PR carries one marked comment, that comment is the review. Where it carries several, which one is the
 review is `/kit:review-copilot` Step 2's rule, so run its shape-review lookup for
 that PR. Neither call returns an `updated_at` to pick by.
 
