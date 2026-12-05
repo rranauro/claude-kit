@@ -121,9 +121,9 @@ pins nothing.
 
 `scripts/lint.sh` fails on the fourth row and names the file. It does not hold
 the fifth: a `description` is the frontmatter sign of a handoff target, but
-`design`, `review-copilot`, `resolve-conflict` and `worktree-gc` carry one
-beside a model pin today, so a check would fail the kit as it stands. Those four
-are an open exception to this row, and until they are settled the row is this
+`design`, `review-copilot` and `resolve-conflict` carry one beside a model pin
+today, so a check would fail the kit as it stands. Those three are an open
+exception to this row, and until they are settled the row is this
 section's to carry when a handoff is added.
 
 ## Skills
