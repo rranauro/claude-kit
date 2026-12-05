@@ -171,10 +171,14 @@ copied onto its PR, as *Pinning the PR it was written on* says.
 - **A finding already stated where its reader looks** — the PR body, the
   issue's stored plan, or the review round's summary comment. A second copy is
   triaged twice and drifts from the first.
+- **A review finding outside the PR's scope.** The review round settles it
+  itself (`/kit:review-copilot` Step 3.5).
 
-A ticket-shaped finding *is* an observation: record it `--waiting ticket`, with
-its decision. Filing it directly would make every pass's close a network write
-— `docs/adr/0008-the-observation-store-is-a-queue.md` says why that stays out.
+Any other ticket-shaped finding *is* an observation: record it `--waiting
+ticket`, with its decision. Filing it directly would make every pass's close a
+network write — `docs/adr/0008-the-observation-store-is-a-queue.md` says why
+that stays out, and `docs/adr/0012-a-ship-pass-files-an-out-of-scope-security-finding.md`
+the one place it does not.
 
 ## Triage
 
