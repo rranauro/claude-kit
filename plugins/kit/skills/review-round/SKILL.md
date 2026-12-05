@@ -8,7 +8,7 @@ Review and address automated PR review feedback one finding at a time — **GitH
 
 > **There is no per-item user prompt.** Verification is empirical, not interactive: findings are checked against the code and acted on or not automatically (Step 3), and the user's review point is the summary in Step 5 plus the commit body that records every decision.
 
-> This skill is the single addresser for *all* PR review comments it collates, whatever the command a person types for it — `/kit:review-copilot` — suggests.
+> This skill is the single addresser for *all* PR review comments it collates, not only Copilot's.
 
 > **Two callers, two end points.** `/kit:review-copilot` runs every step below, Step 8 and `## Unattended` included: a person's round ends by arming auto-merge, or asking to. The `kit:review-rounder` agent ends the round at Step 7.6, by its own definition — its launcher arms. Nothing below asks who called it.
 

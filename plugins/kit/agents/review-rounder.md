@@ -32,12 +32,8 @@ head: <the SHA you pushed, or "unchanged">
 fixed: <each finding fixed, as its summary line, or "none">
 left for the person: <each finding, and whether pr-body-left.sh wrote it, or "none">
 hold: written | meant but not written — <why> | not written
-closed label: written | withheld — <why> | write failed — <why>
 filed: <each #n filed, covered by, or not filed with why, or "none">
 missing: <each expected source that did not arrive, or "none">
 not run: <each source that did not run, or "none">
-advice: <the Claude review's advice and its investigate reasons, or "none">
 park: <bin and comment URL, or "none">
 ```
-
-Then the Step 5 summary, as Step 7.5 posted it.
