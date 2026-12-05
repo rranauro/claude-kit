@@ -10,7 +10,8 @@ nothing in the checkout looks different either way.
 | `plugins/kit/commands/*.md` | Session start | After a restart |
 | `plugins/kit/skills/*/SKILL.md` and its bundled files | Session start | After a restart |
 | `plugins/kit/agents/*.md` | Session start | After a restart |
-| `plugins/kit/{agent-scripts,run,lib}/*` | Every run, by path | Immediately |
+| `plugins/kit/{agent-scripts,run,lib}/*.sh` | Every run, by path | Immediately |
+| `plugins/kit/lib/ship-settings.json` | Runner start, copied into the settings every session it launches uses | After restarting the runner |
 | `plugins/kit/hooks/*.sh` | Every fire, by path | Immediately |
 
 The scripts and the hook are on the immediate side because nothing
