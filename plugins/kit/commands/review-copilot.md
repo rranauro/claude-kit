@@ -126,8 +126,8 @@ For each item, in order:
      **It needs a question the owner decides, whose answer
      changes something.** A finding you cannot put that way — whichever answer
      the owner gave, nothing would be done differently — is `dropped — affects
-     nobody`, not left: there is nothing to look at, so it goes on neither the
-     PR nor the store.
+     nobody`, not left: there is nothing to look at, so it does not go on the
+     PR.
    - **In an overlap bucket the same round's Claude review shares**, wherever
      its lines sit → treat it as **Belongs**: `fixed`, or `left for the
      person`. Two reviewers agreeing on the same `(path, line)` is the signal
@@ -400,9 +400,7 @@ merge. This pass never removes the label — not even the one it set.
 
 **A finding dropped as a design signal takes no write** — the summary comment
 above names it, and that is all it gets. A ticket Step 3.5 filed is named there
-too, by number; the issue is its record. **Nothing this round handled goes to
-the store**, so this command never adds `kit-pinned` (`CONTEXT.md`
-**kit-pinned**).
+too, by number; the issue is its record.
 
 `## Unattended` below owns what the escalation *conditions* are, and the merge
 decision that branches on them. This step owns only the record.

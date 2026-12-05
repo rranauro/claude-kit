@@ -138,12 +138,9 @@ cannot lose a race with a green CI.
   gh pr edit <pr-number> --add-label kit-shape-lead   # only if the comment posted
   ```
 
-  Never `kit-pinned` here: that label says a store record was added
-  (`CONTEXT.md` **kit-pinned**), and this writes none.
-  **Record no observation.** The posted review and `kit-shape-lead` are the
-  whole record: `kit:improve-codebase-architecture` takes each finding from the
-  labelled PR as a lead and re-checks it against the code, and a copy in the
-  store would have no reader but triage, which could only delete it.
+  The posted review and `kit-shape-lead` are the whole record:
+  `kit:improve-codebase-architecture` takes each finding from the labelled PR
+  as a lead and re-checks it against the code.
   A failed write follows `docs/labels.md`: report it and carry on to the derived-plan hold below,
   since nothing here was a hold.
 

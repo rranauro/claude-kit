@@ -106,22 +106,10 @@ the same way whatever the kind, and whoever set it. On
 an open PR it also holds the branch's worktree, since the walkthrough runs in it.
 _Avoid_: hold, do-not-merge
 
-**kit-pinned**:
-The pass added a record to the observation store. The PR description shows that
-record's claim, check and witness, so the label still means something on a
-machine that doesn't have the store (ADR 0005). The record is the store row and
-its copy in the PR description. A shape review an unattended run
-posted is a **kit-shape-lead**, not a pin. Blocks nothing: it exists so the PRs
-behind store records can be listed, which a store on one machine cannot do.
-Distinct from **kit-hold**, which stops a merge because something could not be
-established; a pin stops nothing because everything was.
-_Avoid_: deferred, backlog, todo, follow-up
-
 **kit-shape-lead**:
 The PR merged with unattended shape findings (contested or uncontested, per #349)
 left unapplied. The marked shape-review comment is the record.
-`kit:improve-codebase-architecture` filters its leads on this label instead of
-`kit-pinned`.
+`kit:improve-codebase-architecture` takes its leads from this label.
 _Avoid_: shape pin, shape debt
 
 ### Writing a criterion
@@ -278,15 +266,6 @@ _Avoid_: result, report (the report is `/kit:ship-ticket`'s)
 An unattended pass stopping at a question only a person can answer, saying which
 question and on what. The sanctioned refusal — visible, reasoned, and resumable.
 _Avoid_: block, fail, skip
-
-**Observation**:
-Something a pass learned while running that the ticket did not ask for, written
-to the store instead of asked. One record carries a claim the repo can
-contradict, the command that tests it, and that command's answer at the time — so
-a later pass re-runs it rather than re-deriving it. Says what it waits on —
-filing as a ticket, or the owner's decision. Stops nothing and demands nobody,
-which is what separates it from a park.
-_Avoid_: learning, note, finding, pin
 
 **Withhold**:
 Declining to label a ticket so the sweep cannot see it. An anti-pattern: it

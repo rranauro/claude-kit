@@ -1,10 +1,10 @@
 # The observation store is a queue: every record waits on a ticket or the owner
 
-Partially superseded by [ADR 0012](0012-a-ship-pass-files-an-out-of-scope-security-finding.md):
-a ship pass may create issues, and its review round files an out-of-scope
-finding with a security or privacy implication directly rather than recording
-it. Every other finding a pass holds still goes to the store under the rule
-below, and filing stays a triage act for everything but that one case.
+Superseded: the kit no longer ships the observation store. An out-of-scope
+finding a pass holds is filed as a ticket or dropped, as
+[ADR 0012](0012-a-ship-pass-files-an-out-of-scope-security-finding.md) says, and
+a project's existing store file is left where it is, unread. The decision below
+is kept for the reasoning, not as a rule.
 
 ADR 0005 framed an observation as being about the process that was running,
 with a ticket-shaped finding going straight to the backlog instead. In practice
