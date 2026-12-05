@@ -1,5 +1,11 @@
 # An observation is stored outside the repo, not on the issue
 
+Superseded: the kit no longer ships the observation store. An out-of-scope
+finding a pass holds is filed as a ticket or dropped, as
+[ADR 0012](0012-a-ship-pass-files-an-out-of-scope-security-finding.md) says, and
+a project's existing store file is left where it is, unread. The decision below
+is kept for the reasoning, not as a rule.
+
 Every other artifact this suite produces is stored on the issue it is about, on
 the argument that a local file is invisible to the next agent —
 `kit:ticket-artifacts` states it, and a plan, a design brief and a walkthrough

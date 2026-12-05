@@ -82,7 +82,7 @@ own turn names a model*). Give it:
 
 | Phase | Consumes |
 |---|---|
-| `open-pr` | from `prepare`, the store-record slugs; from `simplify`, the suggestions it left unapplied; from a caller re-entering partway, what it asked of the body — its scope, and `Part of` where its issue lives on |
+| `open-pr` | from `simplify`, the suggestions it left unapplied; from a caller re-entering partway, what it asked of the body — its scope, and `Part of` where its issue lives on |
 | `hand-off` | from `simplify`, the carried comment's path and the SHA it judged |
 | `land` | from `hand-off`, the PR number; from a `land` gate, the resolutions run so far |
 

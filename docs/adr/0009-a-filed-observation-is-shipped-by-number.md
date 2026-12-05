@@ -1,10 +1,10 @@
 # A filed observation is shipped by number, not offered to the sweep
 
-Partially superseded by [ADR 0012](0012-a-ship-pass-files-an-out-of-scope-security-finding.md):
-the ticket a review round files for an out-of-scope security or privacy finding
-carries `ready-for-agent` and an empty `kit-blocked-by` marker, so a sweep takes
-it. An observation the runner files from the store is still shipped by number,
-as below.
+Superseded: the kit no longer ships the observation store. An out-of-scope
+finding a pass holds is filed as a ticket or dropped, as
+[ADR 0012](0012-a-ship-pass-files-an-out-of-scope-security-finding.md) says, and
+a project's existing store file is left where it is, unread. The decision below
+is kept for the reasoning, not as a rule.
 
 `ship-startable.sh --observations` drains the observation store one record at
 a time: it files a record that waits on a ticket as an issue, ships it, and

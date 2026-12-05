@@ -36,11 +36,6 @@ blocker reads as cleared only when its issue closes. `gh pr edit <n> --body` to
 add `Closes` if it carries neither. Leave a `Part of` in place — a `Closes`
 written over it closes an unfinished issue.
 
-**Pin the PR with every store record this pass wrote before it existed** — a
-claim parked by `kit:design`'s grilling, say — as `kit:observations` *Pinning
-the PR it was written on* says, using the slugs `prepare` handed back. None
-written, nothing pinned.
-
 ## Hand back
 
 `done`, with the PR number and whether it carries `kit-hold`.

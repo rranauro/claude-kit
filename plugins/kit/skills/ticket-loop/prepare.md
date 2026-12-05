@@ -67,6 +67,4 @@ reading.
 
 - the worktree's absolute path and its branch;
 - the plan's kind — settled by a person, derived by this run, or derived in an
-  earlier one (its opening line reads `Designed unattended`);
-- the slug of each store record `kit:design` appended in this phase, as its
-  append printed it, for `open-pr` to pin. None, say none.
+  earlier one (its opening line reads `Designed unattended`).

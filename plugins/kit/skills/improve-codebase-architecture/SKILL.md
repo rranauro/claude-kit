@@ -282,28 +282,21 @@ scanned. Then take the newest one that has the `ranking` marker among its commen
 Leads come from PRs merged since that epic was opened, or from every labelled PR
 when no such epic exists.
 
-**Two calls fetch the reviews**, each keeping only the marked comments and
-leaving out PRs that still carry `kit-hold`, which belong to the person at the
-hold even once merged. Run this one with `<label>` as `kit-shape-lead` and again
-as `kit-pinned`, every time, and take the union by PR number: a PR that merged
-before the project took up `kit-shape-lead` carries its review under
-`kit-pinned`, and no version dates the switch (ADR 0006).
+**One call fetches the reviews**, keeping only the marked comments and leaving
+out PRs that still carry `kit-hold`, which belong to the person at the hold even
+once merged.
 
 ```
-gh pr list --state merged --label <label> \
+gh pr list --state merged --label kit-shape-lead \
   --search "-label:kit-hold merged:>=<epic's createdAt date>" \
   --limit 1000 --json number,url,comments \
   --jq '{fetched: length, prs: [.[] | {number, url, reviews: [.comments[] | select(.body | startswith("<!-- kit-shape-review -->")) | .body]} | select(.reviews != [])]}'
 ```
 
-A `kit-pinned` PR the call leaves out was pinned for an observation-store
-record rather than a shape review.
-
 Drop the `merged:` term when there is no epic. **`fetched` equal to the limit
-means the window was cut off**, for either call. Split it by merge date and run
-that call once per part. A PR left out now falls behind the epic this run may
-file, and no later window reaches it. Where a PR carries one marked
-comment, that comment is the review. Where it carries several, which one is the
+means the window was cut off**. Split it by merge date and run the call once
+per part. A PR left out now falls behind the epic this run may file, and no
+later window reaches it. Where a PR carries one marked comment, that comment is the review. Where it carries several, which one is the
 review is `/kit:review-copilot` Step 2's rule, so run its shape-review lookup for
 that PR. Neither call returns an `updated_at` to pick by.
 
@@ -439,4 +432,3 @@ label a child to cover the gap — the label is triage's claim, not the scan's.
 - Score a class down for anything on the not-a-finding list.
 - Propose relocating a file as the finding. Ownership first, layout after.
 - Write the report anywhere but the repo's `plans/` directory.
-- Take leads from the observation store. The labelled PRs are the record.

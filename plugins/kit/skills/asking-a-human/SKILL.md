@@ -107,10 +107,8 @@ reader would have applied has nothing to apply to.
 repo declares a path to this"* — rather than as an apology for a missing
 section.
 
-This reaches the reader **in the question**, never in the observation store.
-`kit:observations` is for a pass closing while holding something the ticket did
-not ask for, and it stops nothing; an unfindable reach is load-bearing for the
-decision being put to someone right now.
+This reaches the reader **in the question**: an unfindable reach is load-bearing
+for the decision being put to someone right now.
 
 ## 4 — What is not a finding
 
