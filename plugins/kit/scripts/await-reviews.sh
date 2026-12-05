@@ -41,7 +41,7 @@
 # call, and it makes the ceiling a literal rather than something a model under
 # load re-derives.
 #
-# Presence only. /kit:review-copilot Step 2 still fetches the review *content*,
+# Presence only. kit:review-round Step 2 still fetches the review *content*,
 # because it also runs standalone against any PR. Splitting the jobs that way
 # means drift in this file degrades to a timeout, never to a missed finding.
 set -uo pipefail
@@ -107,7 +107,7 @@ COPILOT_CHECK='copilot-pull-request-reviewer'
 # `Copilot`, its top-level review by `copilot-pull-request-reviewer[bot]`, and a
 # case-sensitive match sees neither.
 #
-# `github-actions` is deliberately not matched here, though review-copilot.md
+# `github-actions` is deliberately not matched here, though review-round/SKILL.md
 # accepts it when collecting content. There it is a catch-all that costs
 # nothing; here it would end the wait on any unrelated bot review and collate a
 # Copilot review that had not been written yet.

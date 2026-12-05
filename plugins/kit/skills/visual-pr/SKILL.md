@@ -472,7 +472,7 @@ captured". Run `gh pr edit <n> --body-file …` only on approval, then
 references locally. Carry any
 `<!-- kit-review-left -->` block over unchanged as the first thing in the body, above the
 issue reference and the Gist: it holds the questions the review round left for the person
-holding the PR, and `/kit:review-copilot` is the only writer of it.
+holding the PR, and `kit:review-round` is the only writer of it.
 
 When a command invokes this skill to open a PR, return the body file's path. Creating the
 PR is the command's step, and invoking it was the approval.

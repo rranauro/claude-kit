@@ -6,7 +6,7 @@ set -uo pipefail
 # They are the questions holding the PR, so they come before anything else the
 # person reads.
 #
-# A script rather than prose in /kit:review-copilot because the rest of the body
+# A script rather than prose in kit:review-round because the rest of the body
 # must come back byte-for-byte. The person holding the PR reads its Gist,
 # criteria, evidence and reversibility as the author wrote them, and a model
 # re-emitting a whole body to add one list eventually rewords a line nobody

@@ -18,7 +18,7 @@ picks. A run with nobody present stops before step 1.
 ## 1 — Confirm it is a shape hold
 
 The PR must be open and carry `kit-hold`, and its latest `<!-- kit-shape-review
--->` comment must carry findings — found as `/kit:review-copilot` Step 2 finds
+-->` comment must carry findings — found as `kit:review-round` Step 2 finds
 it, by marker and latest `updated_at`. Missing any, say which and stop: a hold
 with no shape review is about something else, and this pass has nothing to say
 to it. The label is in the project's spelling (`kit:project-rules` *Labels*);

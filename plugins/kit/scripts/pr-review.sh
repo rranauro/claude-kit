@@ -357,7 +357,7 @@ run_review() {
 
   # A headless agent still editorializes: it will preface the review, or fence the
   # whole thing to show it is quoting the required first lines. Both break the
-  # marker contract /kit:review-copilot reads, and a fenced body posts as literal
+  # marker contract kit:review-round reads, and a fenced body posts as literal
   # code. Cut to the last marker — the real body is always the final one — and drop
   # a fence closing at EOF. The log above keeps the unedited output.
   # A contested shape finding rides ahead of the review as its own marked block, so
