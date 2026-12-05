@@ -70,7 +70,7 @@ server. `kit:worktree-conventions` *The worktree's server* says when and how.
 
 ## Ownership while a pass is working
 
-Passes run concurrently by design — `plugins/kit/scripts/ship-startable.sh` exists
+Passes run concurrently by design — `plugins/kit/run/ship-startable.sh` exists
 to do exactly that — and every one of them sweeps before it selects. A worktree
 another pass created moments ago holds no uncommitted work between commits, so
 freeness alone would hand it to the sweep while its owner is still writing in it.

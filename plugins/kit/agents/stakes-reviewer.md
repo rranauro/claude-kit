@@ -37,7 +37,7 @@ git diff <remote>/<baseRefName>...<headRefOid>
 cannot change what it is judged against. Find the rules files and the winning
 section as `kit:project-rules` says for a section taken from the base branch:
 each tracked file through
-`${CLAUDE_PLUGIN_ROOT}/scripts/base-show.sh <remote>/<baseRefName> <path>`, and
+`${CLAUDE_PLUGIN_ROOT}/agent-scripts/base-show.sh <remote>/<baseRefName> <path>`, and
 `CLAUDE.local.md` from the main checkout, never the head. Each
 bullet of a `## Review triggers` section is one trigger, and may end
 `— cleared by: <spec>`.
@@ -88,7 +88,7 @@ run. `<base>` is the PR's `baseRefName` and `<head>` its `headRefOid`, both from
 2. `git worktree add --detach <proof> <merge-base>`, where `<proof>` is
    `.claude/worktrees/pr-<n>-base-proof-<random suffix>` — a path no other review of the
    same PR holds. Detached, so no branch is created. Lease it at once,
-   `git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/scripts/worktree-reclaim.sh --lease <n>)" <proof>`:
+   `git worktree lock --reason "$(${CLAUDE_PLUGIN_ROOT}/agent-scripts/worktree-reclaim.sh --lease <n>)" <proof>`:
    a clean checkout being wired looks free to a concurrent reclaim sweep, and the stamp is
    what lets a lease left by a dead run expire. Then wire it as `kit:start-ticket`
    `wire-worktree` says, or the runner cannot start.

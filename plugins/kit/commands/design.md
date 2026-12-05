@@ -309,7 +309,7 @@ walkthrough ticket. Look that up first, both labels in the project's spelling
 (`kit:project-rules` *Labels*), empty for one the project has none of:
 
 ```
-${CLAUDE_PLUGIN_ROOT}/scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
+${CLAUDE_PLUGIN_ROOT}/agent-scripts/walkthrough-ticket.sh <n> --kind <user-experience> --human <ready-for-human>
 ```
 
 **Where it prints a number, do not ask, and put no `kit-hold` on the issue** —

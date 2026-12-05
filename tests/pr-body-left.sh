@@ -7,7 +7,7 @@ set -uo pipefail
 # bytes a round may change are the ones inside its own block.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${PR_BODY_LEFT_SCRIPT:-$ROOT/plugins/kit/scripts/pr-body-left.sh}"
+SCRIPT="${PR_BODY_LEFT_SCRIPT:-$ROOT/plugins/kit/agent-scripts/pr-body-left.sh}"
 ORIG_PATH="$PATH"
 
 passed=0

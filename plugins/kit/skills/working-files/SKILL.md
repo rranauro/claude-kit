@@ -39,7 +39,7 @@ Look for a `## Working files` section in the project's rules, found as
 **The review output is declared elsewhere** — as the `Location:` line of the
 project's `## Visual PR and review output` section — and resolved here like any
 other key, so a project that never declared it gets a location and no question.
-`<n>` is the caller's to fill. `${CLAUDE_PLUGIN_ROOT}/scripts/pr-review.sh` resolves the same line by
+`<n>` is the caller's to fill. `${CLAUDE_PLUGIN_ROOT}/agent-scripts/pr-review.sh` resolves the same line by
 its own rule, which `docs/pr-review.md` states.
 
 **Every key is optional.** An absent key is its default, and so is every key when

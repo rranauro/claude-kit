@@ -1,6 +1,6 @@
 # Shipping on a local runner
 
-`plugins/kit/scripts/ship-startable.sh <label>` takes every startable ticket
+`plugins/kit/run/ship-startable.sh <label>` takes every startable ticket
 under a label to an open PR, one at a time, until the label runs dry — run
 directly by the operator in a terminal, left running or backgrounded, with no
 cron and no cloud scheduling. What follows is what that gets wrong when it's
@@ -131,7 +131,7 @@ that repo, a `claude -p` call never sees it, and `/kit:list` comes back
 
 **So the kit a run ships with is the copy the script was launched from.** From a
 clone, tickets ship on that clone's kit, not on whatever the target repo's
-sessions have installed; launch it from the installed plugin's own `scripts/` to
+sessions have installed; launch it from the installed plugin's own `run/` to
 keep the two the same. A run whose commands do not resolve is fixed at that
 path, not in the target repo's settings.
 
@@ -141,7 +141,7 @@ if a command does not resolve.
 
 ## The permission grant ships with the kit, and the project adds its checks
 
-`plugins/kit/scripts/ship-settings.json` is the grant the runner's list and ship calls run
+`plugins/kit/lib/ship-settings.json` is the grant the runner's list and ship calls run
 under. It grants `gh pr create`, `gh issue edit` (for `kit-blocked` and
 `kit-hold`), and the git write commands a full `kit:ticket-loop` pass needs to
 write code, commit, push and open the PR. It must also grant `gh pr merge` and
@@ -153,8 +153,11 @@ instead. A held PR is armed only where
 the project declares `## Hold check` (see `commands.md`). It must grant `gh pr ready` and the kit's own scripts too. `hand-off`
 takes the PR out of draft with `gh pr ready` before arming, and a pass refused
 it parks with a finished PR left in draft. The scripts are matched by a
-`*/scripts/<name>.sh` wildcard because the `${CLAUDE_PLUGIN_ROOT}` a prompt
-file names them by expands to a different absolute path in every install.
+`*/agent-scripts/<name>.sh` wildcard because the `${CLAUDE_PLUGIN_ROOT}` a prompt
+file names them by expands to a different absolute path in every install. The
+directory name is what keeps the rule to the kit's own scripts: it matches no
+script of the same name in a project's `scripts/`, but it would match one in a
+project directory that is itself named `agent-scripts/`.
 Worktree cleanup is granted only through `worktree-reclaim.sh`, never as a raw
 `rm -rf .claude/worktrees/*` rule: a wildcard there also matches a path that
 climbs out with `..`.

@@ -8,7 +8,7 @@ set -uo pipefail
 # would export a billing variable at it.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-GUARD="$ROOT/plugins/kit/scripts/subscription-auth.sh"
+GUARD="$ROOT/plugins/kit/lib/subscription-auth.sh"
 
 passed=0
 failed=0
@@ -70,7 +70,7 @@ assert_has "$out" '"KEEP": "1"' "keeps the rest of the env block"
 current="every launcher clears the set"
 echo "==> $current"
 launchers=0
-for f in "$ROOT"/plugins/kit/scripts/*.sh "$ROOT"/plugins/kit/hooks/*.sh "$ROOT"/scripts/*.sh; do
+for f in "$ROOT"/plugins/kit/{agent-scripts,run,lib}/*.sh "$ROOT"/plugins/kit/hooks/*.sh "$ROOT"/scripts/*.sh; do
   [ -f "$f" ] && [ "$f" != "$GUARD" ] || continue
   grep -Eq '^[^#]*(\bclaude|CLAUDE_BIN\}?"?)[[:space:]][^|;&#]*(-p|--print|--bg)\b' "$f" || continue
   launchers=$((launchers + 1))

@@ -9,14 +9,14 @@ set -uo pipefail
 # puts every monorepo review at the root — and only a run from main shows it.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${PR_REVIEW_SCRIPT:-$ROOT/plugins/kit/scripts/pr-review.sh}"
+SCRIPT="${PR_REVIEW_SCRIPT:-$ROOT/plugins/kit/agent-scripts/pr-review.sh}"
 ORIG_PATH="$PATH"
 ORIG_HOME="$HOME"
 
 # The billing set comes from the guard, so a variable added there is exported
 # at the review here without this file changing.
 # shellcheck source=/dev/null
-. "$ROOT/plugins/kit/scripts/subscription-auth.sh"
+. "$ROOT/plugins/kit/lib/subscription-auth.sh"
 
 passed=0
 failed=0
@@ -325,10 +325,10 @@ new_sandbox "the retired on-create hook starts no review"
 # Every registration points at the installed kit's copy, so a no-op there is
 # what keeps a project that registered it at one review per PR.
 HOOKKIT="$SANDBOX/hookkit"
-mkdir -p "$HOOKKIT/hooks" "$HOOKKIT/scripts"
+mkdir -p "$HOOKKIT/hooks" "$HOOKKIT/agent-scripts"
 cp "$ROOT/plugins/kit/hooks/pr-review-on-create.sh" "$HOOKKIT/hooks/"
-printf '#!/usr/bin/env bash\necho "$*" > "%s"\n' "$SANDBOX/reviewer-args" > "$HOOKKIT/scripts/pr-review.sh"
-chmod +x "$HOOKKIT/scripts/pr-review.sh"
+printf '#!/usr/bin/env bash\necho "$*" > "%s"\n' "$SANDBOX/reviewer-args" > "$HOOKKIT/agent-scripts/pr-review.sh"
+chmod +x "$HOOKKIT/agent-scripts/pr-review.sh"
 printf '{"tool_name":"Bash","tool_input":{"command":"gh pr create --draft"},"tool_response":{"stdout":"https://github.com/owner/repo/pull/7\\n"},"cwd":"%s"}' "$MAIN" |
   (unset SKIP_PR_REVIEW; bash "$HOOKKIT/hooks/pr-review-on-create.sh"); hook_status=$?
 sleep 1
