@@ -178,7 +178,7 @@ the subject-matter expert.
   and raising them here drowns the ones that matter.
 - **Never fact-check the author's setup** or invent a click path beside theirs. An error in
   their setup is the reviewer's to work around quietly, not to pin on them.
-- **Never hand its automated comments to `kit:review-copilot`**, which applies what it
+- **Never hand its automated comments to `kit:review-round`**, which applies what it
   verifies and pushes the branch — the rule at the top of this skill still holds.
 
 ## Template
@@ -398,7 +398,7 @@ reference comes back unrewritten, give the person the local paths.
 when a PR opens, and every other run of that script — and hands it an `## Arguments`
 block naming the PR, its repository, the remote it fetched the PR's base and head from, and
 a footer. That session's whole output is one
-comment, which the script posts or saves; `kit:review-copilot` then reads it as the
+comment, which the script posts or saves; `kit:review-round` then reads it as the
 round's Claude review. What changes:
 
 - **Gather only what the votes need**: `gh pr view <n> --repo <repo> --json number,title,headRefOid,closingIssuesReferences`,
@@ -448,7 +448,7 @@ says of the attended one. Add no line of your own.
 
 **`### Inline findings` is what the author's round addresses.** Put there every finding and
 every investigate reason, from all three agents, that names a `path:line` at the head —
-`kit:review-copilot` keys its buckets on exactly that bullet shape, and a finding written
+`kit:review-round` keys its buckets on exactly that bullet shape, and a finding written
 any other way reaches nobody. One with no line goes under `### General notes`. Drop
 either heading when nothing is under it.
 

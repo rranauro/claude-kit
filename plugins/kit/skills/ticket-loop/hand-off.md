@@ -51,17 +51,31 @@ Pass `--no-request` where the project still has automatic Copilot review
 enabled; asking as well yields two reviews, the second landing after this round
 has closed.
 
-**2 · Collate and address them.** Invoke `kit:review-copilot` via the Skill tool
-with the PR number, against the local branch, adding `unattended` when this pass
-is. Tell it this round is `/kit:ship-ticket`'s, so it stops at its Step 8 and
-returns: readiness and arming are this phase's, after the shape, the freeze and
-the ship gate, and nothing reaches it from the command but what you say. It triages both sources and pushes what it fixes; that push is its own and
-this phase is built around it, not against it.
+**2 · Collate and address them.** Launch the `kit:review-rounder` subagent
+through the **Agent tool** with the PR number, `<worktree>` and this pass's
+mode, passing no model, and **wait for it to return**. It runs the round in its
+own turn on its own model, so nothing it pins reaches the steps below, and it
+ends at the close of the round by its own definition — readiness and arming
+stay this phase's, after the shape, the freeze and the ship gate. The round
+triages every source and pushes what it fixes; that push is its own and this
+phase is built around it, not against it.
 
-**Where it reports a hold it meant to write and could not, the PR stays in
-draft.** Skip to step 6 and say the hold is not in place. Step 5 reads the
-label, and a missing label would release and arm a PR the round decided a person
-must answer first.
+Its hand-back is all that reaches this phase of the round. Act on it:
+
+- **A park in the round** — `park:` names a bin and comment. The PR stays in
+  draft: skip to step 6, then hand back `parked` with the round's bin and
+  comment, and park nothing again.
+- **A hold the round meant to write and could not** — `hold: meant but not
+  written` — the PR stays in draft. Skip to step 6 and say the hold is not in
+  place. Step 5 reads the label, and a missing label would release and arm a PR
+  the round decided a person must answer first.
+- **No hand-back, or none in its form** — the round's outcome is unknown, so
+  the PR stays in draft: skip to step 6 and say the round did not report.
+  Attended, say so and stop; unattended, `kit:park` on it, bin **waiting on the
+  world**, naming the PR.
+- **Otherwise** — carry `head:` to step 3, and `missing:`, `not run:` and the
+  round's left-for-the-person and filed lines to wherever this phase reports. A
+  written hold needs nothing carried: step 5 reads it from the `kit-hold` label.
 
 **3 · Judge what the round added, then post the shape.** `simplify` judged
 everything up to the SHA it handed back, and its comment is in the file it named.
@@ -91,7 +105,7 @@ head that will merge, as the vote at PR open would read it.
 each section kept without its own marker — the carried comment's, then this
 pass's — each keeping its heading and count line. A section carrying nothing
 but its heading, count line and inventory is dropped; the marker stays whichever
-section is left. One comment, because `/kit:review-copilot` Step 2,
+section is left. One comment, because `kit:review-round` Step 2,
 `kit:reshape` and `kit:improve-codebase-architecture` each read only the latest
 marked comment as the review, and a second post would hide the first one's
 contested findings from all three. The branches below read the comment posted —
@@ -329,7 +343,7 @@ run is enough to leave the required contexts unsatisfied, and auto-merge holds
 the PR from there — so this costs the seconds GitHub takes to schedule a run,
 not a CI round.
 
-**The snapshot is what makes the poll unambiguous.** `/kit:review-copilot` pushed
+**The snapshot is what makes the poll unambiguous.** The review round pushed
 its fixes at step 2 and started a run of its own, so a poll asking merely whether
 anything is pending can be answered by that run and arm against one the
 transition never triggered.

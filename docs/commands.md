@@ -35,7 +35,7 @@ ship-ticket's own report. Run it directly in a terminal and leave; see
 
 | Command | What it does |
 |---|---|
-| `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body. |
+| `/kit:review-copilot` | The unattended half. Takes automated review findings one at a time and verifies each against the code before acting, recording the reasoning for every one in the commit body, then closes the round and arms auto-merge — asking first, attended. Runs `kit:review-round` in your own turn. |
 | `kit:visual-review` | A skill, listed here because it is the way to review a PR — the other side of the workflow: ask Claude to review PR `<n>`. Three independent votes give the advice; attended, it probes a code-only suspicion in a review worktree. On a colleague's PR it drafts questions for the author, and it posts nothing unasked on any PR; on your own, `/kit:review-copilot` is the fix loop. |
 | `/kit:resolve-conflict` | Unsticks a PR stalled on a merge conflict, after its review round has closed. Merges the base in, puts any resolution that changes behavior in front of you, checks only what the conflict touched, pushes, then runs the ship gate once on the pushed head. A ship pass's `land` phase runs it too: attended through you, unattended resolving only mechanical conflicts and parking, with nothing pushed, where the two sides disagree about behavior. |
 | `/kit:walkthrough` | Verifies a branch in-app one step at a time, against a checklist derived from the issue's acceptance criteria and the diff. The position lives in a file, so a bug found mid-walk detours into triage and returns to the same step. |
@@ -64,8 +64,8 @@ does not reach it at all.
 
 **The test is per call site, not a fixed list.** A command needs a description
 when some prompt tells the agent to invoke it; `design`, `commit`,
-`new-pull-request`, `review-copilot`, `resolve-conflict` and `worktree-gc` carry
-one because that is true of them today. Adding a handoff is what adds a target,
+`new-pull-request`, `resolve-conflict` and `worktree-gc` carry one because that
+is true of them today. Adding a handoff is what adds a target,
 so check the one you are writing rather than trusting this sentence to still be
 exhaustive.
 
@@ -121,9 +121,9 @@ pins nothing.
 
 `scripts/lint.sh` fails on the fourth row and names the file. It does not hold
 the fifth: a `description` is the frontmatter sign of a handoff target, but
-`design`, `review-copilot` and `resolve-conflict` carry one beside a model pin
-today, so a check would fail the kit as it stands. They are an open exception to
-this row, and until they are settled the row is this
+`design` and `resolve-conflict` carry one beside a model pin today, so a
+check would fail the kit as it stands. Those two are an open exception to this
+row, and until they are settled the row is this
 section's to carry when a handoff is added.
 
 ## Skills
@@ -142,6 +142,7 @@ section's to carry when a handoff is added.
 | `kit:writing-tickets` | Lean issues that state the problem and the decision without freezing an implementation. |
 | `kit:ticket-artifacts` | Where a plan, brief, or walkthrough is stored and how it's found again. One marked comment per kind on the issue is the store — updated in place, so an issue never accumulates superseded copies — and `plans/<n>-<kind>.md`, kept out of git, is a cache of it. Collapses three storage rules and three recovery paths into one, and gives the walkthrough a life beyond the worktree it was written in. |
 | `kit:shape-review` | Judges the object shape one pull request's diff introduces, placement included, on `kit:rails-codebase-design` — the reviewer for a PR whose author was an unattended agent, and, through `shape-reviewer`, one of the three votes `kit:visual-review` takes its advice from. Names the changed front-end components and templates that axis does not reach, rather than passing them as clean. Asks the author, as a question rather than a finding, about a migration column the model already derives. Prints one marked comment for a person to post or edit, and changes nothing; `/kit:review-copilot` addresses a posted one on the PR's own branch. Run it as `/kit:shape-review <pr>`, or `/kit:shape-review <base> <head>` for a diff with no PR yet; `kit:ticket-loop` runs it too, in `simplify` before the PR opens, applying each uncontested finding there, and in `hand-off` over only what the review round added. |
+| `kit:review-round` | One review round on a PR: collates Copilot, the Claude review and a posted shape review, verifies each finding against the code, fixes and pushes what belongs, records every decision, and closes the round. `/kit:review-copilot` runs it to the end, arming included; the `kit:review-rounder` agent runs it for `kit:ticket-loop` `hand-off` and stops at the close, so the phase's own steps keep their model. |
 | `kit:reshape` | The in-flight reshape a shape hold offers. Ranks moves across the namespaces the held PR touched, each with the call sites outside the diff it would reach, and commits the one the person picks on the held branch, with no ticket — or files it as a ticket blocked on the issues the held PR closes. `kit-hold` stays. |
 | `kit:startable-tickets` | What makes a ticket one an agent may pick up unbidden — the `ready-for-agent` candidate query, the five conditions, and what `epic`, `kit-blocked`, and the `kit-blocked-by` marker each mean. One home for a rule more than one command reads, and it owns the batched lookups too — the candidate query's explicit `--limit` matters, because `gh issue list` truncates at 30 newest-first and the tickets it drops are the lowest-numbered ones a sweep is defined to take. |
 | `kit:start-ticket` | Reads an issue, creates an isolated git worktree off the project's base branch — or delegates to your project's own worktree command — wires up gitignored runtime files, and applies the qualification test that decides whether the approach is settled: a **plan** must exist, as the marked comment or written inline in the body. A body that merely reads as settled does not qualify. Shared mechanism rather than an entry point — `kit:ticket-loop` invokes it as its first phase and goes further. |
@@ -170,6 +171,7 @@ agent.
 | `kit:reclaim-sweep` | Runs `kit:worktree-reclaim` as an unattended sweep and hands back what it reclaimed and held. `/kit:ship-ticket` launches it before selection. |
 | `kit:test-writer` | Writes a ticket's failing acceptance tests from its acceptance criteria alone, one new spec file per criterion. `kit:ticket-loop` launches it in `freeze`, only for a plan designed unattended, and commits what it wrote before `tdd`, which may not edit it. |
 | `kit:shape-reviewer` | Runs `kit:shape-review` on a PR or a pair of refs and hands back its marked comment. `kit:ticket-loop` launches it in `simplify` and `hand-off`. |
+| `kit:review-rounder` | Runs `kit:review-round` on a PR through the close of its round and hands back what it pushed, fixed, left, held, filed and parked. `kit:ticket-loop` launches it in `hand-off`; it never arms auto-merge. |
 | `kit:reshape-inventory` | Gathers the scope, shapes and ranked candidates `kit:reshape` decides on. |
 | `kit:design-grounding` | Reads the code a ticket will change and the conventions that bear on it, and hands back the facts it established, each cited `file:line`, without the text it read. `/kit:design` launches it in step 1. |
 | `kit:criteria-reviewer` | One of `kit:visual-review`'s three votes: the diff judged against the ticket's acceptance criteria, blind to the plan, the PR body and every review. |

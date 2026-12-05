@@ -229,7 +229,7 @@ added member's caller, or its definition when it has none, and any other members
 the diff added there are listed in **Costs**. **Costs** names each existing
 single-caller member with its one caller — or its definition, when it has none —
 and the commit that introduced it — `` `#removed_fields` (`jobs/purge.rb:14`, a1b2c3d Purge removed fields) ``.
-It goes in **Costs** because `kit:review-copilot` carries that line and would
+It goes in **Costs** because `kit:review-round` carries that line and would
 drop a new one.
 
 Order findings strongest first: contested findings above the rest, since they
