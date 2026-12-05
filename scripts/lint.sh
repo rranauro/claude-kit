@@ -195,15 +195,17 @@ echo "==> kit script paths"
 # is refused unattended. A kit script is known by its name, wherever in the
 # plugin it sits: checking only names the expected directory holds would pass
 # every prompt still naming a directory the script has left.
-# ship-startable.sh is the one script a person types from a checkout, so its
-# path is right as written, and tests/<name>.sh is a script's suite, not it.
+# What run/ holds a person types from a checkout, so its path is right as
+# written, and tests/<name>.sh is a script's suite, not it.
 this_failed=0
-kit_scripts="$(find plugins/kit/agent-scripts plugins/kit/run plugins/kit/lib -name '*.sh' -type f -exec basename {} \; 2>/dev/null | sort -u)"
+kit_scripts=" "
+for f in plugins/kit/agent-scripts/*.sh plugins/kit/lib/*.sh; do
+  [ -f "$f" ] && kit_scripts+="${f##*/} "
+done
 while IFS= read -r hit; do
   path="${hit#*:*:}"
   name="${path##*/}"
-  printf '%s\n' "$kit_scripts" | grep -qxF "$name" || continue
-  [ "$name" = "ship-startable.sh" ] && continue
+  case "$kit_scripts" in *" $name "*) ;; *) continue ;; esac
   [ "$path" = "tests/$name" ] && continue
   [ "$path" = "\${CLAUDE_PLUGIN_ROOT}/agent-scripts/$name" ] ||
     fail "${hit%:"$path"} runs $path — name it \${CLAUDE_PLUGIN_ROOT}/agent-scripts/$name"
